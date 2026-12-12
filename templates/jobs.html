@@ -1347,9 +1347,27 @@ page_scripts %}
     let currentRefreshJobId = null; // 当前刷新的作业ID
     let currentRefreshFileType = null; // 当前刷新的文件类型
     let currentOutputModalId = null; // 当前输出弹窗ID
+    let jobOutputRequestSeq = 0; // 输出请求代次，避免过期响应覆盖新弹窗
 
     async function viewJobOutput(jobId, fileType, isRefresh = false) {
         let loadingModalId = null;
+        if (!isRefresh && currentOutputModalId) {
+            closeOutputModal();
+        }
+        const requestSeq = ++jobOutputRequestSeq;
+        const targetModalId = isRefresh ? currentOutputModalId : null;
+        const isStaleRequest = () => {
+            if (requestSeq !== jobOutputRequestSeq) return true;
+            if (isRefresh) {
+                return (
+                    !targetModalId ||
+                    currentOutputModalId !== targetModalId ||
+                    currentRefreshJobId !== jobId ||
+                    currentRefreshFileType !== fileType
+                );
+            }
+            return false;
+        };
         try {
             if (!isRefresh) {
                 loadingModalId = showModal(
@@ -1362,6 +1380,7 @@ page_scripts %}
                 `/api/slurm/jobs/${encodeURIComponent(jobId)}/output?file_type=${encodeURIComponent(fileType)}`,
             );
             const rawText = await res.text();
+            if (isStaleRequest()) return;
             let payload = null;
             try {
                 payload = rawText ? JSON.parse(rawText) : null;
@@ -1379,6 +1398,7 @@ page_scripts %}
                 closeModal(loadingModalId);
                 loadingModalId = null;
             }
+            if (isStaleRequest()) return;
 
             const fileTypeText =
                 fileType === "stdout" ? "标准输出" : "标准错误";
@@ -1446,8 +1466,10 @@ page_scripts %}
                 </div>`;
 
             if (isRefresh) {
-                const outputEl = document.getElementById("outputContent");
-                const lastUpdateEl = document.getElementById("lastUpdateTime");
+                const modalEl = targetModalId ? document.getElementById(targetModalId) : null;
+                if (!modalEl || isStaleRequest()) return;
+                const outputEl = modalEl.querySelector("#outputContent");
+                const lastUpdateEl = modalEl.querySelector("#lastUpdateTime");
                 if (outputEl) outputEl.textContent = data.content ?? "";
                 if (lastUpdateEl)
                     lastUpdateEl.textContent =
@@ -1488,6 +1510,7 @@ page_scripts %}
                 }
             }
         } catch (e) {
+            if (isStaleRequest()) return;
             console.error("[jobs] 查看输出文件失败:", e);
             if (!isRefresh) {
                 showToast(e.message || "查看输出文件失败", "error");
@@ -1505,8 +1528,9 @@ page_scripts %}
         }
     }
 
-    /** 关闭输出弹窗（同时停止自动刷新） */
+    /** 关闭输出弹窗（同时停止自动刷新并失效在途刷新请求） */
     function closeOutputModal() {
+        jobOutputRequestSeq += 1;
         stopAutoRefresh();
         if (currentOutputModalId) {
             closeModal(currentOutputModalId);

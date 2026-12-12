@@ -37,9 +37,7 @@ class NFSQuotaManager:
             self._quota_ready = False
             return False
 
-        self._quota_ready = (
-            result.returncode == 0 and self._parse_quota_output(result.stdout) is not None
-        )
+        self._quota_ready = self._parse_quota_output(result.stdout) is not None
         if not self._quota_ready:
             detail = (result.stderr or result.stdout).strip()
             print(f"文件系统 {self.quota_fs} 未启用用户配额: {detail}")
@@ -56,19 +54,33 @@ class NFSQuotaManager:
                 capture_output=True,
                 text=True,
                 timeout=10,
-                check=True,
+                check=False,
             )
         except FileNotFoundError:
             print("quota 命令不存在，无法获取 NFS 配额")
             return None
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-            detail = getattr(exc, "stderr", "") or str(exc)
-            print(f"获取用户配额失败: {detail.strip()}")
+        except subprocess.CalledProcessError as exc:
+            stdout = getattr(exc, "stdout", "") or ""
+            quota_row = self._parse_quota_output(stdout) if stdout else None
+            if not quota_row:
+                detail = getattr(exc, "stderr", "") or str(exc)
+                print(f"获取用户配额失败: {detail.strip()}")
+                return None
+            result = None
+        except subprocess.TimeoutExpired as exc:
+            print(f"获取用户配额超时: {exc}")
             return None
-
-        quota_row = self._parse_quota_output(result.stdout)
-        if not quota_row:
-            return None
+        else:
+            # quota returns non-zero (typically 1) when the user is over quota
+            # on any filesystem, while still printing a valid usage report.
+            quota_row = self._parse_quota_output(result.stdout)
+            if not quota_row:
+                if result.returncode != 0:
+                    detail = (result.stderr or result.stdout or "").strip()
+                    print(
+                        f"获取用户配额失败 (exit={result.returncode}): {detail}"
+                    )
+                return None
 
         blocks_used_kb = quota_row.get("blocks_used_kb", 0)
         soft_kb = quota_row.get("blocks_soft_kb", 0)

@@ -501,13 +501,19 @@
         ready = false;
         setStatus("connecting", "连接中");
         const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-        socket = new WebSocket(`${protocol}//${window.location.host}/ws/terminal`);
-        socket.binaryType = "arraybuffer";
+        const ws = new WebSocket(`${protocol}//${window.location.host}/ws/terminal`);
+        ws.binaryType = "arraybuffer";
+        socket = ws;
 
-        socket.addEventListener("open", () => {
-            keepaliveTimer = window.setInterval(() => send({type: "ping"}), 25000);
+        ws.addEventListener("open", () => {
+            if (socket !== ws) return;
+            window.clearInterval(keepaliveTimer);
+            keepaliveTimer = window.setInterval(() => {
+                if (socket === ws) send({type: "ping"});
+            }, 25000);
         });
-        socket.addEventListener("message", (event) => {
+        ws.addEventListener("message", (event) => {
+            if (socket !== ws) return;
             if (event.data instanceof ArrayBuffer) {
                 clearPlaceholder();
                 terminal.write(new Uint8Array(event.data), schedulePlaceholder);
@@ -686,7 +692,8 @@
                 writeNotice(message.message || "终端连接异常", "31");
             }
         });
-        socket.addEventListener("close", (event) => {
+        ws.addEventListener("close", (event) => {
+            if (socket !== ws) return;
             window.clearInterval(keepaliveTimer);
             ready = false;
             aiConfigButton.disabled = true;
@@ -705,7 +712,8 @@
                 setStatus("", "已断开");
             }
         });
-        socket.addEventListener("error", () => {
+        ws.addEventListener("error", () => {
+            if (socket !== ws) return;
             setStatus("error", "连接失败");
         });
     }
@@ -713,7 +721,10 @@
     function disconnect() {
         manuallyClosed = true;
         ready = false;
-        if (socket) socket.close(1000, "用户断开连接");
+        window.clearInterval(keepaliveTimer);
+        const current = socket;
+        socket = null;
+        if (current) current.close(1000, "用户断开连接");
         setStatus("", "已断开");
     }
 

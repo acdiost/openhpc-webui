@@ -530,9 +530,9 @@ class SlurmManager:
                 'Priority': r'\bPriority=(\d+)',
                 'RunTime': r'RunTime=(\S+)',
                 'TimeLimit': r'TimeLimit=(\S+)',
-                'SubmitTime': r'SubmitTime=([^\s]+\s+[^\s]+)',
-                'StartTime': r'StartTime=([^\s]+\s+[^\s]+)',
-                'EndTime': r'EndTime=([^\s]+\s+[^\s]+)',
+                'SubmitTime': r'SubmitTime=(\S+)',
+                'StartTime': r'StartTime=(\S+)',
+                'EndTime': r'EndTime=(\S+)',
                 'NodeList': r'^\s*NodeList=(\S+)',
                 'NumNodes': r'NumNodes=(\d+)',
                 'NumCPUs': r'NumCPUs=(\d+)',
@@ -633,12 +633,16 @@ class SlurmManager:
         requested_tres = self._parse_tres(detail.get("ReqTRES", ""))
         runtime_seconds = self._slurm_duration_seconds(detail.get("RunTime", ""))
         allocated_cpus = self._safe_int(detail.get("NumCPUs"))
-        allocated_gpus = sum(
-            int(float(value))
-            for key, value in allocation_tres.items()
-            if key == "gres/gpu" or key.startswith("gres/gpu:")
-            if re.fullmatch(r"\d+(?:\.\d+)?", value)
-        )
+        generic_gpu = allocation_tres.get("gres/gpu", "")
+        if re.fullmatch(r"\d+(?:\.\d+)?", generic_gpu):
+            allocated_gpus = int(float(generic_gpu))
+        else:
+            allocated_gpus = sum(
+                int(float(value))
+                for key, value in allocation_tres.items()
+                if key.startswith("gres/gpu:")
+                if re.fullmatch(r"\d+(?:\.\d+)?", value)
+            )
         response = {
             "job_id": str(detail.get("JobId") or job_id),
             "state": detail.get("JobState", "UNKNOWN"),
@@ -798,11 +802,11 @@ class SlurmManager:
             print(f"取消作业失败: {e}")
             return False
 
-    def list_completed_jobs(self, limit: int = 20) -> List[Dict]:
+    def list_completed_jobs(self, limit: Optional[int] = 20) -> List[Dict]:
         """列出最近完成的作业
 
         Args:
-            limit: 返回作业数量限制
+            limit: 返回作业数量限制；传 None 表示不截断
         """
         try:
             # 使用 sacct 获取历史作业
@@ -855,7 +859,7 @@ class SlurmManager:
                     }
                     jobs.append(job)
 
-                if len(jobs) >= limit:
+                if limit is not None and limit > 0 and len(jobs) >= limit:
                     break
 
             return jobs
@@ -870,12 +874,15 @@ class SlurmManager:
         """获取作业统计信息"""
         try:
             all_jobs = self.list_jobs()
-            completed_jobs = self.list_completed_jobs()
+            completed_jobs = self.list_completed_jobs(limit=None)
 
             running_count = sum(1 for j in all_jobs if j['state'] == 'RUNNING')
             pending_count = sum(1 for j in all_jobs if j['state'] == 'PENDING')
             completed_count = sum(1 for j in completed_jobs if j['state'] == 'COMPLETED')
-            failed_count = sum(1 for j in completed_jobs if j['state'] in ['FAILED', 'CANCELLED', 'TIMEOUT', 'OUT_OF_MEMORY'])
+            failed_prefixes = ('FAILED', 'CANCELLED', 'TIMEOUT', 'OUT_OF_MEMORY')
+            failed_count = sum(
+                1 for j in completed_jobs if j['state'].startswith(failed_prefixes)
+            )
 
             return {
                 'running': running_count,

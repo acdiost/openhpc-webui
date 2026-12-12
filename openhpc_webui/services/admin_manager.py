@@ -10,6 +10,7 @@ import threading
 from typing import List
 from ..config import ENV_FILE
 from ..audit import structured_print as print
+from .env_store import file_transaction_lock, update_env_file
 
 
 _admin_update_lock = threading.RLock()
@@ -54,7 +55,7 @@ def set_admin(username: str, make_admin: bool) -> bool:
     if not username or not username.strip():
         return False
 
-    with _admin_update_lock:
+    with file_transaction_lock(ENV_FILE):
         admins = get_admin_list()
 
         if make_admin:
@@ -126,54 +127,19 @@ def _write_admin_list(admins: List[str]) -> bool:
     Returns:
         成功返回 True，IO 异常返回 False
     """
-    with _admin_update_lock:
+    with file_transaction_lock(ENV_FILE):
         unique_admins = _dedupe(admins)
         admin_str = ",".join(unique_admins)
-        env_path = str(ENV_FILE)
-        env_dir = os.path.dirname(env_path)
-        temp_path = ""
-
         try:
-            if os.path.exists(env_path):
-                with open(env_path, "r", encoding="utf-8") as env_file:
-                    content = env_file.read()
-                env_mode = os.stat(env_path).st_mode & 0o777
-            else:
-                content = ""
-                env_mode = 0o600
-
-            new_line = f"ADMIN_USERS={admin_str}"
-            if re.search(r"^ADMIN_USERS\s*=", content, re.MULTILINE):
-                content = re.sub(
-                    r"^ADMIN_USERS\s*=.*$",
-                    new_line,
-                    content,
-                    flags=re.MULTILINE,
-                )
-            else:
-                if content and not content.endswith("\n"):
-                    content += "\n"
-                content += new_line + "\n"
-
-            descriptor, temp_path = tempfile.mkstemp(
-                prefix=".env.admins-", dir=env_dir
+            update_env_file(
+                ENV_FILE,
+                {"ADMIN_USERS": admin_str},
+                raw_keys={"ADMIN_USERS"},
+                preserve_mode=True,
+                temp_prefix=".env.admins-",
+                publish_environ=True,
             )
-            with os.fdopen(descriptor, "w", encoding="utf-8") as temp_file:
-                os.chmod(temp_path, env_mode)
-                temp_file.write(content)
-                temp_file.flush()
-                os.fsync(temp_file.fileno())
-
-            os.replace(temp_path, env_path)
-            temp_path = ""
-            os.environ["ADMIN_USERS"] = admin_str
             return True
         except OSError as exc:
             print(f"[admin_manager] 写入 .env 文件失败: {exc}")
             return False
-        finally:
-            if temp_path:
-                try:
-                    os.unlink(temp_path)
-                except OSError:
-                    pass

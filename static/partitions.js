@@ -358,6 +358,15 @@ function editPartition(partitionName) {
     const modal = document.createElement('div');
     modal.className = 'cc-dyn-modal cc-dyn-modal--md';
 
+    const knownStates = ['UP', 'DOWN', 'DRAIN', 'INACTIVE'];
+    const currentState = String(partition.state || 'UP').trim() || 'UP';
+    const stateOptions = knownStates.includes(currentState)
+        ? knownStates
+        : [...knownStates, currentState];
+    const stateOptionsHtml = stateOptions
+        .map((st) => `<option value="${escapePartitionText(st)}" ${currentState === st ? 'selected' : ''}>${escapePartitionText(st)}</option>`)
+        .join('');
+
     modal.innerHTML = `
         <div class="cc-dyn-header">
             <div class="cc-dyn-header-main">
@@ -377,9 +386,7 @@ function editPartition(partitionName) {
                     <div class="cc-dyn-field">
                         <label>状态</label>
                         <select name="state">
-                            <option value="UP" ${partition.state === 'UP' ? 'selected' : ''}>UP</option>
-                            <option value="DOWN" ${partition.state === 'DOWN' ? 'selected' : ''}>DOWN</option>
-                            <option value="DRAIN" ${partition.state === 'DRAIN' ? 'selected' : ''}>DRAIN</option>
+                            ${stateOptionsHtml}
                         </select>
                     </div>
                     <div class="cc-dyn-field">
@@ -423,11 +430,15 @@ function editPartition(partitionName) {
 async function handleEditPartition(partitionName, form) {
     const formData = new FormData(form);
 
+    const rawNodes = String(formData.get('nodes') ?? '').trim();
+    const rawMaxTime = String(formData.get('max_time') ?? '').trim();
+    const rawAllowGroups = String(formData.get('allow_groups') ?? '').trim();
+
     const partitionData = {
-        nodes: formData.get('nodes') || null,
+        nodes: rawNodes || null,
         state: formData.get('state'),
-        max_time: formData.get('max_time') || null,
-        allow_groups: formData.get('allow_groups') || null,
+        max_time: rawMaxTime,
+        allow_groups: rawAllowGroups,
         default: formData.get('default') === 'on'
     };
 

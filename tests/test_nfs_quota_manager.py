@@ -112,7 +112,7 @@ class NFSQuotaManagerTests(unittest.TestCase):
             capture_output=True,
             text=True,
             timeout=10,
-            check=True,
+            check=False,
         )
 
     def test_parser_accepts_wrapped_xfs_device_and_over_limit_marker(self):

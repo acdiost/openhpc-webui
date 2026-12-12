@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..config import slurm_config_file
 from ..audit import structured_print as print
+from .env_store import file_transaction_lock
 from .integration_timeout import bounded_timeout_seconds
 
 
@@ -49,6 +50,8 @@ class PartitionConfigManager:
         try:
             # 提取配置项
             partition = {}
+            raw_line = line
+            line = line.split("#", 1)[0]
 
             # 提取 PartitionName
             name_match = re.search(r'PartitionName=(\S+)', line)
@@ -79,7 +82,7 @@ class PartitionConfigManager:
             partition['max_time'] = maxtime_match.group(1) if maxtime_match else ''
 
             # 保存原始配置行（用于其他未解析的参数）
-            partition['raw_line'] = line
+            partition['raw_line'] = raw_line
 
             return partition
         except Exception as e:
@@ -96,79 +99,82 @@ class PartitionConfigManager:
 
     def add_partition(self, name: str, nodes: str, **kwargs) -> bool:
         """添加新分区"""
-        try:
-            # 检查分区是否已存在
-            existing = self.get_partition(name)
-            if existing:
-                print(f"分区 {name} 已存在")
+        with file_transaction_lock(Path(self.config_file)):
+            try:
+                # 检查分区是否已存在
+                existing = self.get_partition(name)
+                if existing:
+                    print(f"分区 {name} 已存在")
+                    return False
+
+                config_path = Path(self.config_file)
+                config_existed = config_path.exists()
+                original_bytes = config_path.read_bytes() if config_existed else None
+                original_mode = stat.S_IMODE(config_path.stat().st_mode) if config_existed else None
+                original_lines = self._read_config_lines() if config_existed else []
+                # 构建配置行并原子写入
+                config_line = self._build_config_line(name, nodes, **kwargs)
+                updated_lines = list(original_lines)
+                if updated_lines and not updated_lines[-1].endswith("\n"):
+                    updated_lines[-1] += "\n"
+                updated_lines.append(config_line + "\n")
+                if not self._replace_config_lines(updated_lines):
+                    return False
+
+                # 重新加载 Slurm 配置
+                if self._reconfigure_slurm():
+                    return True
+
+                if self._restore_config(original_bytes, original_mode):
+                    print(f"添加分区 {name} 后重载失败，已回滚配置文件")
+                else:
+                    print(f"严重警告: 添加分区 {name} 后重载和配置回滚均失败")
                 return False
-
-            config_path = Path(self.config_file)
-            config_existed = config_path.exists()
-            original_bytes = config_path.read_bytes() if config_existed else None
-            original_mode = stat.S_IMODE(config_path.stat().st_mode) if config_existed else None
-            original_lines = self._read_config_lines() if config_existed else []
-            # 构建配置行并原子写入
-            config_line = self._build_config_line(name, nodes, **kwargs)
-            updated_lines = list(original_lines)
-            if updated_lines and not updated_lines[-1].endswith("\n"):
-                updated_lines[-1] += "\n"
-            updated_lines.append(config_line + "\n")
-            if not self._replace_config_lines(updated_lines):
+            except Exception as e:
+                print(f"添加分区失败: {e}")
                 return False
-
-            # 重新加载 Slurm 配置
-            if self._reconfigure_slurm():
-                return True
-
-            if self._restore_config(original_bytes, original_mode):
-                print(f"添加分区 {name} 后重载失败，已回滚配置文件")
-            else:
-                print(f"严重警告: 添加分区 {name} 后重载和配置回滚均失败")
-            return False
-        except Exception as e:
-            print(f"添加分区失败: {e}")
-            return False
 
     def update_partition(self, name: str, **kwargs) -> bool:
         """更新分区配置"""
-        try:
-            lines = self._read_config_lines()
-            target_index = self._find_line_index(lines, name)
-            if target_index is None:
-                print(f"分区 {name} 不存在")
-                return False
+        with file_transaction_lock(Path(self.config_file)):
+            try:
+                lines = self._read_config_lines()
+                target_index = self._find_line_index(lines, name)
+                if target_index is None:
+                    print(f"分区 {name} 不存在")
+                    return False
 
-            default = kwargs.get("default")
-            updates = {
-                "Nodes": kwargs.get("nodes"),
-                "State": kwargs.get("state"),
-                "Default": None if default is None else "YES" if default else "NO",
-                "AllowGroups": kwargs.get("allow_groups"),
-                "MaxTime": kwargs.get("max_time"),
-            }
-            lines[target_index] = self._update_config_line(
-                lines[target_index], updates
-            )
-            return self._write_config_lines(lines)
-        except Exception as e:
-            print(f"更新分区失败: {e}")
-            return False
+                default = kwargs.get("default")
+                updates = {
+                    "Nodes": kwargs.get("nodes"),
+                    "State": kwargs.get("state"),
+                    "Default": None if default is None else "YES" if default else "NO",
+                    "AllowGroups": kwargs.get("allow_groups"),
+                    "MaxTime": kwargs.get("max_time"),
+                }
+                lines[target_index] = self._update_config_line(
+                    lines[target_index], updates
+                )
+                return self._write_config_lines(lines)
+            except Exception as e:
+                print(f"更新分区失败: {e}")
+                return False
 
     def delete_partition(self, name: str) -> bool:
         """删除分区"""
-        try:
-            lines = self._read_config_lines()
-            target_index = self._find_line_index(lines, name)
-            if target_index is None:
-                print(f"分区 {name} 不存在")
-                return False
+        with file_transaction_lock(Path(self.config_file)):
+            try:
+                lines = self._read_config_lines()
+                target_index = self._find_line_index(lines, name)
+                if target_index is None:
+                    print(f"分区 {name} 不存在")
+                    return False
 
-            del lines[target_index]
-            return self._write_config_lines(lines)
-        except Exception as e:
-            print(f"删除分区失败: {e}")
-            return False
+                del lines[target_index]
+                return self._write_config_lines(lines)
+            except Exception as e:
+                print(f"删除分区失败: {e}")
+                return False
 
     def _build_config_line(self, name: str, nodes: str, **kwargs) -> str:
         """构建分区配置行"""
@@ -208,6 +214,7 @@ class PartitionConfigManager:
     def _update_config_line(line: str, updates: Dict[str, object]) -> str:
         ending = "\n" if line.endswith("\n") else ""
         body = line[:-1] if ending else line
+        body, marker, comment = body.partition("#")
         for key, value in updates.items():
             if value is None:
                 continue
@@ -220,6 +227,8 @@ class PartitionConfigManager:
             elif replacement:
                 body = f"{body.rstrip()} {replacement}"
             body = re.sub(r"[ \t]{2,}", " ", body).rstrip()
+        if marker:
+            body = body.rstrip() + " #" + comment
         return body + ending
 
     def _replace_config_lines(self, lines, mode=None) -> bool:

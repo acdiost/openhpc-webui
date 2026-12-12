@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..config import slurm_config_file
 from ..audit import structured_print as print
+from .env_store import file_transaction_lock
 from .integration_timeout import bounded_timeout_seconds
 
 
@@ -120,83 +121,86 @@ class NodeConfigManager:
 
     def add_node(self, name: str, cpus: int, **kwargs) -> bool:
         """添加新节点"""
-        try:
-            # 检查节点是否已存在
-            existing = self.get_node(name)
-            if existing:
-                print(f"节点 {name} 已存在")
+        with file_transaction_lock(Path(self.config_file)):
+            try:
+                # 检查节点是否已存在
+                existing = self.get_node(name)
+                if existing:
+                    print(f"节点 {name} 已存在")
+                    return False
+
+                config_path = Path(self.config_file)
+                config_existed = config_path.exists()
+                original_bytes = config_path.read_bytes() if config_existed else None
+                original_mode = stat.S_IMODE(config_path.stat().st_mode) if config_existed else None
+                original_lines = self._read_config_lines() if config_existed else []
+                # 构建配置行并原子写入
+                config_line = self._build_config_line(name, cpus, **kwargs)
+                updated_lines = list(original_lines)
+                if updated_lines and not updated_lines[-1].endswith("\n"):
+                    updated_lines[-1] += "\n"
+                updated_lines.append(config_line + "\n")
+                if not self._replace_config_lines(updated_lines):
+                    return False
+
+                # 重新加载 Slurm 配置
+                if self._reconfigure_slurm():
+                    return True
+
+                if self._restore_config(original_bytes, original_mode):
+                    print(f"添加节点 {name} 后重载失败，已回滚配置文件")
+                else:
+                    print(f"严重警告: 添加节点 {name} 后重载和配置回滚均失败")
                 return False
-
-            config_path = Path(self.config_file)
-            config_existed = config_path.exists()
-            original_bytes = config_path.read_bytes() if config_existed else None
-            original_mode = stat.S_IMODE(config_path.stat().st_mode) if config_existed else None
-            original_lines = self._read_config_lines() if config_existed else []
-            # 构建配置行并原子写入
-            config_line = self._build_config_line(name, cpus, **kwargs)
-            updated_lines = list(original_lines)
-            if updated_lines and not updated_lines[-1].endswith("\n"):
-                updated_lines[-1] += "\n"
-            updated_lines.append(config_line + "\n")
-            if not self._replace_config_lines(updated_lines):
+            except Exception as e:
+                print(f"添加节点失败: {e}")
                 return False
-
-            # 重新加载 Slurm 配置
-            if self._reconfigure_slurm():
-                return True
-
-            if self._restore_config(original_bytes, original_mode):
-                print(f"添加节点 {name} 后重载失败，已回滚配置文件")
-            else:
-                print(f"严重警告: 添加节点 {name} 后重载和配置回滚均失败")
-            return False
-        except Exception as e:
-            print(f"添加节点失败: {e}")
-            return False
 
     def update_node(self, name: str, **kwargs) -> bool:
         """更新节点配置"""
-        try:
-            lines = self._read_config_lines()
-            target_index = self._find_line_index(lines, name)
-            if target_index is None:
-                print(f"节点 {name} 不存在")
-                return False
+        with file_transaction_lock(Path(self.config_file)):
+            try:
+                lines = self._read_config_lines()
+                target_index = self._find_line_index(lines, name)
+                if target_index is None:
+                    print(f"节点 {name} 不存在")
+                    return False
 
-            updates = {
-                "CPUs": kwargs.get("cpus"),
-                "Boards": kwargs.get("boards"),
-                "SocketsPerBoard": kwargs.get("sockets_per_board"),
-                "CoresPerSocket": kwargs.get("cores_per_socket"),
-                "ThreadsPerCore": kwargs.get("threads_per_core"),
-                "RealMemory": kwargs.get("real_memory"),
-                "Gres": kwargs.get("gres"),
-                "NodeAddr": kwargs.get("node_addr"),
-                "Parameters": kwargs.get("parameters"),
-                "State": kwargs.get("state"),
-            }
-            lines[target_index] = self._update_config_line(
-                lines[target_index], updates
-            )
-            return self._write_config_lines(lines)
-        except Exception as e:
-            print(f"更新节点失败: {e}")
-            return False
+                updates = {
+                    "CPUs": kwargs.get("cpus"),
+                    "Boards": kwargs.get("boards"),
+                    "SocketsPerBoard": kwargs.get("sockets_per_board"),
+                    "CoresPerSocket": kwargs.get("cores_per_socket"),
+                    "ThreadsPerCore": kwargs.get("threads_per_core"),
+                    "RealMemory": kwargs.get("real_memory"),
+                    "Gres": kwargs.get("gres"),
+                    "NodeAddr": kwargs.get("node_addr"),
+                    "Parameters": kwargs.get("parameters"),
+                    "State": kwargs.get("state"),
+                }
+                lines[target_index] = self._update_config_line(
+                    lines[target_index], updates
+                )
+                return self._write_config_lines(lines)
+            except Exception as e:
+                print(f"更新节点失败: {e}")
+                return False
 
     def delete_node(self, name: str) -> bool:
         """删除节点"""
-        try:
-            lines = self._read_config_lines()
-            target_index = self._find_line_index(lines, name)
-            if target_index is None:
-                print(f"节点 {name} 不存在")
-                return False
+        with file_transaction_lock(Path(self.config_file)):
+            try:
+                lines = self._read_config_lines()
+                target_index = self._find_line_index(lines, name)
+                if target_index is None:
+                    print(f"节点 {name} 不存在")
+                    return False
 
-            del lines[target_index]
-            return self._write_config_lines(lines)
-        except Exception as e:
-            print(f"删除节点失败: {e}")
-            return False
+                del lines[target_index]
+                return self._write_config_lines(lines)
+            except Exception as e:
+                print(f"删除节点失败: {e}")
+                return False
 
     def _build_config_line(self, name: str, cpus: int, **kwargs) -> str:
         """构建节点配置行"""

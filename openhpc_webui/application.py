@@ -3021,9 +3021,17 @@ async def get_my_dashboard(user: dict = Depends(get_current_user)):
             "available_hours": available_hours,
         }
 
+    running_count = sum(1 for job in active_jobs if job.get("state") == "RUNNING")
+    pending_count = sum(1 for job in active_jobs if job.get("state") == "PENDING")
+
     return {
         "username": username,
         "active_jobs": active_jobs[:20],
+        "active_counts": {
+            "total": len(active_jobs),
+            "running": running_count,
+            "pending": pending_count,
+        },
         "recent_jobs": report.get("jobs", [])[:20],
         "totals": totals,
         "resources": {

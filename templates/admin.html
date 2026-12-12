@@ -264,8 +264,30 @@
 
     async function loadLdapUsersForSuggest() {
         try {
-            const data = await (await fetch("/api/ldap/users")).json();
-            ldapUsers = (data.users || []).map((u) => u.username).filter(Boolean);
+            const collected = [];
+            const seen = new Set();
+            const pageSize = 100;
+            let page = 1;
+            let totalPages = 1;
+
+            do {
+                const res = await fetch(`/api/ldap/users?page=${page}&page_size=${pageSize}`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const batch = Array.isArray(data) ? data : (data.users || []);
+                for (const u of batch) {
+                    const name = u && u.username;
+                    if (name && !seen.has(name)) {
+                        seen.add(name);
+                        collected.push(name);
+                    }
+                }
+                totalPages = Number(data.total_pages || 1);
+                page += 1;
+                if (batch.length === 0) break;
+            } while (page <= totalPages);
+
+            ldapUsers = collected;
             showToast(`已加载 ${ldapUsers.length} 个身份用户`, "success");
             filterSuggestions(document.getElementById("newAdminUsername").value);
         } catch (e) {

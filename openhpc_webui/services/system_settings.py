@@ -14,6 +14,7 @@ from typing import Any, Dict
 from urllib.parse import urlsplit
 
 from ..config import ENV_FILE
+from .env_store import file_transaction_lock, update_env_file
 
 
 class SystemSettingsError(ValueError):
@@ -208,54 +209,21 @@ def _validate_update(update: Dict[str, Any]) -> Dict[str, str]:
 
 
 def _write_env(values: Dict[str, str]) -> None:
-    env_path = ENV_FILE
-    content = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
-    remaining = dict(values)
-    output = []
-    written = set()
-    for line in content.splitlines():
-        match = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=", line)
-        key = match.group(1) if match else None
-        if key in values:
-            if key not in written:
-                output.append(f"{key}={json.dumps(values[key], ensure_ascii=False)}")
-                written.add(key)
-                remaining.pop(key, None)
-            continue
-        output.append(line)
-    output.extend(
-        f"{key}={json.dumps(value, ensure_ascii=False)}"
-        for key, value in remaining.items()
-    )
-    rendered = "\n".join(output).rstrip("\n") + "\n"
-    env_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary_name = ""
     try:
-        with tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", dir=str(env_path.parent),
-            prefix=".env.settings-", delete=False,
-        ) as handle:
-            temporary_name = handle.name
-            os.chmod(temporary_name, 0o600)
-            handle.write(rendered)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary_name, env_path)
-        temporary_name = ""
+        update_env_file(
+            ENV_FILE,
+            values,
+            temp_prefix=".env.settings-",
+            publish_environ=False,
+        )
     except OSError as exc:
         raise SystemSettingsError("保存失败，请检查 .env 文件权限") from exc
-    finally:
-        if temporary_name:
-            try:
-                os.unlink(temporary_name)
-            except OSError:
-                pass
 
 
 def save_config(update: Dict[str, Any]) -> Dict[str, Any]:
     """Validate, persist and publish settings to the current process."""
     changed = _validate_update(update)
-    with _WRITE_LOCK:
+    with file_transaction_lock(ENV_FILE):
         values = {key: os.getenv(key, default) for key, default in _DEFAULTS.items()}
         values.update(changed)
         _write_env(values)

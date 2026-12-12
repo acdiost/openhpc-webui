@@ -233,8 +233,15 @@
     async function loadUserDashboard() {
         const data = await (await fetch("/api/slurm/my/dashboard")).json();
         const activeJobs = data.active_jobs || [];
-        document.getElementById("myRunning").textContent = activeJobs.filter((job) => job.state === "RUNNING").length;
-        document.getElementById("myPending").textContent = activeJobs.filter((job) => job.state === "PENDING").length;
+        const activeCounts = data.active_counts || {};
+        document.getElementById("myRunning").textContent =
+            typeof activeCounts.running === "number"
+                ? activeCounts.running
+                : activeJobs.filter((job) => job.state === "RUNNING").length;
+        document.getElementById("myPending").textContent =
+            typeof activeCounts.pending === "number"
+                ? activeCounts.pending
+                : activeJobs.filter((job) => job.state === "PENDING").length;
         renderResource("myCpu", (data.resources || {}).cpu);
         renderResource("myGpu", (data.resources || {}).gpu);
         renderMyJobs(activeJobs, data.recent_jobs || []);

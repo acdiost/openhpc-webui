@@ -395,16 +395,19 @@
 
     async function uploadFiles(files) {
         const input = document.getElementById("uploadInput");
+        const targetPath = currentPath;
         for (const file of Array.from(files || [])) {
             const form = new FormData();
             form.append("upload", file, file.name);
             try {
-                await api(`/api/files/upload?path=${encodeURIComponent(currentPath)}`, {method:"POST", body:form});
+                await api(`/api/files/upload?path=${encodeURIComponent(targetPath)}`, {method:"POST", body:form});
                 showToast(`${file.name} 上传成功`, "success");
             } catch (error) { showToast(`${file.name}: ${error.message}`, "error"); }
         }
         input.value = "";
-        await loadFiles(currentPath, pageCursor);
+        if (currentPath === targetPath) {
+            await loadFiles(currentPath, pageCursor);
+        }
     }
 
     function renameEntry(entry) {

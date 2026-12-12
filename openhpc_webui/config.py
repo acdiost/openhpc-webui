@@ -24,7 +24,7 @@ _TRUE_VALUES = frozenset({"true", "1", "yes", "on"})
 _FALSE_VALUES = frozenset({"false", "0", "no", "off"})
 _IDENTITY_BACKENDS = frozenset({"ldap", "system"})
 
-load_dotenv(ENV_FILE)
+load_dotenv(ENV_FILE, interpolate=False)
 
 
 def env_bool(name: str, default: bool) -> bool:

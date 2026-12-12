@@ -208,12 +208,14 @@
 
     async function loadUserCount() {
         try {
-            const data = await (await fetch("/api/ldap/users")).json();
-            const count = Array.isArray(data)
-                ? data.length
-                : data.users
-                  ? data.users.length
-                  : "—";
+            const data = await (await fetch("/api/ldap/users?page=1&page_size=1")).json();
+            const count = typeof data.total === "number"
+                ? data.total
+                : Array.isArray(data)
+                  ? data.length
+                  : data.users
+                    ? data.users.length
+                    : "—";
             document.getElementById("stat-users").textContent = count;
         } catch (e) {
             console.warn("[dashboard] 用户数量加载失败", e);

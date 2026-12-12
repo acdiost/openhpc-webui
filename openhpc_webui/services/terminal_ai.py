@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from ..config import ENV_FILE
+from .env_store import update_env_file
 
 
 _PROVIDERS = {
@@ -440,40 +441,15 @@ def build_config(
 
 
 def _write_env(values: Dict[str, str]) -> None:
-    env_path = ENV_FILE
     try:
-        content = env_path.read_text(encoding="utf-8") if env_path.exists() else ""
-        lines = content.splitlines()
-        remaining = dict(values)
-        managed_keys = set(values)
-        written = set()
-        output: List[str] = []
-        for line in lines:
-            match = re.match(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=", line)
-            key = match.group(1) if match else None
-            if key in managed_keys:
-                if key not in written:
-                    output.append(f"{key}={json.dumps(values[key], ensure_ascii=False)}")
-                    written.add(key)
-                    remaining.pop(key, None)
-                continue
-            output.append(line)
-        output.extend(
-            f"{key}={json.dumps(value, ensure_ascii=False)}"
-            for key, value in remaining.items()
+        update_env_file(
+            ENV_FILE,
+            values,
+            temp_prefix=".env.ai-",
+            publish_environ=True,
         )
-        rendered = "\n".join(output).rstrip("\n") + "\n"
-        env_path.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.NamedTemporaryFile(
-            "w", encoding="utf-8", dir=str(env_path.parent), delete=False
-        ) as handle:
-            handle.write(rendered)
-            temp_name = handle.name
-        os.chmod(temp_name, 0o600)
-        os.replace(temp_name, env_path)
     except OSError as exc:
         raise TerminalAIError("保存失败，请检查 .env 文件权限") from exc
-    os.environ.update(values)
 
 
 def is_probable_command(line: str, path: Optional[str] = None) -> bool:
