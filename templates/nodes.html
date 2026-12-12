@@ -10,10 +10,10 @@
 <div class="cc-page-header">
     <div>
         <div class="cc-page-title-row">
-            <h2 class="cc-page-title">Slurm 节点管理</h2>
+            <h2 class="cc-page-title">节点管理</h2>
             <span class="cc-code-chip">/etc/slurm/node.conf</span>
         </div>
-        <p class="cc-page-subtitle">巡检计算节点状态，支持列表与拓扑矩阵双视图及批量上线/下线操作。</p>
+        <p class="cc-page-subtitle">巡检计算节点状态，支持列表与拓扑矩阵双视图及批量上线/排空操作。</p>
     </div>
     <div class="cc-page-actions">
         <div class="cc-tabs" role="group" aria-label="节点视图切换">
@@ -36,7 +36,7 @@
     </div>
 </div>
 
-<!-- 状态筛选芯片 -->
+<!-- 状态筛选芯片（对齐原型图：全部节点 / 空闲 IDLE / 已分配 ALLOC / 部分占用 MIX / 排空 / 离线） -->
 <div class="cc-chips-bar" id="nodeStateChips">
     <button type="button" class="cc-stat-chip is-active" data-node-state="ALL" onclick="setNodeStateFilter('ALL')">
         <span class="cc-stat-chip-dot" style="background: #64748b;"></span>
@@ -48,10 +48,15 @@
         <span>空闲 IDLE</span>
         <span class="cc-stat-chip-val" id="nodeChipIdle">0</span>
     </button>
-    <button type="button" class="cc-stat-chip" data-node-state="BUSY" onclick="setNodeStateFilter('BUSY')">
+    <button type="button" class="cc-stat-chip" data-node-state="ALLOC" onclick="setNodeStateFilter('ALLOC')">
         <span class="cc-stat-chip-dot" style="background: #2563eb;"></span>
-        <span>已分配 / 混合</span>
-        <span class="cc-stat-chip-val" id="nodeChipBusy">0</span>
+        <span>已分配 ALLOC</span>
+        <span class="cc-stat-chip-val" id="nodeChipAlloc">0</span>
+    </button>
+    <button type="button" class="cc-stat-chip" data-node-state="MIX" onclick="setNodeStateFilter('MIX')">
+        <span class="cc-stat-chip-dot" style="background: #d97706;"></span>
+        <span>部分占用 MIX</span>
+        <span class="cc-stat-chip-val" id="nodeChipMix">0</span>
     </button>
     <button type="button" class="cc-stat-chip" data-node-state="OFFLINE" onclick="setNodeStateFilter('OFFLINE')">
         <span class="cc-stat-chip-dot" style="background: #dc2626;"></span>
@@ -61,9 +66,9 @@
 </div>
 
 <!-- 节点列表与矩阵卡片 -->
-<div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px;">
-        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+<div class="card nodes-card">
+    <div class="nodes-toolbar">
+        <div class="nodes-toolbar-group">
             <div class="cc-search-box">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="11" cy="11" r="7" stroke-width="2" />
@@ -88,7 +93,7 @@
         <span id="nodeFilterSummary" style="font-size: 12.5px; color: var(--cc-text-muted);">加载中…</span>
     </div>
 
-    <div id="nodeSelectionToolbar" class="cc-bulk-toolbar">
+    <div id="nodeSelectionToolbar" class="cc-bulk-toolbar nodes-bulk-bar">
         <span id="nodeSelectionCount" role="status" aria-live="polite" style="font-size: 13px; font-weight: 600; color: var(--cc-text-primary); margin-right: 4px;">已选 0 个节点</span>
         <button id="nodeResumeSelected" class="btn btn-secondary btn-sm" onclick="runSelectedNodeAction('resume')" disabled>上线 (Resume)</button>
         <button id="nodeDrainSelected" class="btn btn-secondary btn-sm" onclick="runSelectedNodeAction('drain')" disabled>下线排空 (Drain)</button>
@@ -98,8 +103,28 @@
         <span style="font-size:12px; color:#64748b; margin-left: auto;">编辑需单选；编辑和删除需有对应节点配置。</span>
     </div>
     <style>
+        .nodes-card { padding: 0; overflow: hidden; }
+        .nodes-toolbar {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--cc-border-subtle, #e5e7eb);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .nodes-toolbar-group { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+        .nodes-bulk-bar { margin: 0 !important; border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; border-top: 0 !important; padding: 10px 16px !important; }
         #nodeSelectionToolbar button:disabled { opacity: .45; cursor: not-allowed; }
         #nodesTableBody tr.node-selected td { background-color: #fef7f6; }
+        .node-tile-progress-top { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--cc-text-secondary, #475569); margin-bottom: 4px; }
+        .node-tile-track { height: 5px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+        .node-tile-fill { height: 100%; border-radius: 99px; background: #2563eb; transition: width .2s ease; }
+        .node-tile-fill.is-warn { background: #d97706; }
+        .node-tile-fill.is-danger { background: #dc2626; }
+        .node-tile-meta { margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; color: var(--cc-text-muted, #64748b); }
+        #nodesMatrixContainer { padding: 16px; }
+        .cc-node-tile.state-mix { border-left: 3px solid #d97706; }
     </style>
 
     <div id="nodesTableContainer">
@@ -110,10 +135,10 @@
                         <th style="width:44px"><input id="selectAllNodes" type="checkbox" aria-label="选择全部节点" onchange="selectAllNodes(this.checked)"></th>
                         <th>节点名称</th>
                         <th class="col-status">状态</th>
-                        <th class="col-number">CPUs</th>
-                        <th class="col-number">内存 (MB)</th>
                         <th>分区</th>
-                        <th>Gres</th>
+                        <th class="col-number">CPU 分配</th>
+                        <th class="col-number">内存</th>
+                        <th>Gres / GPU</th>
                     </tr>
                 </thead>
                 <tbody id="nodesTableBody">

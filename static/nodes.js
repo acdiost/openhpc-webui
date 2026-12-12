@@ -131,9 +131,54 @@ async function loadNodes() {
 function classifyNodeState(state) {
     const up = (state || '').toUpperCase();
     if (up.includes('DRAIN') || up.includes('DOWN') || up.includes('INVAL')) return 'OFFLINE';
+    if (up.includes('MIX')) return 'MIX';
+    if (up.includes('ALLOC')) return 'ALLOC';
     if (up.includes('IDLE')) return 'IDLE';
-    if (up.includes('ALLOC') || up.includes('MIX')) return 'BUSY';
     return 'OTHER';
+}
+
+function parseNodeCpuSummary(rawCpu, fallbackTotal) {
+    const text = String(rawCpu || '').trim();
+    const parts = text.split('/');
+    if (parts.length === 4) {
+        const alloc = Number(parts[0]);
+        const total = Number(parts[3]);
+        if (Number.isFinite(alloc) && Number.isFinite(total) && total > 0) {
+            const pct = Math.min(100, Math.max(0, Math.round((alloc / total) * 100)));
+            return { alloc, total, pct, text: `${alloc} / ${total}`, hasRatio: true };
+        }
+    }
+    const single = Number(text || fallbackTotal);
+    if (Number.isFinite(single) && single > 0) {
+        return { alloc: 0, total: single, pct: 0, text: String(single), hasRatio: false };
+    }
+    return { alloc: 0, total: 0, pct: 0, text: text || '-', hasRatio: false };
+}
+
+function formatNodeMemory(rawMem) {
+    const mb = Number(rawMem);
+    if (!Number.isFinite(mb) || mb <= 0) {
+        return { display: rawMem ? String(rawMem) : '-', title: '' };
+    }
+    if (mb >= 1024) {
+        const gb = mb / 1024;
+        const formatted = Number.isInteger(gb) ? `${gb} GB` : `${gb.toFixed(gb >= 100 ? 0 : 1)} GB`;
+        return { display: formatted, title: `${mb} MB` };
+    }
+    return { display: `${mb} MB`, title: `${mb} MB` };
+}
+
+function renderNodePartitionChips(partitionStr) {
+    const parts = String(partitionStr || '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(s => s && s !== 'N/A' && s !== '-');
+    if (parts.length === 0) {
+        return '<span style="color:var(--cc-text-faint);">—</span>';
+    }
+    return parts
+        .map(p => `<span class="cc-table-chip" style="margin-right:4px;">${escapeNodeText(p)}</span>`)
+        .join('');
 }
 
 function populateNodePartitionFilter(nodes) {
@@ -159,7 +204,8 @@ function updateNodeStateChips(nodes) {
     };
     setVal('nodeChipAll', nodes.length);
     setVal('nodeChipIdle', nodes.filter(n => classifyNodeState(n.state) === 'IDLE').length);
-    setVal('nodeChipBusy', nodes.filter(n => classifyNodeState(n.state) === 'BUSY').length);
+    setVal('nodeChipAlloc', nodes.filter(n => classifyNodeState(n.state) === 'ALLOC').length);
+    setVal('nodeChipMix', nodes.filter(n => classifyNodeState(n.state) === 'MIX').length);
     setVal('nodeChipOffline', nodes.filter(n => classifyNodeState(n.state) === 'OFFLINE').length);
 }
 
@@ -233,8 +279,19 @@ function renderNodesMatrix(nodes) {
                 ${partNodes.map(node => {
                     const checked = selectedNodes.has(node.name);
                     const stateKind = classifyNodeState(node.state);
-                    const stateCls = stateKind === 'IDLE' ? 'state-idle' : stateKind === 'OFFLINE' ? 'state-down' : stateKind === 'BUSY' ? 'state-alloc' : '';
-                    const gres = node.config?.gres || node.gres || '-';
+                    const stateCls = stateKind === 'IDLE'
+                        ? 'state-idle'
+                        : stateKind === 'OFFLINE'
+                            ? 'state-down'
+                            : stateKind === 'MIX'
+                                ? 'state-mix'
+                                : stateKind === 'ALLOC'
+                                    ? 'state-alloc'
+                                    : '';
+                    const cpu = parseNodeCpuSummary(node.cpus, node.config?.cpus);
+                    const mem = formatNodeMemory(node.memory || node.config?.real_memory);
+                    const gres = node.config?.gres || node.gres || '';
+                    const fillCls = cpu.pct >= 95 ? 'is-danger' : cpu.pct >= 80 ? 'is-warn' : '';
                     return `
                         <div class="cc-node-tile ${stateCls}${checked ? ' is-selected' : ''}">
                             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
@@ -244,12 +301,16 @@ function renderNodesMatrix(nodes) {
                                 </label>
                                 ${getStateBadge(node.state)}
                             </div>
-                            <div class="cc-mono" style="font-size:12px;color:var(--cc-text-secondary);display:flex;justify-content:space-between;">
-                                <span>CPU ${escapeNodeText(node.cpus || node.config?.cpus || '-')}</span>
-                                <span>MEM ${escapeNodeText(node.memory || node.config?.real_memory || '-')} MB</span>
+                            <div class="node-tile-progress-top cc-mono">
+                                <span>CPU ${escapeNodeText(cpu.text)}</span>
+                                <span>${cpu.hasRatio ? `${cpu.pct}%` : ''}</span>
                             </div>
-                            <div class="cc-mono" style="margin-top:6px;font-size:11px;color:var(--cc-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                                Gres: ${escapeNodeText(gres)}
+                            <div class="node-tile-track">
+                                <div class="node-tile-fill ${fillCls}" style="width:${cpu.hasRatio ? cpu.pct : 0}%"></div>
+                            </div>
+                            <div class="node-tile-meta cc-mono">
+                                <span title="${escapeNodeText(mem.title)}">${escapeNodeText(mem.display)}</span>
+                                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px;" title="${escapeNodeText(gres || '无 Gres')}">${gres && gres !== '-' ? escapeNodeText(gres) : '无 GPU'}</span>
                             </div>
                         </div>
                     `;
@@ -335,15 +396,20 @@ function renderNodesTable(nodes) {
     tbody.innerHTML = nodes.map(node => {
         const stateBadge = getStateBadge(node.state);
         const gres = node.config?.gres || node.gres || '-';
+        const cpu = parseNodeCpuSummary(node.cpus, node.config?.cpus);
+        const mem = formatNodeMemory(node.memory || node.config?.real_memory);
+        const cpuHtml = cpu.hasRatio
+            ? `<span class="cc-mono">${escapeNodeText(cpu.text)}</span><span style="color:var(--cc-text-faint,#94a3b8);font-size:11px;margin-left:4px;">(${cpu.pct}%)</span>`
+            : `<span class="cc-mono">${escapeNodeText(cpu.text)}</span>`;
 
         return `
             <tr>
                 <td><input class="node-selector" type="checkbox" value="${escapeNodeText(node.name)}" aria-label="选择节点 ${escapeNodeText(node.name)}"></td>
                 <td><strong class="cc-cell-primary cc-mono">${escapeNodeText(node.name)}</strong></td>
                 <td class="col-status">${stateBadge}</td>
-                <td class="col-number cc-mono">${escapeNodeText(node.cpus || node.config?.cpus || '-')}</td>
-                <td class="col-number cc-mono">${escapeNodeText(node.memory || node.config?.real_memory || '-')}</td>
-                <td>${escapeNodeText(node.partition || '-')}</td>
+                <td title="${escapeNodeText(node.partition || '-')}">${renderNodePartitionChips(node.partition)}</td>
+                <td class="col-number">${cpuHtml}</td>
+                <td class="col-number cc-mono" title="${escapeNodeText(mem.title)}">${escapeNodeText(mem.display)}</td>
                 <td>${gres && gres !== '-' ? `<span class="cc-code-tag" title="${escapeNodeText(gres)}">${escapeNodeText(gres)}</span>` : '<span style="color:var(--cc-text-faint);">—</span>'}</td>
             </tr>
         `;
@@ -357,14 +423,16 @@ function renderNodesTable(nodes) {
 // 获取状态徽章
 function getStateBadge(state) {
     const stateUpper = (state || 'N/A').toUpperCase();
-    if (stateUpper.includes('IDLE')) {
-        return '<span class="badge badge-success">IDLE</span>';
-    } else if (stateUpper.includes('ALLOC') || stateUpper.includes('MIXED')) {
-        return '<span class="badge badge-warning">ALLOC</span>';
-    } else if (stateUpper.includes('DRAIN')) {
-        return '<span class="badge badge-warning">DRAIN</span>';
+    if (stateUpper.includes('DRAIN')) {
+        return '<span class="badge badge-warning"><span class="cc-dot"></span>DRAIN</span>';
     } else if (stateUpper.includes('DOWN') || stateUpper.includes('INVAL')) {
-        return '<span class="badge badge-danger">DOWN</span>';
+        return '<span class="badge badge-error"><span class="cc-dot"></span>DOWN</span>';
+    } else if (stateUpper.includes('MIX')) {
+        return '<span class="badge badge-warning"><span class="cc-dot"></span>MIX</span>';
+    } else if (stateUpper.includes('ALLOC')) {
+        return '<span class="badge badge-info"><span class="cc-dot"></span>ALLOC</span>';
+    } else if (stateUpper.includes('IDLE')) {
+        return '<span class="badge badge-success"><span class="cc-dot"></span>IDLE</span>';
     } else if (stateUpper === 'N/A') {
         return '<span class="badge">N/A</span>';
     } else {

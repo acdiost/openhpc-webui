@@ -68,25 +68,92 @@ endblock %} {% block head_extra %}
     @media (max-width:560px) {
         .job-monitor-grid { grid-template-columns:1fr; }
     }
-    /* Jobs Operational Tables Polish */
-    #jobsTable { min-width: 1320px; }
-    #jobsTable th:first-child,
-    #jobsTable td:first-child {
-        position: sticky;
-        left: 0;
-        z-index: 2;
-        background: #fff;
-        box-shadow: inset -1px 0 0 #e5e7eb, 6px 0 10px -8px rgba(15, 23, 42, 0.14);
-        width: 94px;
-        min-width: 94px;
+    /* Jobs Operational Tables Polish — aligned with Cloud Console prototype */
+    .jobs-card { padding: 0; overflow: hidden; }
+    .jobs-toolbar {
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--cc-border-subtle, #e5e7eb);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
     }
-    #jobsTable thead th:first-child { z-index: 5; background: #f8fafc; }
-    #jobsTable tbody tr:hover td:first-child { background: #f8fafc; }
-    #jobsTable .col-actions { width: 256px; min-width: 256px; }
-    #jobsTable td.jobs-name-cell { max-width: 200px; font-weight: 500; color: #0f172a; }
-    #jobsTable td.jobs-reason-cell { max-width: 150px; color: #64748b; font-size: 12px; }
-    #jobsTable td.jobs-nodes-cell { max-width: 150px; color: #334155; font-size: 12px; }
-    #completedJobsTable td.jobs-name-cell { max-width: 240px; font-weight: 500; color: #0f172a; }
+    .jobs-toolbar-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .jobs-toggle-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 32px;
+        padding: 0 10px;
+        border: 1px solid var(--cc-border-default, #d5dbe3);
+        border-radius: 6px;
+        background: var(--cc-bg-surface, #fff);
+        color: var(--cc-text-secondary, #475569);
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        transition: border-color .14s, color .14s, background .14s;
+    }
+    .jobs-toggle-chip:hover {
+        border-color: var(--cc-border-strong, #cbd5e1);
+        color: var(--cc-text-primary, #0f172a);
+    }
+    .jobs-toggle-chip input {
+        accent-color: var(--cc-brand, #dc3023);
+        margin: 0;
+        width: 14px;
+        height: 14px;
+        cursor: pointer;
+    }
+    .jobs-cell-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+    .jobs-cell-primary {
+        font-weight: 600;
+        color: #0f172a;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .jobs-cell-secondary {
+        font-size: 11.5px;
+        color: #64748b;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .jobs-table-footer {
+        padding: 10px 16px;
+        border-top: 1px solid var(--cc-border-subtle, #e5e7eb);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 12.5px;
+        color: var(--cc-text-muted, #64748b);
+        background: var(--cc-bg-surface, #fff);
+    }
+    #jobsTable { width: 100%; min-width: 980px; }
+    #jobsTable tbody tr.is-clickable { cursor: pointer; }
+    #jobsTable tbody tr.is-clickable:hover td { background: #f8fafc; }
+    #jobsTable .col-actions { width: 224px; min-width: 224px; }
+    #jobsTable td.jobs-name-cell { max-width: 220px; }
+    #jobsTable td.jobs-state-cell { max-width: 170px; }
+    #jobsTable td.jobs-nodes-cell { max-width: 148px; color: #334155; font-size: 12px; }
+    #completedJobsTable { width: 100%; min-width: 820px; }
+    #completedJobsTable td.jobs-name-cell { max-width: 240px; font-weight: 600; color: #0f172a; }
 </style>
 {% endblock %} {# ══════════════════════════════════════════════════════════
 主体内容 ══════════════════════════════════════════════════════════ #} {% block
@@ -95,8 +162,8 @@ content %}
 <!-- 页面标题行 -->
 <div class="cc-page-header">
     <div>
-        <h2 class="cc-page-title">Slurm 作业管理</h2>
-        <p class="cc-page-subtitle">实时查看并调控活动作业队列与历史完成记录，支持资源趋势监控与优先级调整。</p>
+        <h2 class="cc-page-title">作业管理</h2>
+        <p class="cc-page-subtitle">查看并调控 Slurm 活动作业队列与历史完成记录，点击行可查看详情或实时监控。</p>
     </div>
     <div class="cc-page-actions">
         <button
@@ -104,48 +171,56 @@ content %}
             id="refreshBtn"
             onclick="refreshData('refreshBtn')"
         >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true" style="width: 15px; height: 15px;">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
             刷新队列
         </button>
     </div>
 </div>
 
-<!-- 可点击的紧凑状态汇总芯片（保留 .stat-card .stat-value 供 loadJobStats 同步） -->
+<!-- 可点击的紧凑状态汇总芯片（与原型图、节点管理完全一致的 cc-stat-chip 样式） -->
 <div class="cc-chips-bar" id="jobsStatChips">
-    <button type="button" class="cc-stat-chip stat-card" onclick="switchJobsTab('active', 'RUNNING')" style="padding: 7px 12px;">
+    <button type="button" class="cc-stat-chip is-active" data-job-chip="ALL" onclick="selectJobQuickChip('ALL')">
+        <span class="cc-stat-chip-dot" style="background: #64748b;"></span>
+        <span>全部活动</span>
+        <span class="cc-stat-chip-val" id="statAllActive">0</span>
+    </button>
+    <button type="button" class="cc-stat-chip" data-job-chip="RUNNING" onclick="selectJobQuickChip('RUNNING')">
         <span class="cc-stat-chip-dot" style="background: #059669;"></span>
-        <span class="stat-label" style="margin: 0; font-size: 12.5px;">运行中</span>
-        <span class="cc-stat-chip-val stat-value" style="font-size: 14px; color: #059669;">0</span>
+        <span>运行中</span>
+        <span class="cc-stat-chip-val" id="statRunning">0</span>
     </button>
-    <button type="button" class="cc-stat-chip stat-card" onclick="switchJobsTab('active', 'PENDING')" style="padding: 7px 12px;">
+    <button type="button" class="cc-stat-chip" data-job-chip="PENDING" onclick="selectJobQuickChip('PENDING')">
         <span class="cc-stat-chip-dot" style="background: #d97706;"></span>
-        <span class="stat-label" style="margin: 0; font-size: 12.5px;">排队中</span>
-        <span class="cc-stat-chip-val stat-value" style="font-size: 14px; color: #d97706;">0</span>
+        <span>排队中</span>
+        <span class="cc-stat-chip-val" id="statPending">0</span>
     </button>
-    <button type="button" class="cc-stat-chip stat-card" onclick="switchJobsTab('completed')" style="padding: 7px 12px;">
+    <button type="button" class="cc-stat-chip" data-job-chip="COMPLETED" onclick="selectJobQuickChip('COMPLETED')">
         <span class="cc-stat-chip-dot" style="background: #2563eb;"></span>
-        <span class="stat-label" style="margin: 0; font-size: 12.5px;">今日完成</span>
-        <span class="cc-stat-chip-val stat-value" style="font-size: 14px; color: #475569;">0</span>
+        <span>今日完成</span>
+        <span class="cc-stat-chip-val" id="statCompleted">0</span>
     </button>
-    <button type="button" class="cc-stat-chip stat-card" onclick="switchJobsTab('completed')" style="padding: 7px 12px;">
+    <button type="button" class="cc-stat-chip" data-job-chip="FAILED" onclick="selectJobQuickChip('FAILED')">
         <span class="cc-stat-chip-dot" style="background: #dc2626;"></span>
-        <span class="stat-label" style="margin: 0; font-size: 12.5px;">今日失败</span>
-        <span class="cc-stat-chip-val stat-value" style="font-size: 14px; color: #dc3023;">0</span>
+        <span>今日异常</span>
+        <span class="cc-stat-chip-val" id="statFailed">0</span>
     </button>
 </div>
 
-<!-- 作业列表主卡片（Tab 切换活动队列与最近完成） -->
-<div class="card">
-    <div class="flex justify-between items-center" style="margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
+<!-- 作业列表主卡片（Tab 切换活动队列与最近已完成） -->
+<div class="card jobs-card">
+    <div class="jobs-toolbar">
         <div class="cc-tabs" role="tablist" aria-label="作业列表视图">
             <button type="button" class="cc-tab is-active" id="jobsTabActiveBtn" role="tab" aria-selected="true" onclick="switchJobsTab('active')">
                 活动作业队列 <span class="cc-tab-count" id="activeJobsTabCount">0</span>
             </button>
             <button type="button" class="cc-tab" id="jobsTabCompletedBtn" role="tab" aria-selected="false" onclick="switchJobsTab('completed')">
-                最近完成的作业 <span class="cc-tab-count" id="completedJobsTabCount">0</span>
+                最近已完成 <span class="cc-tab-count" id="completedJobsTabCount">0</span>
             </button>
         </div>
 
-        <div class="flex gap-2" id="jobsFilterBar" style="flex-wrap: wrap; align-items: center;">
+        <div class="jobs-toolbar-group" id="jobsFilterBar">
             <div class="cc-search-box">
                 <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="11" cy="11" r="7" stroke-width="2" />
@@ -156,49 +231,46 @@ content %}
                     id="jobSearchInput"
                     placeholder="搜索作业 ID / 名称 / 用户 / 节点…"
                     oninput="applyFilters()"
-                    style="width: 230px;"
+                    style="width: 224px;"
                 />
             </div>
             <div class="flex gap-2" id="activeJobsToolbar" style="flex-wrap: wrap;">
                 <select id="partitionFilter" onchange="applyFilters()" aria-label="按分区筛选">
                     <option value="">所有分区</option>
                 </select>
-                <select id="stateFilter" onchange="applyFilters()" aria-label="按状态筛选">
+                <select id="stateFilter" onchange="onStateSelectChange()" aria-label="按状态筛选">
                     <option value="">所有状态</option>
                     <option value="RUNNING">运行中</option>
                     <option value="PENDING">排队中</option>
                 </select>
             </div>
-            <select id="ownerFilter" onchange="applyFilters()" aria-label="按作业归属筛选">
-                <option value="">所有作业</option>
-                <option value="mine">仅我的作业</option>
-            </select>
+            <label class="jobs-toggle-chip">
+                <input type="checkbox" id="ownerFilter" onchange="applyFilters()" />
+                仅我的作业
+            </label>
         </div>
     </div>
 
     <div id="activeJobsSection">
         <div class="data-table-scroll" role="region" aria-label="活动作业队列" tabindex="0">
-            <table class="table data-table data-table--wide has-actions" id="jobsTable" data-paginate="true">
+            <table class="table data-table has-actions" id="jobsTable" data-paginate="true">
                 <thead>
                     <tr>
-                        <th class="col-number">作业ID</th>
-                        <th>作业名称</th>
+                        <th class="col-number">作业 ID</th>
+                        <th>作业名称 / 开始时间</th>
                         <th>用户</th>
                         <th>分区</th>
-                        <th class="col-status">状态</th>
-                        <th>Reason</th>
+                        <th class="col-status">状态 / Reason</th>
                         <th class="col-number" title="数值越大，调度优先级越高；0 表示挂起">优先级</th>
                         <th>节点</th>
-                        <th class="col-number">节点数</th>
                         <th class="col-number">核心数</th>
                         <th>运行时间</th>
-                        <th>提交时间</th>
                         <th class="col-actions">操作</th>
                     </tr>
                 </thead>
                 <tbody id="activeJobsTableBody">
                     <tr>
-                        <td colspan="13" style="text-align: center; color: #6b7280">
+                        <td colspan="10" style="text-align: center; color: #6b7280; padding: 32px;">
                             加载中…
                         </td>
                     </tr>
@@ -208,11 +280,11 @@ content %}
     </div>
 
     <div id="completedJobsSection" hidden>
-        <div class="data-table-scroll" role="region" aria-label="最近完成的作业" tabindex="0">
-            <table class="table data-table data-table--medium" id="completedJobsTable" data-paginate="true">
+        <div class="data-table-scroll" role="region" aria-label="最近已完成作业" tabindex="0">
+            <table class="table data-table" id="completedJobsTable" data-paginate="true">
                 <thead>
                     <tr>
-                        <th class="col-number">作业ID</th>
+                        <th class="col-number">作业 ID</th>
                         <th>作业名称</th>
                         <th>用户</th>
                         <th class="col-status">状态</th>
@@ -224,7 +296,7 @@ content %}
                 </thead>
                 <tbody id="completedJobsTableBody">
                     <tr>
-                        <td colspan="8" style="text-align: center; color: #6b7280">
+                        <td colspan="8" style="text-align: center; color: #6b7280; padding: 32px;">
                             加载中…
                         </td>
                     </tr>
@@ -232,19 +304,22 @@ content %}
             </table>
         </div>
     </div>
+
+    <div class="jobs-table-footer">
+        <span id="jobsTableSummary">共 0 条记录</span>
+        <span>提示：点击任意作业行可查看详情，点击“监控”查看实时资源趋势</span>
+    </div>
 </div>
 
 <!-- 精简折叠说明卡片 -->
-<details class="card" style="padding: 14px 18px; background: var(--cc-bg-surface);">
-    <summary style="cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--cc-text-secondary);">
-        作业管理操作说明（点击展开）
-    </summary>
-    <ul style="list-style: disc; margin: 10px 0 0 20px; color: var(--cc-text-muted); font-size: 13px; line-height: 1.8;">
+<details class="card cc-help-details">
+    <summary>作业管理操作说明（点击展开）</summary>
+    <ul>
         <li>使用分区、状态和作业归属筛选器快速定位目标作业，点击“刷新队列”获取最新状态</li>
         <li>运行中或排队中的作业可在操作列取消，取消后通常无法恢复</li>
-        <li>优先级数值越大，调度优先级越高；管理员可点击“调整优先级”修改，0 表示挂起</li>
+        <li>优先级数值越大，调度优先级越高；管理员可点击“优先级”修改，0 表示挂起</li>
         <li>点击“监控”可查看资源趋势图，指标每 5 秒更新并在当前浏览器中保留最近 2 小时</li>
-        <li>作业状态由 Slurm 调度器维护，完成记录会保留在“最近完成的作业”中</li>
+        <li>作业状态由 Slurm 调度器维护，完成记录会保留在“最近已完成”中</li>
     </ul>
 </details>
 
@@ -254,9 +329,13 @@ content %}
 page_scripts %}
 <script>
     /* ── 过滤器状态 ────────────────────────────────────────── */
+    let currentJobsTab = "active";
+    let currentJobQuickChip = "ALL";
     let currentPartitionFilter = "";
     let currentStateFilter = "";
     let currentOwnerFilter = "";
+    let lastActiveSummary = "共 0 条活动作业";
+    let lastCompletedSummary = "共 0 条历史作业";
     let jobMonitorTimer = null;
     let currentJobMonitorModalId = null;
     let currentJobMonitorId = null;
@@ -279,8 +358,54 @@ page_scripts %}
         OUT_OF_MEMORY: { text: "内存溢出", cls: "badge-error" },
     };
 
+    function syncJobsChipUI() {
+        document.querySelectorAll("#jobsStatChips [data-job-chip]").forEach((btn) => {
+            btn.classList.toggle("is-active", btn.dataset.jobChip === currentJobQuickChip);
+        });
+    }
+
+    function updateJobsTableSummary() {
+        const el = document.getElementById("jobsTableSummary");
+        if (!el) return;
+        el.textContent = currentJobsTab === "active" ? lastActiveSummary : lastCompletedSummary;
+    }
+
+    function selectJobQuickChip(chip) {
+        if (chip === "RUNNING" || chip === "PENDING") {
+            const nextChip = currentJobQuickChip === chip ? "ALL" : chip;
+            currentJobQuickChip = nextChip;
+            const stateEl = document.getElementById("stateFilter");
+            if (stateEl) stateEl.value = nextChip === "ALL" ? "" : nextChip;
+            switchJobsTab("active");
+            applyFilters();
+            return;
+        }
+        if (chip === "ALL") {
+            currentJobQuickChip = "ALL";
+            const stateEl = document.getElementById("stateFilter");
+            if (stateEl) stateEl.value = "";
+            switchJobsTab("active");
+            applyFilters();
+            return;
+        }
+        if (chip === "COMPLETED" || chip === "FAILED") {
+            currentJobQuickChip = chip;
+            switchJobsTab("completed");
+            loadCompletedJobs();
+            return;
+        }
+    }
+
+    function onStateSelectChange() {
+        const val = document.getElementById("stateFilter")?.value || "";
+        currentJobQuickChip = val === "RUNNING" || val === "PENDING" ? val : "ALL";
+        syncJobsChipUI();
+        applyFilters();
+    }
+
     function switchJobsTab(tab, quickState) {
         const isActive = tab !== "completed";
+        currentJobsTab = isActive ? "active" : "completed";
         const activeBtn = document.getElementById("jobsTabActiveBtn");
         const completedBtn = document.getElementById("jobsTabCompletedBtn");
         const activeSec = document.getElementById("activeJobsSection");
@@ -303,22 +428,32 @@ page_scripts %}
             const stateEl = document.getElementById("stateFilter");
             if (stateEl) {
                 stateEl.value = stateEl.value === quickState ? "" : quickState;
+                currentJobQuickChip = stateEl.value || "ALL";
                 applyFilters();
             }
+        } else if (isActive && (currentJobQuickChip === "COMPLETED" || currentJobQuickChip === "FAILED")) {
+            const stateVal = document.getElementById("stateFilter")?.value || "";
+            currentJobQuickChip = stateVal || "ALL";
         }
+        syncJobsChipUI();
+        updateJobsTableSummary();
     }
 
     /* ── 加载作业统计 ──────────────────────────────────────── */
     async function loadJobStats() {
         try {
             const stats = await (await fetch("/api/slurm/jobs/stats")).json();
-            const cards = document.querySelectorAll(".stat-card .stat-value");
-            if (cards.length >= 4) {
-                cards[0].textContent = stats.running ?? 0;
-                cards[1].textContent = stats.pending ?? 0;
-                cards[2].textContent = stats.completed ?? 0;
-                cards[3].textContent = stats.failed ?? 0;
-            }
+            const running = Number(stats.running ?? 0);
+            const pending = Number(stats.pending ?? 0);
+            const setVal = (id, value) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = String(value);
+            };
+            setVal("statAllActive", running + pending);
+            setVal("statRunning", running);
+            setVal("statPending", pending);
+            setVal("statCompleted", stats.completed ?? 0);
+            setVal("statFailed", stats.failed ?? 0);
         } catch (e) {
             console.error("[jobs] 作业统计加载失败:", e);
         }
@@ -355,8 +490,9 @@ page_scripts %}
             const data = await (await fetch(url)).json();
             tbody.innerHTML = "";
 
+            const allJobs = data.jobs || [];
             const searchQuery = String(document.getElementById("jobSearchInput")?.value || "").trim().toLowerCase();
-            const jobs = (data.jobs || []).filter((job) => {
+            const jobs = allJobs.filter((job) => {
                 if (currentOwnerFilter && job.user !== __USER__.username) return false;
                 if (searchQuery) {
                     const hay = `${job.job_id || ""} ${job.name || ""} ${job.user || ""} ${job.partition || ""} ${job.nodelist || ""}`.toLowerCase();
@@ -366,9 +502,12 @@ page_scripts %}
             });
             const activeCountEl = document.getElementById("activeJobsTabCount");
             if (activeCountEl) activeCountEl.textContent = String(jobs.length);
+            lastActiveSummary = `显示 ${jobs.length} / ${allJobs.length} 条活动作业`;
+            updateJobsTableSummary();
+
             if (jobs.length === 0) {
                 tbody.innerHTML =
-                    '<tr><td colspan="13" style="text-align:center;color:#6b7280;padding:32px;">暂无活动作业</td></tr>';
+                    '<tr><td colspan="10" style="text-align:center;color:#6b7280;padding:36px;">没有匹配当前筛选条件的活动作业</td></tr>';
                 return;
             }
 
@@ -381,11 +520,35 @@ page_scripts %}
                 const canAccess =
                     __USER__.isAdmin || job.user === __USER__.username;
                 const row = document.createElement("tr");
-                const jobIdCell = appendTextCell(row, job.job_id, true);
+                if (canAccess) {
+                    row.classList.add("is-clickable");
+                    row.addEventListener("click", () => showJobDetail(job.job_id));
+                }
+
+                // 1. 作业 ID
+                const jobIdCell = appendTextCell(row, `#${job.job_id}`, true);
                 jobIdCell.classList.add("col-number", "cc-mono");
-                const nameCell = appendTextCell(row, job.name);
-                nameCell.classList.add("jobs-name-cell");
-                nameCell.title = String(job.name ?? "");
+
+                // 2. 作业名称 / 开始时间
+                const nameCell = document.createElement("td");
+                nameCell.className = "jobs-name-cell";
+                const nameStack = document.createElement("div");
+                nameStack.className = "jobs-cell-stack";
+                const namePrimary = document.createElement("span");
+                namePrimary.className = "jobs-cell-primary";
+                namePrimary.textContent = String(job.name ?? "—");
+                namePrimary.title = String(job.name ?? "");
+                nameStack.appendChild(namePrimary);
+                if (job.start_time && job.start_time !== "Unknown") {
+                    const startSub = document.createElement("span");
+                    startSub.className = "jobs-cell-secondary cc-mono";
+                    startSub.textContent = String(job.start_time);
+                    nameStack.appendChild(startSub);
+                }
+                nameCell.appendChild(nameStack);
+                row.appendChild(nameCell);
+
+                // 3. 用户
                 const userCell = appendTextCell(row, job.user);
                 userCell.classList.add("cc-mono");
                 userCell.title = String(job.user ?? "");
@@ -396,6 +559,8 @@ page_scripts %}
                     mine.style.marginLeft = "5px";
                     userCell.appendChild(mine);
                 }
+
+                // 4. 分区
                 const partCell = document.createElement("td");
                 if (job.partition) {
                     const partChip = document.createElement("span");
@@ -409,52 +574,89 @@ page_scripts %}
                     partCell.appendChild(dash);
                 }
                 row.appendChild(partCell);
+
+                // 5. 状态 / Reason（堆叠展示，对齐原型图）
                 const stateCell = document.createElement("td");
+                stateCell.className = "col-status jobs-state-cell";
+                const stateStack = document.createElement("div");
+                stateStack.className = "jobs-cell-stack";
+                const badgeWrap = document.createElement("span");
                 const stateBadge = document.createElement("span");
                 stateBadge.className = `badge ${st.cls}`;
                 const stateDot = document.createElement("span");
                 stateDot.className = "cc-dot";
                 stateBadge.appendChild(stateDot);
                 stateBadge.appendChild(document.createTextNode(st.text));
-                stateCell.className = "col-status";
-                stateCell.appendChild(stateBadge);
+                badgeWrap.appendChild(stateBadge);
+                stateStack.appendChild(badgeWrap);
+                const reasonText = job.reason && job.reason !== "None" ? String(job.reason) : "";
+                if (reasonText) {
+                    const reasonSub = document.createElement("span");
+                    reasonSub.className = "jobs-cell-secondary cc-mono";
+                    reasonSub.textContent = reasonText;
+                    reasonSub.title = reasonText;
+                    stateStack.appendChild(reasonSub);
+                }
+                stateCell.appendChild(stateStack);
                 row.appendChild(stateCell);
-                const reasonText = job.reason && job.reason !== "None" ? job.reason : "—";
-                const reasonCell = appendTextCell(row, reasonText);
-                reasonCell.classList.add("jobs-reason-cell", "cc-mono");
-                if (reasonText === "—") reasonCell.classList.add("cc-muted-dash");
-                reasonCell.title = String(reasonText);
+
+                // 6. 优先级
                 const priorityCell = appendTextCell(row, job.priority ?? "—");
                 priorityCell.classList.add("col-number", "cc-mono");
-                const nodesCell = appendTextCell(row, job.nodelist || "—");
-                nodesCell.classList.add("jobs-nodes-cell", "cc-mono");
-                nodesCell.title = String(job.nodelist || "—");
-                const nodeCountCell = appendTextCell(row, job.nodes);
-                nodeCountCell.classList.add("col-number", "cc-mono");
-                const cpuCountCell = appendTextCell(row, job.cpus ?? job.alloc_cpus ?? "—");
+
+                // 7. 节点（合并节点列表与节点数）
+                const nodesCell = document.createElement("td");
+                nodesCell.className = "jobs-nodes-cell";
+                const nodesStack = document.createElement("div");
+                nodesStack.className = "jobs-cell-stack";
+                const nodesPrimary = document.createElement("span");
+                nodesPrimary.className = "cc-mono";
+                nodesPrimary.style.overflow = "hidden";
+                nodesPrimary.style.textOverflow = "ellipsis";
+                nodesPrimary.style.whiteSpace = "nowrap";
+                nodesPrimary.textContent = job.nodelist || "—";
+                nodesPrimary.title = String(job.nodelist || "—");
+                nodesStack.appendChild(nodesPrimary);
+                if (job.nodes && String(job.nodes) !== "0") {
+                    const nodesSub = document.createElement("span");
+                    nodesSub.className = "jobs-cell-secondary cc-mono";
+                    nodesSub.textContent = `${job.nodes} 节点`;
+                    nodesStack.appendChild(nodesSub);
+                }
+                nodesCell.appendChild(nodesStack);
+                row.appendChild(nodesCell);
+
+                // 8. 核心数
+                const cpuVal = job.cpus ?? job.alloc_cpus;
+                const cpuCountCell = appendTextCell(
+                    row,
+                    cpuVal !== undefined && cpuVal !== null && cpuVal !== "" ? `${cpuVal}C` : "—",
+                );
                 cpuCountCell.classList.add("col-number", "cc-mono");
+
+                // 9. 运行时间
                 const timeCell = appendTextCell(row, job.time || "—");
                 timeCell.classList.add("cc-mono");
-                const startCell = appendTextCell(
-                    row,
-                    job.start_time !== "Unknown" ? job.start_time : "—",
-                );
-                startCell.classList.add("cc-mono");
-                startCell.style.color = "#64748b";
-                startCell.style.fontSize = "12px";
 
+                // 10. 操作
                 const actions = document.createElement("td");
                 actions.className = "col-actions";
                 const actionGroup = document.createElement("div");
                 actionGroup.className = "data-table-actions";
                 const detailButton = createActionButton(
                     "详情",
-                    () => showJobDetail(job.job_id),
+                    (e) => {
+                        e.stopPropagation();
+                        showJobDetail(job.job_id);
+                    },
                     canAccess ? "secondary" : "disabled",
                 );
                 const monitorButton = createActionButton(
                     "监控",
-                    () => showJobMonitor(job.job_id),
+                    (e) => {
+                        e.stopPropagation();
+                        showJobMonitor(job.job_id);
+                    },
                     canAccess ? "monitor" : "disabled",
                 );
                 if (!canAccess) {
@@ -465,13 +667,19 @@ page_scripts %}
                 actionGroup.appendChild(monitorButton);
                 if (__USER__.isAdmin) {
                     actionGroup.appendChild(createActionButton(
-                        "调整优先级",
-                        () => showJobPriority(job.job_id),
+                        "优先级",
+                        (e) => {
+                            e.stopPropagation();
+                            showJobPriority(job.job_id);
+                        },
                     ));
                 }
                 const cancelButton = createActionButton(
                     "取消",
-                    () => cancelJob(job.job_id),
+                    (e) => {
+                        e.stopPropagation();
+                        cancelJob(job.job_id);
+                    },
                     canAccess ? "danger" : "disabled",
                 );
                 if (!canAccess) cancelButton.title = "只能取消自己的作业";
@@ -483,7 +691,7 @@ page_scripts %}
         } catch (e) {
             console.error("[jobs] 活动作业加载失败:", e);
             tbody.innerHTML =
-                '<tr><td colspan="13" style="text-align:center;color:#dc3023;">加载失败，请检查 Slurm 服务</td></tr>';
+                '<tr><td colspan="10" style="text-align:center;color:#dc3023;padding:32px;">加载失败，请检查 Slurm 服务</td></tr>';
         }
     }
 
@@ -492,12 +700,15 @@ page_scripts %}
         const tbody = document.getElementById("completedJobsTableBody");
         try {
             const data = await (
-                await fetch("/api/slurm/jobs/completed/recent?limit=10")
+                await fetch("/api/slurm/jobs/completed/recent?limit=20")
             ).json();
             tbody.innerHTML = "";
 
+            const allCompleted = data.jobs || [];
             const searchQuery = String(document.getElementById("jobSearchInput")?.value || "").trim().toLowerCase();
-            const jobs = (data.jobs || []).filter((job) => {
+            const jobs = allCompleted.filter((job) => {
+                if (currentJobQuickChip === "COMPLETED" && job.state !== "COMPLETED") return false;
+                if (currentJobQuickChip === "FAILED" && job.state === "COMPLETED") return false;
                 if (currentOwnerFilter && job.user !== __USER__.username) return false;
                 if (searchQuery) {
                     const hay = `${job.job_id || ""} ${job.name || ""} ${job.user || ""}`.toLowerCase();
@@ -507,9 +718,12 @@ page_scripts %}
             });
             const completedCountEl = document.getElementById("completedJobsTabCount");
             if (completedCountEl) completedCountEl.textContent = String(jobs.length);
+            lastCompletedSummary = `显示 ${jobs.length} / ${allCompleted.length} 条历史作业`;
+            updateJobsTableSummary();
+
             if (jobs.length === 0) {
                 tbody.innerHTML =
-                    '<tr><td colspan="8" style="text-align:center;color:#6b7280;padding:32px;">暂无已完成作业</td></tr>';
+                    '<tr><td colspan="8" style="text-align:center;color:#6b7280;padding:36px;">没有匹配的已完成作业</td></tr>';
                 return;
             }
 
@@ -522,16 +736,28 @@ page_scripts %}
                 const exitCls =
                     exitCode === "0" ? "badge-success" : "badge-error";
                 const row = document.createElement("tr");
-                const jobIdCell = appendTextCell(row, job.job_id, true);
+                const jobIdCell = appendTextCell(row, `#${job.job_id}`, true);
                 jobIdCell.classList.add("col-number", "cc-mono");
                 const nameCell = appendTextCell(row, job.name);
                 nameCell.classList.add("jobs-name-cell");
                 nameCell.title = String(job.name ?? "");
                 const userCell = appendTextCell(row, job.user);
                 userCell.classList.add("cc-mono");
-                const stateCell = appendBadgeCell(row, st.text, st.cls);
-                stateCell.classList.add("col-status");
-                const cpuCountCell = appendTextCell(row, job.cpus ?? job.alloc_cpus ?? "—");
+                const stateCell = document.createElement("td");
+                stateCell.className = "col-status";
+                const stateBadge = document.createElement("span");
+                stateBadge.className = `badge ${st.cls}`;
+                const stateDot = document.createElement("span");
+                stateDot.className = "cc-dot";
+                stateBadge.appendChild(stateDot);
+                stateBadge.appendChild(document.createTextNode(st.text));
+                stateCell.appendChild(stateBadge);
+                row.appendChild(stateCell);
+                const cpuVal = job.cpus ?? job.alloc_cpus;
+                const cpuCountCell = appendTextCell(
+                    row,
+                    cpuVal !== undefined && cpuVal !== null && cpuVal !== "" ? `${cpuVal}C` : "—",
+                );
                 cpuCountCell.classList.add("col-number", "cc-mono");
                 const elapsedCell = appendTextCell(row, job.elapsed || "—");
                 elapsedCell.classList.add("cc-mono");
@@ -546,7 +772,7 @@ page_scripts %}
         } catch (e) {
             console.error("[jobs] 已完成作业加载失败:", e);
             tbody.innerHTML =
-                '<tr><td colspan="8" style="text-align:center;color:#dc3023;">加载失败，请检查 Slurm 服务</td></tr>';
+                '<tr><td colspan="8" style="text-align:center;color:#dc3023;padding:32px;">加载失败，请检查 Slurm 服务</td></tr>';
         }
     }
 
@@ -1311,7 +1537,8 @@ page_scripts %}
         currentPartitionFilter =
             document.getElementById("partitionFilter").value;
         currentStateFilter = document.getElementById("stateFilter").value;
-        currentOwnerFilter = document.getElementById("ownerFilter").value;
+        const ownerEl = document.getElementById("ownerFilter");
+        currentOwnerFilter = ownerEl && ownerEl.checked ? "mine" : "";
         loadActiveJobs();
         loadCompletedJobs();
     }
@@ -1319,6 +1546,7 @@ page_scripts %}
     /* ── 刷新全部数据 ──────────────────────────────────────── */
     async function refreshData(btnId) {
         const btn = document.getElementById(btnId);
+        const originalHtml = btn ? btn.innerHTML : "";
         if (btn) {
             btn.disabled = true;
             btn.textContent = "刷新中…";
@@ -1329,13 +1557,13 @@ page_scripts %}
                 loadActiveJobs(),
                 loadCompletedJobs(),
             ]);
-            showToast("刷新成功", "success");
+            showToast("作业队列已同步", "success");
         } catch (e) {
             showToast("刷新失败", "error");
         } finally {
             if (btn) {
                 btn.disabled = false;
-                btn.textContent = "刷新队列";
+                btn.innerHTML = originalHtml;
             }
         }
     }

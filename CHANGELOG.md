@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+### Changed
+
+- 作业管理与节点管理页面进一步对齐云控制台原型：统一 5 枚紧凑状态筛选芯片与内嵌工具栏，作业队列收敛为 10 列双行堆叠展示（支持整行点击详情与底部汇总），节点列表与拓扑矩阵升级为 `alloc / total (%)` CPU 分配与进度条、GB 内存及分区胶囊展示。
+
 ### Security
 
 - 统一 LDAP 管理客户端与认证客户端的 URI、协议、端口解析及 TLS 配置：启用 `LDAP_USE_SSL` 或 `ldaps://` 时不再降级为明文 LDAP，并强制启用服务端证书链与主机名校验（`ssl.CERT_REQUIRED`），支持通过 `LDAP_CA_CERT_FILE` / `LDAP_CA_CERT_PATH` 指定自定义 CA。
