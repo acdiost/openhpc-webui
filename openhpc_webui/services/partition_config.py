@@ -15,8 +15,44 @@ from .integration_timeout import bounded_timeout_seconds
 class PartitionConfigManager:
     """Slurm 分区配置文件管理器"""
 
+    _KNOWN_KEYS = frozenset({
+        "partitionname",
+        "nodes",
+        "default",
+        "state",
+        "allowgroups",
+        "maxtime",
+    })
+    _EXTRA_TOKEN_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_]*=\S+$")
+
     def __init__(self, config_file: Optional[str] = None):
         self.config_file = config_file or slurm_config_file("partition.conf")
+
+    @classmethod
+    def normalize_extra_params(cls, extra_params: Optional[str]) -> Optional[List[str]]:
+        """Validate and normalize unparsed Slurm partition Key=Value tokens."""
+        if extra_params is None:
+            return None
+        text = str(extra_params).strip()
+        if not text:
+            return []
+        if "#" in text or any(ord(ch) < 32 or ord(ch) == 127 for ch in text):
+            raise ValueError("自定义参数不能包含换行、控制字符或 # 注释符号")
+        tokens: List[str] = []
+        seen_keys = set()
+        for token in text.split():
+            if not cls._EXTRA_TOKEN_PATTERN.fullmatch(token):
+                raise ValueError(f"自定义参数格式无效，需为 Key=Value 形式：{token}")
+            key_lower = token.partition("=")[0].lower()
+            if key_lower in cls._KNOWN_KEYS:
+                raise ValueError(
+                    f"自定义参数不能包含已在表单中管理的字段：{token.partition('=')[0]}"
+                )
+            if key_lower in seen_keys:
+                raise ValueError(f"自定义参数存在重复键：{token.partition('=')[0]}")
+            seen_keys.add(key_lower)
+            tokens.append(token)
+        return tokens
 
     def read_partitions(self) -> List[Dict]:
         """读取配置文件中的所有分区"""
@@ -80,6 +116,14 @@ class PartitionConfigManager:
             # 提取 MaxTime
             maxtime_match = re.search(r'MaxTime=(\S+)', line)
             partition['max_time'] = maxtime_match.group(1) if maxtime_match else ''
+
+            # 提取所有未解析的额外参数（保留原有顺序）
+            extra_tokens = [
+                token
+                for token in line.strip().split()
+                if "=" in token and token.partition("=")[0].lower() not in self._KNOWN_KEYS
+            ]
+            partition['extra_params'] = ' '.join(extra_tokens)
 
             # 保存原始配置行（用于其他未解析的参数）
             partition['raw_line'] = raw_line
@@ -153,7 +197,9 @@ class PartitionConfigManager:
                     "MaxTime": kwargs.get("max_time"),
                 }
                 lines[target_index] = self._update_config_line(
-                    lines[target_index], updates
+                    lines[target_index],
+                    updates,
+                    extra_params=kwargs.get("extra_params"),
                 )
                 return self._write_config_lines(lines)
             except Exception as e:
@@ -194,6 +240,10 @@ class PartitionConfigManager:
         if kwargs.get('max_time'):
             parts.append(f"MaxTime={kwargs['max_time']}")
 
+        extra_tokens = self.normalize_extra_params(kwargs.get('extra_params'))
+        if extra_tokens:
+            parts.extend(extra_tokens)
+
         return ' '.join(parts)
 
     def _read_config_lines(self) -> List[str]:
@@ -210,8 +260,13 @@ class PartitionConfigManager:
                 return index
         return None
 
-    @staticmethod
-    def _update_config_line(line: str, updates: Dict[str, object]) -> str:
+    @classmethod
+    def _update_config_line(
+        cls,
+        line: str,
+        updates: Dict[str, object],
+        extra_params: Optional[str] = None,
+    ) -> str:
         ending = "\n" if line.endswith("\n") else ""
         body = line[:-1] if ending else line
         body, marker, comment = body.partition("#")
@@ -227,6 +282,16 @@ class PartitionConfigManager:
             elif replacement:
                 body = f"{body.rstrip()} {replacement}"
             body = re.sub(r"[ \t]{2,}", " ", body).rstrip()
+
+        if extra_params is not None:
+            extra_tokens = cls.normalize_extra_params(extra_params) or []
+            known_tokens = [
+                token
+                for token in body.strip().split()
+                if "=" not in token or token.partition("=")[0].lower() in cls._KNOWN_KEYS
+            ]
+            body = " ".join(known_tokens + extra_tokens)
+
         if marker:
             body = body.rstrip() + " #" + comment
         return body + ending

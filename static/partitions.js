@@ -228,6 +228,11 @@ async function showCreatePartitionModal() {
                             <input type="text" name="allow_groups" placeholder="group1,group2 或留空不限">
                         </div>
                     </div>
+                    <div class="cc-dyn-field" style="margin-bottom:12px;">
+                        <label>其他自定义参数（可选）</label>
+                        <textarea name="extra_params" rows="2" class="cc-mono" placeholder="如 PriorityTier=100 OverSubscribe=NO MaxNodes=4（空格分隔 Key=Value）" style="font-size:12.5px;resize:vertical;"></textarea>
+                        <p class="cc-form-note">用于配置表单未覆盖的 Slurm 分区参数，请勿重复填写 PartitionName / Nodes / State / Default / MaxTime / AllowGroups。</p>
+                    </div>
                     <label for="defaultCheckbox" class="cc-dyn-check-card">
                         <input type="checkbox" name="default" id="defaultCheckbox">
                         <span><strong>设为集群默认分区</strong>（用户未指定 <code>-p</code> 时默认提交到此分区）</span>
@@ -318,12 +323,14 @@ async function handleCreatePartition(form) {
         nodes = checkedNodes.join(',');
     }
 
+    const rawExtraParams = String(formData.get('extra_params') ?? '').trim().replace(/\s+/g, ' ');
     const partitionData = {
         name: formData.get('name'),
         nodes: nodes,
         state: formData.get('state'),
         max_time: formData.get('max_time') || null,
         allow_groups: formData.get('allow_groups') || null,
+        extra_params: rawExtraParams || null,
         default: formData.get('default') === 'on'
     };
 
@@ -400,6 +407,12 @@ function editPartition(partitionName) {
                     <input type="text" name="allow_groups" value="${escapePartitionText(partition.allow_groups || '')}" placeholder="group1,group2 或留空">
                 </div>
 
+                <div class="cc-dyn-field">
+                    <label>其他自定义参数（未解析参数）</label>
+                    <textarea name="extra_params" rows="2" class="cc-mono" placeholder="如 PriorityTier=100 OverSubscribe=NO MaxNodes=4（留空将清除现有自定义参数）" style="font-size:12.5px;resize:vertical;">${escapePartitionText(partition.extra_params || '')}</textarea>
+                    <p class="cc-form-note">自动回显当前分区配置行中未在上方表单解析的参数，可增删改；多个参数以空格分隔。</p>
+                </div>
+
                 <label for="editDefaultCheckbox" class="cc-dyn-check-card">
                     <input type="checkbox" name="default" id="editDefaultCheckbox" ${partition.default ? 'checked' : ''}>
                     <span>设为默认分区</span>
@@ -433,12 +446,14 @@ async function handleEditPartition(partitionName, form) {
     const rawNodes = String(formData.get('nodes') ?? '').trim();
     const rawMaxTime = String(formData.get('max_time') ?? '').trim();
     const rawAllowGroups = String(formData.get('allow_groups') ?? '').trim();
+    const rawExtraParams = String(formData.get('extra_params') ?? '').trim().replace(/\s+/g, ' ');
 
     const partitionData = {
         nodes: rawNodes || null,
         state: formData.get('state'),
         max_time: rawMaxTime,
         allow_groups: rawAllowGroups,
+        extra_params: rawExtraParams,
         default: formData.get('default') === 'on'
     };
 

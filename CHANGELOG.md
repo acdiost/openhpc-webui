@@ -4,9 +4,20 @@
 
 ## Unreleased
 
+## 0.5.1 - 20261212
+
+### Added
+
+- 系统设置页新增 LDAP「测试连接」功能（`POST /api/system/settings/ldap/test`），支持在不保存的前提下验证当前表单填写的地址、端口、LDAPS 证书、Bind 凭据与 Base DN 可达性并返回耗时。
+- 系统设置页终端 AI 模型配置新增「获取模型」功能（`POST /api/terminal/ai/models/fetch`），支持拉取 OpenAI 兼容服务及 Claude 的可用模型列表并提供下拉与快捷胶囊一键填入，更换端点时绝不转发旧密钥。
+- 分区创建与编辑弹窗新增「其他自定义参数（未解析参数）」字段，自动提取并支持增删改 `/etc/slurm/partition.conf` 中表单未覆盖的 `Key=Value` 参数，同时保留行内 `#` 注释。
+- 文件管理新增 `.slurm` / `.sh` 文本脚本「提交作业」功能（`POST /api/files/sbatch`），提交前弹出脚本源码与 `#SBATCH` 指令摘要二次确认，并以当前登录用户降权身份在脚本目录执行 `sbatch`。
+- 文件管理新增安全压缩包解压（`POST /api/files/extract`，支持 `zip` / `tgz` / `tar.gz` / `tar` / `tar.bz2` / `tar.xz` / `rar` / `7z`，拦截路径穿越与符号链接，支持解压中缩小为悬浮进度胶囊与离开页面警告）以及图片在线预览（`GET /api/files/preview`，支持 `png` / `jpg` / `gif` / `webp` / `bmp` / `svg` / `ico`）。
+
 ### Changed
 
 - 作业管理与节点管理页面进一步对齐云控制台原型：统一 5 枚紧凑状态筛选芯片与内嵌工具栏，作业队列收敛为 10 列双行堆叠展示（支持整行点击详情与底部汇总），节点列表与拓扑矩阵升级为 `alloc / total (%)` CPU 分配与进度条、GB 内存及分区胶囊展示。
+- 文件管理重构为顶部双栏吸顶导航/复选操作栏 + 底部居中悬浮操作坞交互，支持多选批量删除与按文件类型智能启用操作按钮。
 
 ### Security
 

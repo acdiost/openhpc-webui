@@ -305,6 +305,80 @@
     .settings-footer-hint { font-size: 12px; color: var(--cc-text-muted); }
     .settings-footer-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 
+    /* 内联测试与模型拉取工具条 */
+    .settings-inline-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+    }
+    .settings-input-action {
+        display: flex;
+        align-items: stretch;
+        gap: 8px;
+    }
+    .settings-input-action input { flex: 1; min-width: 0; }
+    .settings-input-action .btn { white-space: nowrap; flex-shrink: 0; }
+    .settings-probe-banner {
+        margin-top: 10px;
+        padding: 9px 12px;
+        border-radius: 7px;
+        font-size: 12.5px;
+        line-height: 1.5;
+        border: 1px solid var(--cc-border-subtle);
+        background: var(--cc-bg-subtle);
+        color: var(--cc-text-secondary);
+    }
+    .settings-probe-banner.is-success {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #065f46;
+    }
+    .settings-probe-banner.is-error {
+        background: #fef2f2;
+        border-color: #fecaca;
+        color: #991b1b;
+    }
+    .settings-model-picker {
+        margin-top: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .settings-model-picker-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--cc-text-muted);
+    }
+    .settings-model-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    .settings-model-chip {
+        padding: 3px 9px;
+        border-radius: 999px;
+        border: 1px solid var(--cc-border-subtle);
+        background: #fff;
+        color: var(--cc-text-secondary);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11.5px;
+        cursor: pointer;
+        transition: all .14s;
+    }
+    .settings-model-chip:hover,
+    .settings-model-chip.is-selected {
+        border-color: var(--cc-brand, #dc3023);
+        background: #fef2f2;
+        color: var(--cc-brand, #dc3023);
+    }
+
     @media (max-width: 960px) {
         .settings-subgrid,
         .settings-split-endpoints,
@@ -394,7 +468,16 @@
                         </div>
                         <div class="form-group"><label for="ldap_bind_dn">管理 Bind DN</label><input id="ldap_bind_dn" maxlength="1024"></div>
                         <div class="form-group"><label for="ldap_bind_password">Bind 密码</label><input id="ldap_bind_password" type="password" maxlength="4096" autocomplete="new-password" placeholder="留空则保留现有密码"><small id="ldapPasswordStatus" class="settings-help"></small></div>
-                        <label class="settings-check"><input id="ldap_use_ssl" type="checkbox"> 使用 LDAPS</label>
+                        <div class="settings-inline-row">
+                            <label class="settings-check" style="margin:0;"><input id="ldap_use_ssl" type="checkbox"> 使用 LDAPS</label>
+                            <button id="testLdapBtn" type="button" class="btn btn-secondary btn-sm" onclick="testLdapConnection()">
+                                <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                </svg>
+                                测试连接
+                            </button>
+                        </div>
+                        <div id="ldapTestResult" class="settings-probe-banner" hidden role="status" aria-live="polite"></div>
                     </div>
 
                     <div class="settings-subcard">
@@ -499,13 +582,23 @@
                 <div class="settings-fields">
                     <div class="form-group">
                         <label for="terminal_ai_model">模型名称</label>
-                        <input id="terminal_ai_model" maxlength="256" placeholder="deepseek-v4-flash 或已部署模型名">
+                        <div class="settings-input-action">
+                            <input id="terminal_ai_model" list="terminalAIModelList" maxlength="256" placeholder="deepseek-v4-flash 或已部署模型名">
+                            <button id="fetchAIModelsBtn" type="button" class="btn btn-secondary btn-sm" onclick="fetchTerminalAIModels()">
+                                <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                                </svg>
+                                获取模型
+                            </button>
+                        </div>
+                        <datalist id="terminalAIModelList"></datalist>
                     </div>
                     <div class="form-group">
                         <label for="terminal_ai_base_url">API Base URL</label>
                         <input id="terminal_ai_base_url" type="url" maxlength="2048" placeholder="https://api.deepseek.com">
                     </div>
                 </div>
+                <div id="aiModelsFetchResult" class="settings-probe-banner" hidden role="status" aria-live="polite"></div>
                 <div class="form-group">
                     <label for="terminal_ai_api_key">API Key</label>
                     <input id="terminal_ai_api_key" type="password" maxlength="4096" autocomplete="new-password" placeholder="留空则保留现有密钥">
@@ -785,6 +878,189 @@
             await loadSystemSettings();
         } catch (error) { showToast(error.message, "error"); }
         finally { if (button) button.disabled = false; }
+    }
+
+    async function testLdapConnection() {
+        const btn = document.getElementById("testLdapBtn");
+        const box = document.getElementById("ldapTestResult");
+        const originalHtml = btn ? btn.innerHTML : "";
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = "测试中…";
+        }
+        if (box) {
+            box.hidden = false;
+            box.className = "settings-probe-banner";
+            box.textContent = "正在连接 LDAP 目录服务…";
+        }
+        const rawPort = document.getElementById("ldap_port").value.trim();
+        const payload = {
+            ldap_uri: document.getElementById("ldap_uri").value.trim(),
+            ldap_base_dn: document.getElementById("ldap_base_dn").value.trim(),
+            ldap_port: rawPort ? Number(rawPort) : null,
+            ldap_bind_dn: document.getElementById("ldap_bind_dn").value.trim(),
+            ldap_use_ssl: document.getElementById("ldap_use_ssl").checked,
+        };
+        const pwd = document.getElementById("ldap_bind_password").value;
+        if (pwd) payload.ldap_bind_password = pwd;
+
+        try {
+            const res = await fetch("/api/system/settings/ldap/test", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "测试 LDAP 连接失败");
+            if (box) {
+                box.hidden = false;
+                box.className = `settings-probe-banner ${data.ok ? "is-success" : "is-error"}`;
+                box.textContent = data.message || (data.ok ? "LDAP 连接成功" : "LDAP 连接失败");
+            }
+            showToast(data.message || (data.ok ? "LDAP 连接成功" : "LDAP 连接失败"), data.ok ? "success" : "error");
+        } catch (error) {
+            if (box) {
+                box.hidden = false;
+                box.className = "settings-probe-banner is-error";
+                box.textContent = error.message || "测试 LDAP 连接失败";
+            }
+            showToast(error.message || "测试 LDAP 连接失败", "error");
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+    }
+
+    function renderFetchedAIModels(models, endpoint) {
+        const datalist = document.getElementById("terminalAIModelList");
+        const box = document.getElementById("aiModelsFetchResult");
+        const modelInput = document.getElementById("terminal_ai_model");
+        if (datalist) {
+            datalist.replaceChildren();
+            for (const id of models) {
+                const option = document.createElement("option");
+                option.value = id;
+                datalist.appendChild(option);
+            }
+        }
+        if (!box) return;
+        box.hidden = false;
+        box.replaceChildren();
+        if (!models.length) {
+            box.className = "settings-probe-banner";
+            box.textContent = `已连接 ${endpoint}，但服务未返回任何可用模型。`;
+            return;
+        }
+        box.className = "settings-probe-banner is-success";
+        const wrap = document.createElement("div");
+        wrap.className = "settings-model-picker";
+
+        const head = document.createElement("div");
+        head.className = "settings-model-picker-head";
+        const title = document.createElement("strong");
+        title.textContent = `已获取 ${models.length} 个可用模型`;
+        const hint = document.createElement("span");
+        hint.textContent = "选择下方模型即可自动填入";
+        head.append(title, hint);
+        wrap.appendChild(head);
+
+        const select = document.createElement("select");
+        select.id = "terminal_ai_fetched_select";
+        select.setAttribute("aria-label", "选择已获取的模型");
+        const placeholder = document.createElement("option");
+        placeholder.value = "";
+        placeholder.textContent = "— 从已获取列表中选择模型 —";
+        select.appendChild(placeholder);
+        const currentModel = modelInput ? modelInput.value.trim() : "";
+        for (const id of models) {
+            const opt = document.createElement("option");
+            opt.value = id;
+            opt.textContent = id;
+            if (id === currentModel) opt.selected = true;
+            select.appendChild(opt);
+        }
+        select.addEventListener("change", () => {
+            if (select.value && modelInput) {
+                modelInput.value = select.value;
+                syncTabStatusIndicators();
+                wrap.querySelectorAll(".settings-model-chip").forEach((chip) => {
+                    chip.classList.toggle("is-selected", chip.dataset.modelId === select.value);
+                });
+            }
+        });
+        wrap.appendChild(select);
+
+        const chips = document.createElement("div");
+        chips.className = "settings-model-chips";
+        for (const id of models.slice(0, 12)) {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            chip.className = `settings-model-chip${id === currentModel ? " is-selected" : ""}`;
+            chip.dataset.modelId = id;
+            chip.textContent = id;
+            chip.addEventListener("click", () => {
+                if (modelInput) {
+                    modelInput.value = id;
+                    syncTabStatusIndicators();
+                }
+                select.value = id;
+                chips.querySelectorAll(".settings-model-chip").forEach((item) => {
+                    item.classList.toggle("is-selected", item.dataset.modelId === id);
+                });
+            });
+            chips.appendChild(chip);
+        }
+        wrap.appendChild(chips);
+        box.appendChild(wrap);
+    }
+
+    async function fetchTerminalAIModels() {
+        const btn = document.getElementById("fetchAIModelsBtn");
+        const box = document.getElementById("aiModelsFetchResult");
+        const originalHtml = btn ? btn.innerHTML : "";
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = "获取中…";
+        }
+        if (box) {
+            box.hidden = false;
+            box.className = "settings-probe-banner";
+            box.textContent = "正在从模型服务拉取可用模型列表…";
+        }
+        try {
+            const apiKey = document.getElementById("terminal_ai_api_key").value;
+            const timeoutVal = Number(document.getElementById("terminal_ai_timeout").value) || 15;
+            const res = await fetch("/api/terminal/ai/models/fetch", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({
+                    provider: document.getElementById("terminal_ai_provider").value,
+                    base_url: document.getElementById("terminal_ai_base_url").value,
+                    api_key: apiKey || null,
+                    clear_api_key: document.getElementById("terminal_ai_clear_key").checked,
+                    timeout_seconds: Math.max(5, Math.min(timeoutVal, 120)),
+                }),
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "获取模型列表失败");
+            const models = Array.isArray(data.models) ? data.models : [];
+            renderFetchedAIModels(models, data.endpoint || "");
+            showToast(models.length ? `已获取 ${models.length} 个可用模型` : "服务未返回可用模型", models.length ? "success" : "info");
+        } catch (error) {
+            if (box) {
+                box.hidden = false;
+                box.className = "settings-probe-banner is-error";
+                box.textContent = error.message || "获取模型列表失败";
+            }
+            showToast(error.message || "获取模型列表失败", "error");
+        } finally {
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
     }
 
     async function loadTerminalAI() {

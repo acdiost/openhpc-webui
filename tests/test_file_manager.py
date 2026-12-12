@@ -318,6 +318,105 @@ class FileManagerTests(unittest.TestCase):
             self.assertEqual(source.read(), b"original")
             self.assertEqual(name, "note.txt")
 
+    def test_list_directory_marks_only_utf8_text_slurm_and_sh_scripts_submittable(self):
+        manager = FileManager(max_upload_bytes=4096, max_edit_bytes=4096)
+        (self.root / "train.slurm").write_text("#!/bin/bash\n#SBATCH -J demo\necho hi\n", encoding="utf-8")
+        (self.root / "run.SH").write_text("#!/bin/bash\necho ok\n", encoding="utf-8")
+        (self.root / "notes.txt").write_text("plain text\n", encoding="utf-8")
+        (self.root / "fake.sh").write_bytes(b"\x7fELF\x00\x01\x02")
+        (self.root / "sub.slurm").mkdir()
+
+        listing = manager.list_directory("/", self.root)
+        flags = {item["name"]: item["is_submittable_script"] for item in listing["entries"]}
+        self.assertTrue(flags["train.slurm"])
+        self.assertTrue(flags["run.SH"])
+        self.assertFalse(flags["notes.txt"])
+        self.assertFalse(flags["fake.sh"])
+        self.assertFalse(flags["sub.slurm"])
+
+    def test_submit_sbatch_validates_extension_text_and_prefixes_dash_filename(self):
+        manager = FileManager(max_upload_bytes=4096, max_edit_bytes=4096)
+        subdir = self.root / "jobs"
+        subdir.mkdir()
+        (subdir / "-weird.slurm").write_text("#!/bin/bash\necho ok\n", encoding="utf-8")
+        (subdir / "plain.txt").write_text("not a script\n", encoding="utf-8")
+        (subdir / "bin.sh").write_bytes(b"\x00binary")
+
+        with patch(
+            "openhpc_webui.services.file_manager.subprocess.run",
+            return_value=SimpleNamespace(returncode=0, stdout="Submitted batch job 54321\n", stderr=""),
+        ) as run_mock:
+            result = manager.submit_sbatch("/jobs/-weird.slurm", self.root)
+
+        self.assertEqual(result["job_id"], "54321")
+        self.assertEqual(run_mock.call_args.args[0], ["sbatch", "./-weird.slurm"])
+        self.assertEqual(run_mock.call_args.kwargs["cwd"], str(subdir))
+
+        with self.assertRaisesRegex(FileManagerError, ".slurm 或 .sh"):
+            manager.submit_sbatch("/jobs/plain.txt", self.root)
+        with self.assertRaisesRegex(FileManagerError, "二进制"):
+            manager.submit_sbatch("/jobs/bin.sh", self.root)
+
+        with patch(
+            "openhpc_webui.services.file_manager.subprocess.run",
+            return_value=SimpleNamespace(returncode=1, stdout="", stderr="sbatch: error: Invalid partition"),
+        ):
+            with self.assertRaisesRegex(FileManagerError, "Invalid partition"):
+                manager.submit_sbatch("/jobs/-weird.slurm", self.root)
+
+    def test_list_directory_marks_archives_and_images(self):
+        manager = FileManager(max_upload_bytes=4096, max_edit_bytes=4096)
+        (self.root / "bundle.tar.gz").write_bytes(b"placeholder")
+        (self.root / "data.7z").write_bytes(b"placeholder")
+        (self.root / "plot.PNG").write_bytes(b"\x89PNG\r\n\x1a\n")
+        (self.root / "photo.jpg").write_bytes(b"\xff\xd8\xff")
+        (self.root / "readme.txt").write_text("hi", encoding="utf-8")
+
+        listing = manager.list_directory("/", self.root)
+        by_name = {item["name"]: item for item in listing["entries"]}
+        self.assertTrue(by_name["bundle.tar.gz"]["is_archive"])
+        self.assertTrue(by_name["data.7z"]["is_archive"])
+        self.assertFalse(by_name["readme.txt"]["is_archive"])
+        self.assertTrue(by_name["plot.PNG"]["is_image"])
+        self.assertTrue(by_name["photo.jpg"]["is_image"])
+        self.assertFalse(by_name["readme.txt"]["is_image"])
+
+    def test_extract_zip_and_tar_gz_and_block_path_traversal(self):
+        import tarfile
+        import zipfile
+
+        manager = FileManager(max_upload_bytes=4096, max_edit_bytes=4096)
+
+        zip_path = self.root / "sample.zip"
+        with zipfile.ZipFile(zip_path, "w") as zf:
+            zf.writestr("nested/hello.txt", "hello zip")
+        res_zip = manager.extract_archive("/sample.zip", self.root, into_subdir=True)
+        self.assertEqual(res_zip["extracted_to"], "/sample")
+        self.assertEqual(res_zip["files_count"], 1)
+        self.assertEqual(
+            (self.root / "sample" / "nested" / "hello.txt").read_text(encoding="utf-8"),
+            "hello zip",
+        )
+
+        tgz_path = self.root / "archive.tar.gz"
+        with tarfile.open(tgz_path, "w:gz") as tf:
+            payload = b"hello tar"
+            info = tarfile.TarInfo("inside.txt")
+            info.size = len(payload)
+            tf.addfile(info, io.BytesIO(payload))
+        res_tgz = manager.extract_archive("/archive.tar.gz", self.root, into_subdir=True)
+        self.assertEqual(res_tgz["extracted_to"], "/archive")
+        self.assertEqual(
+            (self.root / "archive" / "inside.txt").read_text(encoding="utf-8"),
+            "hello tar",
+        )
+
+        evil_zip = self.root / "evil.zip"
+        with zipfile.ZipFile(evil_zip, "w") as zf:
+            zf.writestr("../escape.txt", "bad")
+        with self.assertRaisesRegex(FileManagerError, "越界路径"):
+            manager.extract_archive("/evil.zip", self.root, into_subdir=True)
+
     @unittest.skipIf(os.geteuid() == 0, "POSIX root bypasses discretionary permissions")
     def test_worker_enforces_file_and_directory_permissions(self):
         worker = self.manager.for_user(self.user, self.ldap)

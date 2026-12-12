@@ -191,6 +191,7 @@ class SlurmManager:
                     'state': partition.get('state', 'UP'),
                     'allow_groups': partition.get('allow_groups', ''),
                     'max_time': partition.get('max_time', ''),
+                    'extra_params': partition.get('extra_params', ''),
                     # 运行时状态
                     'node_state': node_state,
                     'nodelist': nodelist,

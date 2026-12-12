@@ -1033,3 +1033,121 @@ class TerminalAIClient:
         if executable:
             command += f"\nchmod +x {quoted_path}"
         return command
+
+
+def _extract_model_ids(payload: Any) -> List[str]:
+    """Extract sorted unique model identifiers from OpenAI/Anthropic/custom responses."""
+    raw_items: List[Any] = []
+    if isinstance(payload, dict):
+        if isinstance(payload.get("data"), list):
+            raw_items = payload["data"]
+        elif isinstance(payload.get("models"), list):
+            raw_items = payload["models"]
+    elif isinstance(payload, list):
+        raw_items = payload
+
+    seen = set()
+    models: List[str] = []
+    for item in raw_items:
+        candidate = ""
+        if isinstance(item, str):
+            candidate = item.strip()
+        elif isinstance(item, dict):
+            value = item.get("id") or item.get("name") or item.get("model") or ""
+            if isinstance(value, str):
+                candidate = value.strip()
+        if (
+            not candidate
+            or len(candidate) > 256
+            or any(ord(ch) < 32 for ch in candidate)
+            or candidate in seen
+        ):
+            continue
+        seen.add(candidate)
+        models.append(candidate)
+    models.sort(key=str.casefold)
+    return models
+
+
+async def fetch_provider_models(
+    *,
+    provider: str,
+    base_url: str = "",
+    api_key: Optional[str] = None,
+    clear_api_key: bool = False,
+    timeout_seconds: int = 15,
+) -> Dict[str, Any]:
+    """Fetch available models from the configured OpenAI-compatible or Claude endpoint."""
+    normalized_provider = (provider or "").strip().lower()
+    if normalized_provider not in _PROVIDERS:
+        raise TerminalAIError("不支持的模型服务类型")
+
+    resolved_url = (base_url or "").strip() or _DEFAULT_BASE_URLS.get(normalized_provider, "")
+    if not resolved_url:
+        raise TerminalAIError("请先填写 API Base URL")
+    resolved_url = _validate_url(resolved_url)
+
+    if clear_api_key:
+        effective_key = ""
+    elif isinstance(api_key, str) and api_key.strip():
+        effective_key = api_key.strip()
+    else:
+        saved = get_config()
+        same_target = (
+            saved.provider == normalized_provider
+            and saved.base_url.rstrip("/") == resolved_url.rstrip("/")
+        )
+        effective_key = saved.api_key if same_target else ""
+
+    if len(effective_key) > 4096 or any(ord(ch) < 32 for ch in effective_key):
+        raise TerminalAIError("API Key 格式无效")
+
+    headers: Dict[str, str] = {"Accept": "application/json"}
+    if normalized_provider == "claude":
+        headers["anthropic-version"] = "2023-06-01"
+        if effective_key:
+            headers["x-api-key"] = effective_key
+    elif effective_key:
+        headers["Authorization"] = f"Bearer {effective_key}"
+
+    parsed = urlsplit(resolved_url)
+    path = parsed.path.rstrip("/")
+    candidate_urls = [f"{resolved_url}/models"]
+    if not re.search(r"/v\d+(?:alpha\d*|beta\d*)?$", path, re.IGNORECASE):
+        candidate_urls.append(f"{resolved_url}/v1/models")
+
+    bounded_timeout = max(5, min(int(timeout_seconds), 120))
+    last_error: Optional[str] = None
+    try:
+        async with httpx.AsyncClient(timeout=bounded_timeout) as client:
+            for index, endpoint in enumerate(candidate_urls):
+                response = await client.get(endpoint, headers=headers)
+                if response.status_code == 404 and index + 1 < len(candidate_urls):
+                    last_error = f"HTTP 404 ({endpoint})"
+                    continue
+                if response.status_code in {401, 403}:
+                    raise TerminalAIError(
+                        "模型服务鉴权失败，请检查 API Key 是否正确"
+                    )
+                if response.status_code >= 400:
+                    raise TerminalAIError(
+                        f"获取模型列表失败（HTTP {response.status_code}）"
+                    )
+                try:
+                    payload = response.json()
+                except ValueError as exc:
+                    raise TerminalAIError("模型服务返回的响应不是有效 JSON") from exc
+                models = _extract_model_ids(payload)
+                return {
+                    "models": models,
+                    "count": len(models),
+                    "endpoint": endpoint,
+                }
+    except TerminalAIError:
+        raise
+    except httpx.TimeoutException as exc:
+        raise TerminalAIError("获取模型列表超时，请检查网络或增大超时时间") from exc
+    except httpx.HTTPError as exc:
+        raise TerminalAIError("无法连接到模型服务，请检查 API Base URL 与网络连通性") from exc
+
+    raise TerminalAIError(f"获取模型列表失败：{last_error or '服务未提供 /models 接口'}")

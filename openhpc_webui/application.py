@@ -62,7 +62,10 @@ from .schemas import (
     GroupUpdate,
     FileDirectoryCreate,
     FileContentUpdate,
+    FileExtractRequest,
     FileRenameRequest,
+    FileSbatchSubmitRequest,
+    LDAPTestConnectionRequest,
     LoginRequest,
     NodeCreate,
     NodeStateUpdate,
@@ -74,6 +77,7 @@ from .schemas import (
     SystemSettingsUpdate,
     TerminalAnnouncementSettingsUpdate,
     TerminalAIEndpointUpdate,
+    TerminalAIFetchModelsRequest,
     TerminalAISettingsUpdate,
     UserCreate,
     UserCreditRequest,
@@ -84,7 +88,13 @@ from .schemas import (
 from .services import admin_manager as admin_mgr
 from .services.auth_manager import AuthenticationServiceError, AuthManager
 from .services.csv_export import render_spreadsheet_safe_csv
-from .services.file_manager import FileAccessDenied, FileManager, FileManagerError
+from .services.file_manager import (
+    FileAccessDenied,
+    FileManager,
+    FileManagerError,
+    image_mime_type,
+)
+from .services.ldap_connection import test_ldap_connection
 from .services.ldap_manager import LDAPManager, LDAPServiceUnavailable
 from .services.system_account_manager import SystemAccountManager
 from .services.login_limiter import LoginAttemptLimiter
@@ -113,6 +123,7 @@ from .services.terminal_ai import (
     TerminalAIClient,
     TerminalAIConfig,
     TerminalAIError,
+    fetch_provider_models,
     TerminalAIReply,
     build_config as build_terminal_ai_config,
     clean_terminal_output,
@@ -927,10 +938,48 @@ async def update_system_settings(
     return {"message": message, **result}
 
 
+@router.post("/api/system/settings/ldap/test")
+async def test_system_ldap_settings(
+    payload: LDAPTestConnectionRequest, user: dict = Depends(get_current_user)
+):
+    """Test LDAP connectivity and bind credentials without mutating configuration."""
+    _require_admin(user)
+    try:
+        return await run_in_threadpool(
+            test_ldap_connection,
+            ldap_uri=payload.ldap_uri,
+            base_dn=payload.ldap_base_dn,
+            port=payload.ldap_port,
+            bind_dn=payload.ldap_bind_dn,
+            bind_password=payload.ldap_bind_password,
+            use_ssl=payload.ldap_use_ssl,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.get("/api/terminal/ai/settings")
 async def get_terminal_ai_settings(user: dict = Depends(get_current_user)):
     """Return public AI status, with endpoint details only for administrators."""
     return public_terminal_ai_config(include_endpoint=bool(user.get("is_admin")))
+
+
+@router.post("/api/terminal/ai/models/fetch")
+async def fetch_terminal_ai_models(
+    payload: TerminalAIFetchModelsRequest, user: dict = Depends(get_current_user)
+):
+    """Fetch available models from the selected AI provider endpoint."""
+    _require_admin(user)
+    try:
+        return await fetch_provider_models(
+            provider=payload.provider,
+            base_url=payload.base_url,
+            api_key=payload.api_key,
+            clear_api_key=payload.clear_api_key,
+            timeout_seconds=payload.timeout_seconds,
+        )
+    except TerminalAIError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.put("/api/terminal/ai/settings")
@@ -1864,6 +1913,83 @@ async def update_file_content(
     except FileManagerError as exc:
         _raise_file_error(exc)
     return {"message": "文件保存成功", "path": payload.path}
+
+
+@router.post("/api/files/sbatch")
+async def submit_sbatch_script(
+    payload: FileSbatchSubmitRequest, user: dict = Depends(get_current_user)
+):
+    """以当前登录用户身份提交 .slurm / .sh 文本作业脚本到 Slurm。"""
+    root = _file_scope(user)
+    try:
+        manager = file_mgr.for_user(user, ldap_mgr)
+        result = await run_in_threadpool(manager.submit_sbatch, payload.path, root)
+    except FileManagerError as exc:
+        _raise_file_error(exc)
+    job_id = result.get("job_id")
+    message = (
+        f"作业已提交，Job ID: {job_id}"
+        if job_id
+        else (result.get("output") or "作业已提交")
+    )
+    return {"message": message, **result}
+
+
+@router.post("/api/files/extract")
+async def extract_archive_file(
+    payload: FileExtractRequest, user: dict = Depends(get_current_user)
+):
+    """以当前登录用户身份安全解压 zip/tgz/tar.gz/rar/7z 等压缩包。"""
+    root = _file_scope(user)
+    try:
+        manager = file_mgr.for_user(user, ldap_mgr)
+        result = await run_in_threadpool(
+            manager.extract_archive,
+            payload.path,
+            root,
+            into_subdir=payload.into_subdir,
+        )
+    except FileManagerError as exc:
+        _raise_file_error(exc)
+    return {
+        "message": f"解压成功：共 {result.get('files_count', 0)} 个文件，已解压至 {result.get('extracted_to', '')}",
+        **result,
+    }
+
+
+@router.get("/api/files/preview")
+async def preview_image_file(path: str, user: dict = Depends(get_current_user)):
+    """以安全内联方式流式预览图片文件（png/jpg/gif/webp/bmp/svg/ico）。"""
+    mime = image_mime_type(path)
+    if not mime:
+        raise HTTPException(status_code=400, detail="不支持预览该文件类型")
+    root = _file_scope(user)
+    try:
+        manager = file_mgr.for_user(user, ldap_mgr)
+        opener = manager.open_download(path, root)
+        source, filename = await run_in_threadpool(opener.__enter__)
+    except FileManagerError as exc:
+        _raise_file_error(exc)
+
+    async def body():
+        while True:
+            chunk = await run_in_threadpool(source.read, 1024 * 1024)
+            if not chunk:
+                break
+            yield chunk
+
+    headers = {
+        "Cache-Control": "private, no-store",
+        "Content-Disposition": f"inline; filename*=utf-8''{quote(filename)}",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
+    }
+    return _PinnedFileResponse(
+        body(),
+        opener,
+        media_type=mime,
+        headers=headers,
+    )
 
 
 @router.get("/api/files/download")
@@ -2930,6 +3056,7 @@ async def create_partition(
         state=partition.state,
         max_time=partition.max_time,
         allow_groups=partition.allow_groups,
+        extra_params=partition.extra_params,
     )
     if not success:
         raise HTTPException(status_code=500, detail="创建分区失败")
@@ -2955,6 +3082,7 @@ async def update_partition(
         allow_groups=partition.allow_groups,
         nodes=partition.nodes,
         default=partition.default,
+        extra_params=partition.extra_params,
     )
     if not success:
         raise HTTPException(status_code=500, detail="更新分区失败")

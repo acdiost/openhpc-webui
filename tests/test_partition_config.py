@@ -57,6 +57,67 @@ class PartitionConfigTests(unittest.TestCase):
         self.assertTrue(self.manager.delete_partition('compute'))
         self.assertEqual(self.path.read_text(), '')
 
+    def test_extra_params_parse_update_clear_and_preserve_comment(self):
+        self.path.write_text(
+            'PartitionName=gpu Nodes=g[1-4] Default=NO State=UP '
+            'PriorityTier=100 OverSubscribe=NO # gpu pool\n',
+            encoding='utf-8',
+        )
+        self.manager._reconfigure_slurm = Mock(return_value=True)
+
+        parsed = self.manager.get_partition('gpu')
+        self.assertEqual(parsed['extra_params'], 'PriorityTier=100 OverSubscribe=NO')
+
+        # Updating without extra_params preserves existing extra tokens
+        self.assertTrue(self.manager.update_partition('gpu', max_time='12:00:00'))
+        self.assertEqual(
+            self.manager.get_partition('gpu')['extra_params'],
+            'PriorityTier=100 OverSubscribe=NO',
+        )
+
+        # Updating extra_params replaces old unparsed tokens while keeping inline comment
+        self.assertTrue(
+            self.manager.update_partition(
+                'gpu', extra_params='PriorityTier=200 MaxNodes=2'
+            )
+        )
+        raw = self.path.read_text(encoding='utf-8').strip()
+        self.assertIn('PriorityTier=200 MaxNodes=2 # gpu pool', raw)
+        self.assertNotIn('OverSubscribe=NO', raw)
+        self.assertEqual(
+            self.manager.get_partition('gpu')['extra_params'],
+            'PriorityTier=200 MaxNodes=2',
+        )
+
+        # Empty string clears extra_params while retaining known fields and comment
+        self.assertTrue(self.manager.update_partition('gpu', extra_params=''))
+        self.assertEqual(self.manager.get_partition('gpu')['extra_params'], '')
+        self.assertIn('# gpu pool', self.path.read_text(encoding='utf-8'))
+
+    def test_extra_params_validation_and_add_partition(self):
+        self.manager._reconfigure_slurm = Mock(return_value=True)
+        self.assertTrue(
+            self.manager.add_partition(
+                'highmem',
+                'm[1-2]',
+                state='UP',
+                extra_params='PriorityTier=50 PreemptMode=REQUEUE',
+            )
+        )
+        parsed = self.manager.get_partition('highmem')
+        self.assertEqual(parsed['extra_params'], 'PriorityTier=50 PreemptMode=REQUEUE')
+
+        # Reject invalid token, managed key collision, duplicate key, or comment char
+        for bad in (
+            'NotAKeyValue',
+            'MaxTime=01:00:00',
+            'PriorityTier=1 PriorityTier=2',
+            'PriorityTier=1 # comment',
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    PartitionConfigManager.normalize_extra_params(bad)
+
 
 if __name__ == '__main__':
     unittest.main()

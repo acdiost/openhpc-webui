@@ -188,6 +188,41 @@ class AssocTRESMinutesUpdate(BaseModel):
     comment: Optional[str] = None
 
 
+_PARTITION_MANAGED_KEYS = frozenset({
+    "partitionname",
+    "nodes",
+    "default",
+    "state",
+    "allowgroups",
+    "maxtime",
+})
+_PARTITION_EXTRA_TOKEN_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*=\S+$")
+
+
+def _validate_partition_extra_params(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    normalized = " ".join(str(value).strip().split())
+    if not normalized:
+        return ""
+    if len(normalized) > 2048:
+        raise ValueError("自定义参数长度不能超过 2048 个字符")
+    if "#" in normalized or any(ord(ch) < 32 or ord(ch) == 127 for ch in normalized):
+        raise ValueError("自定义参数不能包含控制字符或 # 注释符号")
+    seen = set()
+    for token in normalized.split():
+        if not _PARTITION_EXTRA_TOKEN_RE.fullmatch(token):
+            raise ValueError(f"自定义参数格式无效，需为 Key=Value 形式：{token}")
+        key = token.partition("=")[0]
+        key_lower = key.lower()
+        if key_lower in _PARTITION_MANAGED_KEYS:
+            raise ValueError(f"自定义参数不能重复包含表单已有字段：{key}")
+        if key_lower in seen:
+            raise ValueError(f"自定义参数存在重复键：{key}")
+        seen.add(key_lower)
+    return normalized
+
+
 class PartitionCreate(BaseModel):
     name: str
     nodes: str
@@ -195,6 +230,12 @@ class PartitionCreate(BaseModel):
     state: Optional[str] = "UP"
     max_time: Optional[str] = None
     allow_groups: Optional[str] = None
+    extra_params: Optional[str] = None
+
+    @field_validator("extra_params")
+    @classmethod
+    def validate_extra_params(cls, value: Optional[str]) -> Optional[str]:
+        return _validate_partition_extra_params(value)
 
 
 class PartitionUpdate(BaseModel):
@@ -203,6 +244,12 @@ class PartitionUpdate(BaseModel):
     allow_groups: Optional[str] = None
     nodes: Optional[str] = None
     default: Optional[bool] = None
+    extra_params: Optional[str] = None
+
+    @field_validator("extra_params")
+    @classmethod
+    def validate_extra_params(cls, value: Optional[str]) -> Optional[str]:
+        return _validate_partition_extra_params(value)
 
 
 class NodeConfigFields(BaseModel):
@@ -310,6 +357,15 @@ class SetupRequest(BaseModel):
     session_https_only: bool = False
 
 
+class LDAPTestConnectionRequest(BaseModel):
+    ldap_uri: str = Field("", max_length=2048)
+    ldap_base_dn: str = Field("", max_length=1024)
+    ldap_port: Optional[int] = Field(None, ge=1, le=65535)
+    ldap_bind_dn: str = Field("", max_length=1024)
+    ldap_bind_password: Optional[str] = Field(None, max_length=4096)
+    ldap_use_ssl: bool = False
+
+
 class TerminalAISettingsUpdate(BaseModel):
     enabled: bool = False
     provider: str = Field("deepseek", max_length=32)
@@ -318,6 +374,14 @@ class TerminalAISettingsUpdate(BaseModel):
     api_key: Optional[str] = Field(None, max_length=4096)
     clear_api_key: bool = False
     timeout_seconds: int = Field(60, ge=5, le=300)
+
+
+class TerminalAIFetchModelsRequest(BaseModel):
+    provider: str = Field("deepseek", max_length=32)
+    base_url: str = Field("", max_length=2048)
+    api_key: Optional[str] = Field(None, max_length=4096)
+    clear_api_key: bool = False
+    timeout_seconds: int = Field(15, ge=5, le=120)
 
 
 class TerminalAIEndpointUpdate(BaseModel):
@@ -347,3 +411,12 @@ class FileRenameRequest(BaseModel):
 class FileContentUpdate(BaseModel):
     path: str = Field(..., min_length=1, max_length=4096)
     content: str
+
+
+class FileSbatchSubmitRequest(BaseModel):
+    path: str = Field(..., min_length=1, max_length=4096)
+
+
+class FileExtractRequest(BaseModel):
+    path: str = Field(..., min_length=1, max_length=4096)
+    into_subdir: bool = True

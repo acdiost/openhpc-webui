@@ -4,7 +4,9 @@
 
 {% block head_extra %}
 <style>
-    .file-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+    .file-card { overflow:visible !important; }
+    .file-sticky-header { position:sticky; top:var(--cc-top-h, 52px); z-index:20; margin:-20px -20px 12px; padding:14px 20px 12px; background:rgba(255,255,255,.96); backdrop-filter:blur(8px); border-bottom:1px solid #e2e8f0; border-radius:10px 10px 0 0; box-shadow:0 4px 12px rgba(15,23,42,.04); }
+    .file-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
     .file-path { display:flex; flex:1; min-width:260px; border-radius:var(--cc-radius-sm); }
     .file-path input { flex:1; min-width:0; height:34px; padding:0 11px; border:1px solid var(--cc-border-default); border-right:0; border-radius:var(--cc-radius-sm) 0 0 var(--cc-radius-sm); background:var(--cc-bg-subtle); color:var(--cc-text-primary); font-family:var(--cc-font-mono); font-size:12.5px; }
     .file-path input:focus { position:relative; z-index:1; outline:none; border-color:var(--cc-brand); background:#fff; box-shadow:0 0 0 3px rgba(220,48,35,.10); }
@@ -49,6 +51,47 @@
     .file-dialog-error { display:none; margin-top:12px; color:#b91c1c; font-size:13px; }
     .file-dialog-content .btn-danger { background:#b91c1c; border-color:#b91c1c; color:#fff; }
     .file-dialog-content .btn-danger:hover { background:#991b1b; border-color:#991b1b; }
+    .sbatch-dialog-content { max-width:780px; width:calc(100% - 32px); }
+    .sbatch-meta-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 14px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; margin-bottom:12px; font-size:12.5px; color:#475569; }
+    .sbatch-meta-grid strong { color:#0f172a; font-weight:600; }
+    .sbatch-meta-path { grid-column:1 / -1; word-break:break-all; font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12px; color:#0f172a; }
+    .sbatch-directives { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+    .sbatch-directive-chip { display:inline-flex; align-items:center; padding:2px 8px; border-radius:999px; border:1px solid #dbeafe; background:#eff6ff; color:#1d4ed8; font:600 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .sbatch-preview-box { margin:0; max-height:360px; overflow:auto; padding:12px 14px; border-radius:8px; background:#0f172a; color:#f1f5f9; font:12.5px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space:pre; tab-size:4; }
+    .file-selection-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; margin-bottom:0; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; }
+    .file-selection-bar.has-selection { border-color:#fecaca; background:#fef7f6; }
+    .file-selection-bar button:disabled { opacity:.45; cursor:not-allowed; }
+    .file-selection-count { font-size:13px; font-weight:600; color:#0f172a; margin-right:4px; }
+    .file-selection-hint { margin-left:auto; font-size:12px; color:#64748b; }
+    .file-floating-dock { position:fixed; left:50%; bottom:22px; transform:translateX(-50%) translateY(16px); z-index:1005; display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:8px; max-width:calc(100vw - 32px); padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.14); background:rgba(15,23,42,.94); color:#f8fafc; backdrop-filter:blur(10px); box-shadow:0 14px 36px rgba(15,23,42,.32); opacity:0; pointer-events:none; transition:opacity .18s ease, transform .18s ease; }
+    .file-floating-dock.is-visible { opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+    .file-floating-dock-count { display:inline-flex; align-items:center; gap:6px; padding-right:10px; margin-right:2px; border-right:1px solid rgba(148,163,184,.28); font-size:12.5px; font-weight:600; color:#f8fafc; white-space:nowrap; }
+    .file-floating-dock-dot { width:7px; height:7px; border-radius:50%; background:#f87171; }
+    .file-floating-dock .btn-secondary { background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.18); color:#f8fafc; }
+    .file-floating-dock .btn-secondary:hover:not(:disabled) { background:rgba(255,255,255,.22); border-color:rgba(255,255,255,.3); }
+    .file-floating-dock .btn-ghost { color:#cbd5e1; }
+    .file-floating-dock .btn-ghost:hover:not(:disabled) { background:rgba(255,255,255,.1); color:#fff; }
+    .file-floating-dock .btn-danger-soft { background:rgba(220,38,38,.22); border-color:rgba(248,113,113,.4); color:#fecaca; }
+    .file-floating-dock .btn-danger-soft:hover:not(:disabled) { background:rgba(220,38,38,.36); color:#fff; }
+    .file-floating-dock button[hidden] { display:none !important; }
+    .file-table tbody tr.file-selected td { background:#fef7f6; }
+    .file-table tbody tr { cursor:pointer; }
+    .file-type-tag { display:inline-flex; align-items:center; padding:1px 6px; border-radius:4px; font-size:11px; font-weight:600; margin-left:6px; vertical-align:middle; }
+    .file-type-tag.is-script { background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; }
+    .file-type-tag.is-archive { background:#eff6ff; color:#2563eb; border:1px solid #bfdbfe; }
+    .file-type-tag.is-image { background:#fef3c7; color:#b45309; border:1px solid #fde68a; }
+    .image-preview-dialog-content { max-width:920px; width:calc(100% - 32px); }
+    .image-preview-stage { display:flex; align-items:center; justify-content:center; min-height:240px; max-height:68vh; overflow:auto; padding:14px; border:1px solid #e2e8f0; border-radius:8px; background-color:#f8fafc; background-image:linear-gradient(45deg,#e2e8f0 25%,transparent 25%),linear-gradient(-45deg,#e2e8f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e8f0 75%),linear-gradient(-45deg,transparent 75%,#e2e8f0 75%); background-size:16px 16px; background-position:0 0,0 8px,8px -8px,-8px 0; }
+    .image-preview-stage img { max-width:100%; max-height:64vh; object-fit:contain; border-radius:4px; box-shadow:0 4px 16px rgba(15,23,42,.12); }
+    .extract-check-card { display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid #e2e8f0; border-radius:8px; background:#f8fafc; font-size:13px; color:#334155; cursor:pointer; margin-top:10px; }
+    .extract-check-card input { width:15px; height:15px; accent-color:#dc3023; margin:0; }
+    .extract-running-notice { display:none; align-items:center; gap:10px; margin-top:12px; padding:10px 12px; border-radius:8px; border:1px solid #bfdbfe; background:#eff6ff; color:#1e40af; font-size:12.5px; }
+    .extract-spinner { width:14px; height:14px; border:2px solid rgba(37,99,235,.25); border-top-color:#2563eb; border-radius:50%; animation:extractSpin .8s linear infinite; flex-shrink:0; }
+    @keyframes extractSpin { to { transform:rotate(360deg); } }
+    .extract-floating-pill { position:fixed; right:24px; bottom:24px; z-index:1025; display:none; align-items:center; gap:10px; padding:10px 14px; border-radius:999px; border:1px solid #bfdbfe; background:#0f172a; color:#f8fafc; font-size:12.5px; box-shadow:0 10px 28px rgba(15,23,42,.28); cursor:pointer; }
+    .extract-floating-pill:hover { background:#1e293b; }
+    .extract-floating-pill .extract-spinner { border-color:rgba(148,163,184,.35); border-top-color:#38bdf8; }
+    .extract-floating-pill-action { padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.14); color:#fff; font-size:11.5px; font-weight:600; }
     #uploadInput { display:none; }
     @media (max-width:760px) {
         .file-toolbar { align-items:stretch; }
@@ -70,29 +113,50 @@
 </div>
 <div id="rootWarning" class="file-warning">文件操作使用当前登录用户的系统身份。管理员可浏览系统根目录，实际访问能力受该用户的 Linux 文件权限限制。</div>
 
-<div class="card">
-    <div class="file-toolbar">
-        <button id="upButton" class="btn btn-secondary" type="button" onclick="goUp()" disabled>上一级</button>
-        <button class="btn btn-secondary" type="button" onclick="goHome()" title="返回当前身份的家目录">
-            <svg class="file-button-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 11l9-8 9 8M5 10v10h14V10M9 20v-6h6v6"/></svg>
-            家目录
-        </button>
-        <button id="refreshButton" class="btn btn-secondary" type="button" onclick="loadFiles(currentPath, pageCursor)" title="刷新当前目录">刷新</button>
-        <div class="file-path">
-            <input id="pathInput" type="text" value="/" aria-label="当前路径" onkeydown="if(event.key==='Enter') loadFiles(this.value, 0)" />
-            <button class="btn btn-secondary" type="button" onclick="loadFiles(document.getElementById('pathInput').value, 0)">
-                <svg class="file-button-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
-                转到
+<div class="card file-card">
+    <div class="file-sticky-header">
+        <div class="file-toolbar">
+            <button id="upButton" class="btn btn-secondary" type="button" onclick="goUp()" disabled>上一级</button>
+            <button class="btn btn-secondary" type="button" onclick="goHome()" title="返回当前身份的家目录">
+                <svg class="file-button-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 11l9-8 9 8M5 10v10h14V10M9 20v-6h6v6"/></svg>
+                家目录
             </button>
+            <button id="refreshButton" class="btn btn-secondary" type="button" onclick="loadFiles(currentPath, pageCursor)" title="刷新当前目录">刷新</button>
+            <div class="file-path">
+                <input id="pathInput" type="text" value="/" aria-label="当前路径" onkeydown="if(event.key==='Enter') loadFiles(this.value, 0)" />
+                <button class="btn btn-secondary" type="button" onclick="loadFiles(document.getElementById('pathInput').value, 0)">
+                    <svg class="file-button-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14m-5-5l5 5-5 5"/></svg>
+                    转到
+                </button>
+            </div>
+            <button id="hiddenToggle" class="btn btn-secondary file-toggle" type="button" aria-pressed="false" onclick="toggleHidden()">显示隐藏项目</button>
+            <button class="btn btn-secondary" type="button" onclick="createDirectory()">新建目录</button>
+            <button class="btn btn-primary" type="button" onclick="document.getElementById('uploadInput').click()">上传文件</button>
+            <input id="uploadInput" type="file" multiple onchange="uploadFiles(this.files)" />
         </div>
-        <button id="hiddenToggle" class="btn btn-secondary file-toggle" type="button" aria-pressed="false" onclick="toggleHidden()">显示隐藏项目</button>
-        <button class="btn btn-secondary" type="button" onclick="createDirectory()">新建目录</button>
-        <button class="btn btn-primary" type="button" onclick="document.getElementById('uploadInput').click()">上传文件</button>
-        <input id="uploadInput" type="file" multiple onchange="uploadFiles(this.files)" />
+        <div id="fileSelectionToolbar" class="file-selection-bar" role="toolbar" aria-label="文件操作栏">
+            <span id="fileSelectionCount" class="file-selection-count" role="status" aria-live="polite">已选 0 项</span>
+            <button id="fileActionPreview" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('preview')" disabled>预览</button>
+            <button id="fileActionEdit" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('edit')" disabled>编辑</button>
+            <button id="fileActionSbatch" class="btn btn-primary btn-sm" type="button" onclick="runSelectedFileAction('sbatch')" disabled>提交作业</button>
+            <button id="fileActionExtract" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('extract')" disabled>解压</button>
+            <button id="fileActionDownload" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('download')" disabled>下载</button>
+            <button id="fileActionRename" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('rename')" disabled>重命名</button>
+            <button id="fileActionDelete" class="btn btn-danger-soft btn-sm" type="button" onclick="runSelectedFileAction('delete')" disabled>删除</button>
+            <button id="fileActionClear" class="btn btn-ghost btn-sm" type="button" onclick="selectAllFiles(false)" disabled>取消选择</button>
+            <span class="file-selection-hint">勾选项目后执行操作；支持多选批量删除</span>
+        </div>
     </div>
     <div id="fileTableWrap" class="file-table-wrap">
         <table class="file-table">
-            <thead><tr><th>名称</th><th>大小</th><th>修改时间</th><th style="text-align:right">操作</th></tr></thead>
+            <thead>
+                <tr>
+                    <th style="width:42px"><input id="selectAllFiles" type="checkbox" aria-label="全选当前页文件" onchange="selectAllFiles(this.checked)" /></th>
+                    <th>名称</th>
+                    <th>大小</th>
+                    <th>修改时间</th>
+                </tr>
+            </thead>
             <tbody id="fileTableBody"></tbody>
         </table>
         <div id="emptyState" class="file-empty" style="display:none">此目录为空</div>
@@ -152,6 +216,105 @@
         </div>
     </div>
 </div>
+
+<div id="sbatchConfirmDialog" class="modal" style="display:none;z-index:1015" role="dialog" aria-modal="true" aria-labelledby="sbatchDialogTitle" onclick="handleSbatchBackdrop(event)">
+    <div class="modal-content file-dialog-content sbatch-dialog-content">
+        <div class="modal-header">
+            <h3 id="sbatchDialogTitle">确认提交 Slurm 作业</h3>
+            <button class="modal-close" type="button" aria-label="关闭" onclick="closeSbatchDialog()">&times;</button>
+        </div>
+        <div class="file-dialog-body">
+            <p class="file-dialog-message">请核对以下 <code>sbatch</code> 脚本内容，确认无误后将在脚本所在目录以当前登录用户身份提交作业。</p>
+            <div class="sbatch-meta-grid">
+                <div class="sbatch-meta-path"><strong>脚本路径：</strong><span id="sbatchScriptPath">—</span></div>
+                <div><strong>提交命令：</strong><code id="sbatchCommandPreview">sbatch</code></div>
+                <div><strong>文件大小：</strong><span id="sbatchScriptSize">—</span></div>
+            </div>
+            <div id="sbatchDirectivesBar" class="sbatch-directives" hidden></div>
+            <pre id="sbatchScriptPreview" class="sbatch-preview-box">正在加载脚本内容…</pre>
+            <div id="sbatchDialogError" class="file-dialog-error" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" type="button" onclick="closeSbatchDialog()">取消</button>
+            <button id="sbatchSubmitButton" class="btn btn-primary" type="button" onclick="confirmSubmitSbatch()" disabled>确认提交 (sbatch)</button>
+        </div>
+    </div>
+</div>
+
+<div id="imagePreviewDialog" class="modal" style="display:none;z-index:1015" role="dialog" aria-modal="true" aria-labelledby="imagePreviewTitle" onclick="handleImagePreviewBackdrop(event)">
+    <div class="modal-content file-dialog-content image-preview-dialog-content">
+        <div class="modal-header">
+            <h3 id="imagePreviewTitle">图片预览</h3>
+            <button class="modal-close" type="button" aria-label="关闭" onclick="closeImagePreview()">&times;</button>
+        </div>
+        <div class="file-dialog-body">
+            <div class="sbatch-meta-grid">
+                <div class="sbatch-meta-path"><strong>文件路径：</strong><span id="imagePreviewPath">—</span></div>
+                <div><strong>文件大小：</strong><span id="imagePreviewSize">—</span></div>
+                <div><strong>图像尺寸：</strong><span id="imagePreviewDims">加载中…</span></div>
+            </div>
+            <div class="image-preview-stage">
+                <img id="imagePreviewEl" alt="图片预览" />
+            </div>
+            <div id="imagePreviewError" class="file-dialog-error" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" type="button" onclick="openPreviewInNewTab()">新标签打开</button>
+            <button class="btn btn-secondary" type="button" onclick="downloadPreviewImage()">下载图片</button>
+            <button class="btn btn-primary" type="button" onclick="closeImagePreview()">关闭</button>
+        </div>
+    </div>
+</div>
+
+<div id="extractDialog" class="modal" style="display:none;z-index:1015" role="dialog" aria-modal="true" aria-labelledby="extractDialogTitle" onclick="handleExtractBackdrop(event)">
+    <div class="modal-content file-dialog-content">
+        <div class="modal-header">
+            <h3 id="extractDialogTitle">解压压缩包</h3>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <button id="extractMinimizeButton" class="btn btn-secondary btn-sm" type="button" onclick="minimizeExtractDialog()" style="display:none;" title="缩小至右下角后台等待">缩小</button>
+                <button id="extractCloseButton" class="modal-close" type="button" aria-label="关闭" onclick="closeExtractDialog()">&times;</button>
+            </div>
+        </div>
+        <div class="file-dialog-body">
+            <p class="file-dialog-message">将使用当前登录用户的系统权限安全解压以下归档文件（支持 zip / tgz / tar.gz / rar / 7z）。</p>
+            <div class="sbatch-meta-grid">
+                <div class="sbatch-meta-path"><strong>归档文件：</strong><span id="extractArchivePath">—</span></div>
+                <div><strong>文件大小：</strong><span id="extractArchiveSize">—</span></div>
+            </div>
+            <label class="extract-check-card">
+                <input id="extractIntoSubdir" type="checkbox" checked />
+                <span><strong>解压到同名子目录</strong>（推荐，避免文件散落或覆盖当前目录已有文件）</span>
+            </label>
+            <div id="extractRunningNotice" class="extract-running-notice" role="status" aria-live="polite">
+                <span class="extract-spinner" aria-hidden="true"></span>
+                <span>正在解压中，您可以点击右上角“缩小”继续浏览当前目录；解压完成前请勿关闭浏览器或离开本页。</span>
+            </div>
+            <div id="extractDialogError" class="file-dialog-error" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+            <button id="extractCancelButton" class="btn btn-secondary" type="button" onclick="closeExtractDialog()">取消</button>
+            <button id="extractSubmitButton" class="btn btn-primary" type="button" onclick="confirmExtractArchive()">开始解压</button>
+        </div>
+    </div>
+</div>
+
+<button id="extractFloatingPill" class="extract-floating-pill" type="button" onclick="restoreExtractDialog()" aria-live="polite">
+    <span class="extract-spinner" aria-hidden="true"></span>
+    <span id="extractFloatingText">正在解压…</span>
+    <span class="extract-floating-pill-action">展开</span>
+</button>
+
+<div id="fileFloatingDock" class="file-floating-dock" role="toolbar" aria-label="快捷文件操作坞" aria-hidden="true">
+    <span class="file-floating-dock-count"><span class="file-floating-dock-dot" aria-hidden="true"></span><span id="fileDockCount">已选 0 项</span></span>
+    <button id="dockActionPreview" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('preview')" hidden>预览</button>
+    <button id="dockActionEdit" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('edit')" hidden>编辑</button>
+    <button id="dockActionSbatch" class="btn btn-primary btn-sm" type="button" onclick="runSelectedFileAction('sbatch')" hidden>提交作业</button>
+    <button id="dockActionExtract" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('extract')" hidden>解压</button>
+    <button id="dockActionDownload" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('download')" hidden>下载</button>
+    <button id="dockActionRename" class="btn btn-secondary btn-sm" type="button" onclick="runSelectedFileAction('rename')" hidden>重命名</button>
+    <button id="dockActionDelete" class="btn btn-danger-soft btn-sm" type="button" onclick="runSelectedFileAction('delete')" hidden>删除</button>
+    <button id="dockActionClear" class="btn btn-ghost btn-sm" type="button" onclick="selectAllFiles(false)">取消选择</button>
+</div>
 {% endblock %}
 
 {% block page_scripts %}
@@ -189,12 +352,123 @@
         return `${unit === 0 ? size : size.toFixed(size < 10 ? 1 : 0)} ${units[unit]}`;
     }
 
+    let visibleEntries = [];
+    const selectedFilePaths = new Set();
+
+    function getSelectedEntries() {
+        return visibleEntries.filter((entry) => selectedFilePaths.has(entry.path));
+    }
+
+    function updateFileSelectionToolbar() {
+        const selected = getSelectedEntries();
+        const count = selected.length;
+        const single = count === 1 ? selected[0] : null;
+        const bar = document.getElementById("fileSelectionToolbar");
+        const countEl = document.getElementById("fileSelectionCount");
+        const selectAll = document.getElementById("selectAllFiles");
+        if (countEl) countEl.textContent = `已选 ${count} 项`;
+        if (bar) bar.classList.toggle("has-selection", count > 0);
+        if (selectAll) {
+            selectAll.checked = visibleEntries.length > 0 && count === visibleEntries.length;
+            selectAll.indeterminate = count > 0 && count < visibleEntries.length;
+            selectAll.disabled = visibleEntries.length === 0;
+        }
+        const canPreview = Boolean(single && !single.is_directory && single.is_image);
+        const canEdit = Boolean(single && !single.is_directory && !single.is_image && !single.is_archive);
+        const canSbatch = Boolean(single && !single.is_directory && single.is_submittable_script);
+        const canExtract = Boolean(single && !single.is_directory && single.is_archive);
+        const canDownload = Boolean(single && !single.is_directory);
+        const canRename = Boolean(single);
+        const canDelete = count > 0;
+
+        document.getElementById("fileActionPreview").disabled = !canPreview;
+        document.getElementById("fileActionEdit").disabled = !canEdit;
+        document.getElementById("fileActionSbatch").disabled = !canSbatch;
+        document.getElementById("fileActionExtract").disabled = !canExtract;
+        document.getElementById("fileActionDownload").disabled = !canDownload;
+        document.getElementById("fileActionRename").disabled = !canRename;
+        document.getElementById("fileActionDelete").disabled = !canDelete;
+        document.getElementById("fileActionClear").disabled = count === 0;
+
+        const dock = document.getElementById("fileFloatingDock");
+        if (dock) {
+            dock.classList.toggle("is-visible", count > 0);
+            dock.setAttribute("aria-hidden", String(count === 0));
+            const dockCount = document.getElementById("fileDockCount");
+            if (dockCount) dockCount.textContent = `已选 ${count} 项`;
+            document.getElementById("dockActionPreview").hidden = !canPreview;
+            document.getElementById("dockActionEdit").hidden = !canEdit;
+            document.getElementById("dockActionSbatch").hidden = !canSbatch;
+            document.getElementById("dockActionExtract").hidden = !canExtract;
+            document.getElementById("dockActionDownload").hidden = !canDownload;
+            document.getElementById("dockActionRename").hidden = !canRename;
+            document.getElementById("dockActionDelete").hidden = !canDelete;
+        }
+
+        document.querySelectorAll(".file-row-check").forEach((input) => {
+            const isChecked = selectedFilePaths.has(input.value);
+            input.checked = isChecked;
+            const row = input.closest("tr");
+            if (row) row.classList.toggle("file-selected", isChecked);
+        });
+    }
+
+    function toggleFileSelection(path, checked) {
+        if (checked) selectedFilePaths.add(path);
+        else selectedFilePaths.delete(path);
+        updateFileSelectionToolbar();
+    }
+
+    function selectAllFiles(checked) {
+        selectedFilePaths.clear();
+        if (checked) {
+            for (const entry of visibleEntries) selectedFilePaths.add(entry.path);
+        }
+        updateFileSelectionToolbar();
+    }
+
+    function runSelectedFileAction(action) {
+        const selected = getSelectedEntries();
+        if (!selected.length) return;
+        const single = selected.length === 1 ? selected[0] : null;
+        if (action === "preview" && single && single.is_image) openImagePreview(single);
+        else if (action === "edit" && single && !single.is_directory) openEditor(single);
+        else if (action === "sbatch" && single && single.is_submittable_script) openSbatchDialog(single);
+        else if (action === "extract" && single && single.is_archive) openExtractDialog(single);
+        else if (action === "download" && single && !single.is_directory) download(single.path);
+        else if (action === "rename" && single) renameEntry(single);
+        else if (action === "delete") {
+            if (single) deleteEntry(single);
+            else deleteMultipleEntries(selected);
+        }
+    }
+
     function renderEntries(entries) {
+        visibleEntries = entries || [];
+        const available = new Set(visibleEntries.map((e) => e.path));
+        for (const path of Array.from(selectedFilePaths)) {
+            if (!available.has(path)) selectedFilePaths.delete(path);
+        }
         const body = document.getElementById("fileTableBody");
         body.replaceChildren();
-        document.getElementById("emptyState").style.display = entries.length ? "none" : "block";
-        for (const entry of entries) {
+        document.getElementById("emptyState").style.display = visibleEntries.length ? "none" : "block";
+        for (const entry of visibleEntries) {
             const row = document.createElement("tr");
+            row.addEventListener("click", (event) => {
+                if (event.target.closest("button, input, a")) return;
+                toggleFileSelection(entry.path, !selectedFilePaths.has(entry.path));
+            });
+
+            const checkCell = document.createElement("td");
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.className = "file-row-check";
+            checkbox.value = entry.path;
+            checkbox.checked = selectedFilePaths.has(entry.path);
+            checkbox.setAttribute("aria-label", `选择 ${entry.name}`);
+            checkbox.addEventListener("change", () => toggleFileSelection(entry.path, checkbox.checked));
+            checkCell.appendChild(checkbox);
+
             const nameCell = document.createElement("td");
             const nameWrap = document.createElement("div");
             nameWrap.className = "file-name";
@@ -203,8 +477,31 @@
             nameButton.type = "button";
             nameButton.textContent = entry.name + (entry.is_symlink ? " ↗" : "");
             nameButton.title = entry.path;
-            nameButton.onclick = () => entry.is_directory ? loadFiles(entry.path, 0) : openEditor(entry);
+            nameButton.onclick = () => {
+                if (entry.is_directory) loadFiles(entry.path, 0);
+                else if (entry.is_image) openImagePreview(entry);
+                else if (entry.is_archive) openExtractDialog(entry);
+                else openEditor(entry);
+            };
             nameWrap.appendChild(nameButton);
+            if (!entry.is_directory) {
+                if (entry.is_submittable_script) {
+                    const tag = document.createElement("span");
+                    tag.className = "file-type-tag is-script";
+                    tag.textContent = "作业脚本";
+                    nameWrap.appendChild(tag);
+                } else if (entry.is_archive) {
+                    const tag = document.createElement("span");
+                    tag.className = "file-type-tag is-archive";
+                    tag.textContent = "压缩包";
+                    nameWrap.appendChild(tag);
+                } else if (entry.is_image) {
+                    const tag = document.createElement("span");
+                    tag.className = "file-type-tag is-image";
+                    tag.textContent = "图片";
+                    nameWrap.appendChild(tag);
+                }
+            }
             nameCell.appendChild(nameWrap);
             const sizeCell = document.createElement("td");
             sizeCell.className = "file-meta";
@@ -212,25 +509,22 @@
             const timeCell = document.createElement("td");
             timeCell.className = "file-meta";
             timeCell.textContent = new Date(entry.modified_at).toLocaleString("zh-CN", {hour12:false});
-            const actionCell = document.createElement("td");
-            const actions = document.createElement("div");
-            actions.className = "file-actions";
-            if (!entry.is_directory) {
-                actions.appendChild(actionButton("编辑", () => openEditor(entry)));
-                actions.appendChild(actionButton("下载", () => download(entry.path)));
-            }
-            actions.appendChild(actionButton("重命名", () => renameEntry(entry)));
-            actions.appendChild(actionButton("删除", () => deleteEntry(entry), true));
-            actionCell.appendChild(actions);
-            row.append(nameCell, sizeCell, timeCell, actionCell);
+            row.append(checkCell, nameCell, sizeCell, timeCell);
             body.appendChild(row);
         }
+        updateFileSelectionToolbar();
     }
 
-    function actionButton(label, handler, danger=false) {
+    function actionButton(label, handler, variant="secondary") {
         const button = document.createElement("button");
         button.type = "button";
-        button.className = danger ? "btn btn-danger-soft btn-sm" : "btn btn-secondary btn-sm";
+        const isDanger = variant === true || variant === "danger";
+        const isPrimary = variant === "primary";
+        button.className = isDanger
+            ? "btn btn-danger-soft btn-sm"
+            : isPrimary
+                ? "btn btn-primary btn-sm"
+                : "btn btn-secondary btn-sm";
         button.textContent = label;
         button.onclick = handler;
         return button;
@@ -427,6 +721,324 @@
             showToast(data.message, "success");
             await loadFiles(currentPath, pageCursor);
         }});
+    }
+
+    function deleteMultipleEntries(entries) {
+        const names = entries.map((e) => e.name).slice(0, 6).join("、") + (entries.length > 6 ? ` 等 ${entries.length} 项` : "");
+        openFileDialog({
+            title: "批量删除确认",
+            message: `即将删除所选 ${entries.length} 个项目（${names}）。此操作不可恢复。`,
+            confirmText: "确认删除",
+            danger: true,
+            onSubmit: async () => {
+                const failures = [];
+                for (const entry of entries) {
+                    try {
+                        await api(`/api/files?path=${encodeURIComponent(entry.path)}`, {method: "DELETE"});
+                        selectedFilePaths.delete(entry.path);
+                    } catch (error) {
+                        failures.push(`${entry.name}: ${error.message}`);
+                    }
+                }
+                await loadFiles(currentPath, pageCursor);
+                if (failures.length) {
+                    showToast(`部分删除失败：${failures[0]}`, "error");
+                } else {
+                    showToast(`已删除 ${entries.length} 个项目`, "success");
+                }
+            },
+        });
+    }
+
+    let previewImageEntry = null;
+
+    function openImagePreview(entry) {
+        previewImageEntry = entry;
+        const dialog = document.getElementById("imagePreviewDialog");
+        const img = document.getElementById("imagePreviewEl");
+        const dimsEl = document.getElementById("imagePreviewDims");
+        const errorBox = document.getElementById("imagePreviewError");
+        document.getElementById("imagePreviewTitle").textContent = `图片预览 — ${entry.name}`;
+        document.getElementById("imagePreviewPath").textContent = entry.path;
+        document.getElementById("imagePreviewSize").textContent = formatSize(entry.size);
+        dimsEl.textContent = "加载中…";
+        errorBox.style.display = "none";
+        errorBox.textContent = "";
+        img.onload = () => {
+            dimsEl.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+        };
+        img.onerror = () => {
+            dimsEl.textContent = "—";
+            errorBox.textContent = "无法加载图片，可能文件已损坏或缺少读取权限";
+            errorBox.style.display = "block";
+        };
+        img.src = `/api/files/preview?path=${encodeURIComponent(entry.path)}&_t=${Date.now()}`;
+        dialog.style.display = "flex";
+    }
+
+    function closeImagePreview() {
+        previewImageEntry = null;
+        document.getElementById("imagePreviewEl").removeAttribute("src");
+        document.getElementById("imagePreviewDialog").style.display = "none";
+    }
+
+    function handleImagePreviewBackdrop(event) {
+        if (event.target === document.getElementById("imagePreviewDialog")) closeImagePreview();
+    }
+
+    function openPreviewInNewTab() {
+        if (!previewImageEntry) return;
+        window.open(`/api/files/preview?path=${encodeURIComponent(previewImageEntry.path)}`, "_blank", "noopener");
+    }
+
+    function downloadPreviewImage() {
+        if (!previewImageEntry) return;
+        download(previewImageEntry.path);
+    }
+
+    let extractTargetEntry = null;
+    let extractRunning = false;
+    let extractMinimized = false;
+
+    function handleExtractBeforeUnload(event) {
+        if (!extractRunning) return;
+        event.preventDefault();
+        event.returnValue = "文件正在解压缩中，离开或关闭页面将中断等待结果，确定要离开吗？";
+        return event.returnValue;
+    }
+
+    function setExtractLeaveGuard(active) {
+        if (active) {
+            window.addEventListener("beforeunload", handleExtractBeforeUnload);
+        } else {
+            window.removeEventListener("beforeunload", handleExtractBeforeUnload);
+        }
+    }
+
+    document.addEventListener("click", (event) => {
+        if (!extractRunning) return;
+        const link = event.target.closest("a[href]");
+        if (!link) return;
+        const href = link.getAttribute("href") || "";
+        if (!href || href.startsWith("#") || link.target === "_blank") return;
+        if (!window.confirm("文件正在解压缩中，离开当前页面将中断等待结果，确定要离开吗？")) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+    }, true);
+
+    function openExtractDialog(entry) {
+        if (extractRunning) {
+            restoreExtractDialog();
+            showToast("当前已有解压任务正在进行，请等待完成后再操作", "warning");
+            return;
+        }
+        extractTargetEntry = entry;
+        extractRunning = false;
+        extractMinimized = false;
+        const dialog = document.getElementById("extractDialog");
+        const errorBox = document.getElementById("extractDialogError");
+        const btn = document.getElementById("extractSubmitButton");
+        document.getElementById("extractDialogTitle").textContent = `解压 — ${entry.name}`;
+        document.getElementById("extractArchivePath").textContent = entry.path;
+        document.getElementById("extractArchiveSize").textContent = formatSize(entry.size);
+        document.getElementById("extractIntoSubdir").checked = true;
+        document.getElementById("extractIntoSubdir").disabled = false;
+        document.getElementById("extractMinimizeButton").style.display = "none";
+        document.getElementById("extractCloseButton").disabled = false;
+        document.getElementById("extractCancelButton").disabled = false;
+        document.getElementById("extractRunningNotice").style.display = "none";
+        document.getElementById("extractFloatingPill").style.display = "none";
+        errorBox.style.display = "none";
+        errorBox.textContent = "";
+        btn.disabled = false;
+        btn.textContent = "开始解压";
+        dialog.style.display = "flex";
+    }
+
+    function minimizeExtractDialog() {
+        if (!extractRunning) return;
+        extractMinimized = true;
+        document.getElementById("extractDialog").style.display = "none";
+        const name = extractTargetEntry ? extractTargetEntry.name : "压缩包";
+        document.getElementById("extractFloatingText").textContent = `正在解压 ${name}…`;
+        document.getElementById("extractFloatingPill").style.display = "inline-flex";
+    }
+
+    function restoreExtractDialog() {
+        extractMinimized = false;
+        document.getElementById("extractFloatingPill").style.display = "none";
+        document.getElementById("extractDialog").style.display = "flex";
+    }
+
+    function closeExtractDialog() {
+        if (extractRunning) {
+            minimizeExtractDialog();
+            return;
+        }
+        extractTargetEntry = null;
+        extractMinimized = false;
+        document.getElementById("extractFloatingPill").style.display = "none";
+        document.getElementById("extractDialog").style.display = "none";
+    }
+
+    function handleExtractBackdrop(event) {
+        if (event.target === document.getElementById("extractDialog")) {
+            if (extractRunning) minimizeExtractDialog();
+            else closeExtractDialog();
+        }
+    }
+
+    async function confirmExtractArchive() {
+        if (!extractTargetEntry || extractRunning) return;
+        const target = extractTargetEntry;
+        const sourceDir = currentPath;
+        const intoSubdir = document.getElementById("extractIntoSubdir").checked;
+        const btn = document.getElementById("extractSubmitButton");
+        const errorBox = document.getElementById("extractDialogError");
+        extractRunning = true;
+        extractMinimized = false;
+        setExtractLeaveGuard(true);
+        btn.disabled = true;
+        btn.textContent = "解压中…";
+        document.getElementById("extractIntoSubdir").disabled = true;
+        document.getElementById("extractCancelButton").disabled = true;
+        document.getElementById("extractMinimizeButton").style.display = "inline-flex";
+        document.getElementById("extractRunningNotice").style.display = "flex";
+        errorBox.style.display = "none";
+        try {
+            const data = await api("/api/files/extract", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({path: target.path, into_subdir: intoSubdir}),
+            });
+            extractRunning = false;
+            setExtractLeaveGuard(false);
+            closeExtractDialog();
+            showToast(data.message || "解压成功", "success");
+            if (currentPath === sourceDir) {
+                await loadFiles(currentPath, pageCursor);
+            }
+        } catch (error) {
+            extractRunning = false;
+            setExtractLeaveGuard(false);
+            document.getElementById("extractMinimizeButton").style.display = "none";
+            document.getElementById("extractRunningNotice").style.display = "none";
+            document.getElementById("extractIntoSubdir").disabled = false;
+            document.getElementById("extractCancelButton").disabled = false;
+            if (extractMinimized) restoreExtractDialog();
+            errorBox.textContent = error.message || "解压失败";
+            errorBox.style.display = "block";
+            btn.disabled = false;
+            btn.textContent = "开始解压";
+            showToast(error.message || "解压失败", "error");
+        } finally {
+            extractRunning = false;
+            setExtractLeaveGuard(false);
+            document.getElementById("extractFloatingPill").style.display = "none";
+        }
+    }
+
+    let sbatchDialogGeneration = 0;
+    let sbatchTargetEntry = null;
+    let sbatchSubmitting = false;
+
+    function extractSbatchDirectives(content) {
+        const directives = [];
+        for (const rawLine of String(content || "").split(/\r?\n/)) {
+            const line = rawLine.trim();
+            if (!line.startsWith("#SBATCH")) continue;
+            const body = line.slice("#SBATCH".length).replace(/#.*$/, "").trim();
+            if (body) directives.push(body);
+            if (directives.length >= 12) break;
+        }
+        return directives;
+    }
+
+    async function openSbatchDialog(entry) {
+        const gen = ++sbatchDialogGeneration;
+        sbatchTargetEntry = entry;
+        sbatchSubmitting = false;
+
+        const dialog = document.getElementById("sbatchConfirmDialog");
+        const preview = document.getElementById("sbatchScriptPreview");
+        const errorBox = document.getElementById("sbatchDialogError");
+        const submitBtn = document.getElementById("sbatchSubmitButton");
+        const directivesBar = document.getElementById("sbatchDirectivesBar");
+
+        document.getElementById("sbatchScriptPath").textContent = entry.path;
+        document.getElementById("sbatchCommandPreview").textContent = `sbatch ${entry.name}`;
+        document.getElementById("sbatchScriptSize").textContent = formatSize(entry.size);
+        preview.textContent = "正在加载脚本内容…";
+        errorBox.style.display = "none";
+        errorBox.textContent = "";
+        directivesBar.replaceChildren();
+        directivesBar.hidden = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "确认提交 (sbatch)";
+        dialog.style.display = "flex";
+
+        try {
+            const data = await api(`/api/files/content?path=${encodeURIComponent(entry.path)}`, {cache: "no-store"});
+            if (gen !== sbatchDialogGeneration) return;
+            const text = data.content || "";
+            preview.textContent = text || "（脚本内容为空）";
+            const directives = extractSbatchDirectives(text);
+            if (directives.length > 0) {
+                for (const item of directives) {
+                    const chip = document.createElement("span");
+                    chip.className = "sbatch-directive-chip";
+                    chip.textContent = item;
+                    directivesBar.appendChild(chip);
+                }
+                directivesBar.hidden = false;
+            }
+            submitBtn.disabled = false;
+        } catch (error) {
+            if (gen !== sbatchDialogGeneration) return;
+            preview.textContent = "无法读取脚本内容。";
+            errorBox.textContent = error.message || "读取脚本失败";
+            errorBox.style.display = "block";
+        }
+    }
+
+    function closeSbatchDialog() {
+        if (sbatchSubmitting) return;
+        sbatchDialogGeneration += 1;
+        sbatchTargetEntry = null;
+        document.getElementById("sbatchConfirmDialog").style.display = "none";
+    }
+
+    function handleSbatchBackdrop(event) {
+        if (event.target === document.getElementById("sbatchConfirmDialog")) closeSbatchDialog();
+    }
+
+    async function confirmSubmitSbatch() {
+        if (!sbatchTargetEntry || sbatchSubmitting) return;
+        const target = sbatchTargetEntry;
+        const submitBtn = document.getElementById("sbatchSubmitButton");
+        const errorBox = document.getElementById("sbatchDialogError");
+        sbatchSubmitting = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "提交中…";
+        errorBox.style.display = "none";
+        try {
+            const data = await api("/api/files/sbatch", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({path: target.path}),
+            });
+            sbatchSubmitting = false;
+            closeSbatchDialog();
+            showToast(data.message || "作业已提交", "success");
+        } catch (error) {
+            errorBox.textContent = error.message || "提交作业失败";
+            errorBox.style.display = "block";
+            submitBtn.disabled = false;
+            submitBtn.textContent = "确认提交 (sbatch)";
+        } finally {
+            sbatchSubmitting = false;
+        }
     }
 
     function stopEditorRefresh() {
