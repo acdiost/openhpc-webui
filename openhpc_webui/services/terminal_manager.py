@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import errno
 import fcntl
 import os
 import pty
 import pwd
+import select
 import signal
 import struct
 import termios
@@ -43,23 +45,128 @@ class TerminalSession:
         self.master_fd = master_fd
         self._closed = False
         self._close_lock = threading.Lock()
+        self._write_lock = threading.Lock()
+        self._async_write_lock: Optional[asyncio.Lock] = None
+        self._async_write_loop: Optional[asyncio.AbstractEventLoop] = None
+        try:
+            os.set_blocking(master_fd, False)
+        except OSError:
+            pass
 
     def read(self, size: int = 65536) -> bytes:
-        try:
-            return os.read(self.master_fd, size)
-        except OSError as exc:
-            # Linux reports EIO when the PTY slave has closed.
-            if exc.errno in {errno.EIO, errno.EBADF}:
-                return b""
-            raise
+        while not self._closed:
+            try:
+                return os.read(self.master_fd, size)
+            except BlockingIOError:
+                if self._closed:
+                    return b""
+                try:
+                    select.select([self.master_fd], [], [], 0.25)
+                except (OSError, ValueError):
+                    return b""
+            except OSError as exc:
+                # Linux reports EIO when the PTY slave has closed.
+                if exc.errno in {errno.EIO, errno.EBADF}:
+                    return b""
+                if exc.errno in {errno.EAGAIN, errno.EWOULDBLOCK}:
+                    continue
+                raise
+        return b""
 
     def write(self, data: bytes) -> None:
+        if self._closed or not data:
+            return
+        with self._write_lock:
+            view = memoryview(data)
+            while view and not self._closed:
+                try:
+                    written = os.write(self.master_fd, view)
+                except BlockingIOError:
+                    if self._closed:
+                        return
+                    try:
+                        select.select([], [self.master_fd], [], 0.1)
+                    except (OSError, ValueError):
+                        return
+                    continue
+                except OSError as exc:
+                    if exc.errno in {errno.EAGAIN, errno.EWOULDBLOCK}:
+                        if self._closed:
+                            return
+                        try:
+                            select.select([], [self.master_fd], [], 0.1)
+                        except (OSError, ValueError):
+                            return
+                        continue
+                    if self._closed or exc.errno in {errno.EIO, errno.EBADF}:
+                        return
+                    raise
+                if written == 0:
+                    try:
+                        select.select([], [self.master_fd], [], 0.1)
+                    except (OSError, ValueError):
+                        return
+                    continue
+                view = view[written:]
+
+    async def _wait_writable(self, loop: asyncio.AbstractEventLoop) -> None:
         if self._closed:
             return
-        view = memoryview(data)
-        while view:
-            written = os.write(self.master_fd, view)
-            view = view[written:]
+        future = loop.create_future()
+
+        def _on_writable() -> None:
+            if not future.done():
+                future.set_result(None)
+
+        try:
+            loop.add_writer(self.master_fd, _on_writable)
+        except (NotImplementedError, PermissionError):
+            await asyncio.sleep(0.02)
+            return
+        except (OSError, ValueError):
+            return
+
+        try:
+            await future
+        finally:
+            try:
+                loop.remove_writer(self.master_fd)
+            except (OSError, ValueError):
+                pass
+
+    def _get_async_write_lock(
+        self, loop: asyncio.AbstractEventLoop
+    ) -> asyncio.Lock:
+        if self._async_write_lock is None or self._async_write_loop is not loop:
+            self._async_write_lock = asyncio.Lock()
+            self._async_write_loop = loop
+        return self._async_write_lock
+
+    async def write_async(self, data: bytes) -> None:
+        """Write to the PTY without blocking the asyncio event loop."""
+        if self._closed or not data:
+            return
+        loop = asyncio.get_running_loop()
+        lock = self._get_async_write_lock(loop)
+        async with lock:
+            view = memoryview(data)
+            while view and not self._closed:
+                try:
+                    written = os.write(self.master_fd, view)
+                except BlockingIOError:
+                    await self._wait_writable(loop)
+                    continue
+                except OSError as exc:
+                    if exc.errno in {errno.EAGAIN, errno.EWOULDBLOCK}:
+                        await self._wait_writable(loop)
+                        continue
+                    if self._closed or exc.errno in {errno.EIO, errno.EBADF}:
+                        return
+                    raise
+                if written == 0:
+                    await self._wait_writable(loop)
+                    continue
+                view = view[written:]
 
     def resize(self, cols: int, rows: int) -> None:
         if self._closed:

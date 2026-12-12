@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+### Security
+
+- 统一 LDAP 管理客户端与认证客户端的 URI、协议、端口解析及 TLS 配置：启用 `LDAP_USE_SSL` 或 `ldaps://` 时不再降级为明文 LDAP，并强制启用服务端证书链与主机名校验（`ssl.CERT_REQUIRED`），支持通过 `LDAP_CA_CERT_FILE` / `LDAP_CA_CERT_PATH` 指定自定义 CA。
+
+### Fixed
+
+- 删除 LDAP 用户时先清理所有 `posixGroup` 中的 `memberUid` 附加组成员关系，并在中途清理失败或用户条目删除失败时自动回滚，防止同名重建用户继承旧附加组权限。
+- 删除用户前完整快照该用户在当前集群中的 Slurm 关联、默认账户、分区、QoS、TRES 限额及管理级别；当撤销管理员或删除身份失败时按快照精确恢复，并在恢复不完整时准确返回失败。
+- Web 终端 PTY 写入改为非阻塞异步机制（`loop.add_writer` + 异步写锁），避免 PTY 缓冲区写满时阻塞整个服务事件循环，并支持会话断开与超时取消。
+
 ## 0.5.0 - 20261212
 
 ### Added

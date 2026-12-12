@@ -2428,6 +2428,247 @@ class SlurmManager:
             print(f"Slurm 添加用户失败: {e}")
             return False
 
+    def snapshot_user_associations(self, username: str) -> Optional[Dict]:
+        """捕获用户在当前集群中的完整 Slurm 关联状态，供删除失败时精确回滚。"""
+        cluster_name = self._configured_cluster_name()
+        if cluster_name is None or not self._is_valid_slurm_name(username):
+            return None
+
+        try:
+            assoc_result = _run_slurm_command(
+                [
+                    "sacctmgr",
+                    "show",
+                    "assoc",
+                    "where",
+                    f"cluster={cluster_name}",
+                    f"user={username}",
+                    "format=Cluster,Account,User,Partition,Qos,DefaultQOS,GrpTRESMins,Share,Comment",
+                    "-n",
+                    "-P",
+                ],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            associations: List[Dict[str, str]] = []
+            for line in assoc_result.stdout.splitlines():
+                if not line.strip():
+                    continue
+                parts = line.split("|", 8)
+                if len(parts) < 9:
+                    continue
+                (
+                    row_cluster,
+                    row_account,
+                    row_user,
+                    row_partition,
+                    row_qos,
+                    row_default_qos,
+                    row_grp_tres_mins,
+                    row_share,
+                    row_comment,
+                ) = [part.strip() for part in parts]
+                if (
+                    row_cluster != cluster_name
+                    or row_user != username
+                    or not row_account
+                ):
+                    continue
+                associations.append(
+                    {
+                        "account": row_account,
+                        "partition": row_partition,
+                        "qos": row_qos,
+                        "default_qos": row_default_qos,
+                        "grp_tres_mins": row_grp_tres_mins,
+                        "share": row_share,
+                        "comment": row_comment,
+                    }
+                )
+
+            default_account: Optional[str] = None
+            admin_level: Optional[str] = None
+            if associations:
+                user_result = _run_slurm_command(
+                    [
+                        "sacctmgr",
+                        "show",
+                        "user",
+                        f"name={username}",
+                        "format=User,DefaultAccount,AdminLevel",
+                        "-n",
+                        "-P",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                for line in user_result.stdout.splitlines():
+                    if not line.strip():
+                        continue
+                    parts = [part.strip() for part in line.split("|")]
+                    if len(parts) >= 2 and parts[0] == username:
+                        if self._is_valid_slurm_name(parts[1]):
+                            default_account = parts[1]
+                        if len(parts) >= 3 and parts[2] and parts[2].lower() != "none":
+                            admin_level = parts[2]
+                        break
+
+            return {
+                "username": username,
+                "cluster": cluster_name,
+                "default_account": default_account,
+                "admin_level": admin_level,
+                "associations": associations,
+            }
+        except SlurmServiceUnavailable:
+            raise
+        except Exception as e:
+            print(f"读取 Slurm 用户 {username} 关联快照失败: {e}")
+            return None
+
+    def restore_user_associations(self, snapshot: Optional[Dict]) -> bool:
+        """按快照完整恢复用户的 Slurm 关联、默认账户及属性。"""
+        if not isinstance(snapshot, dict):
+            return False
+        username = str(snapshot.get("username") or "").strip()
+        cluster_name = (
+            str(snapshot.get("cluster") or "").strip()
+            or self._configured_cluster_name()
+        )
+        associations = snapshot.get("associations")
+        if (
+            not cluster_name
+            or not self._is_valid_slurm_name(username)
+            or not isinstance(associations, list)
+        ):
+            return False
+        if not associations:
+            return True
+
+        default_account_raw = str(snapshot.get("default_account") or "").strip()
+        default_account = (
+            default_account_raw
+            if self._is_valid_slurm_name(default_account_raw)
+            else None
+        )
+        admin_level = str(snapshot.get("admin_level") or "").strip()
+
+        ordered = sorted(
+            associations,
+            key=lambda item: (
+                0 if default_account and item.get("account") == default_account else 1,
+                0 if not item.get("partition") else 1,
+            ),
+        )
+
+        all_ok = True
+        default_account_applied = False
+        for index, assoc in enumerate(ordered):
+            if not isinstance(assoc, dict):
+                all_ok = False
+                continue
+            account = str(assoc.get("account") or "").strip()
+            partition = str(assoc.get("partition") or "").strip()
+            if not self._is_valid_slurm_name(account) or (
+                partition and not self._is_valid_slurm_name(partition)
+            ):
+                all_ok = False
+                continue
+
+            args = [
+                "sacctmgr",
+                "-i",
+                "add",
+                "user",
+                f"name={username}",
+                f"cluster={cluster_name}",
+                f"account={account}",
+            ]
+            if default_account and index == 0 and account == default_account:
+                args.append(f"defaultaccount={default_account}")
+                default_account_applied = True
+            if partition:
+                args.append(f"partition={partition}")
+            qos = str(assoc.get("qos") or "").strip()
+            if qos:
+                args.append(f"qos={qos}")
+            default_qos = str(assoc.get("default_qos") or "").strip()
+            if default_qos:
+                args.append(f"defaultqos={default_qos}")
+            grp_tres_mins = str(assoc.get("grp_tres_mins") or "").strip()
+            if grp_tres_mins:
+                args.append(f"GrpTRESMins={grp_tres_mins}")
+            share = str(assoc.get("share") or "").strip()
+            if share and share.lower() != "parent":
+                args.append(f"fairshare={share}")
+            comment = str(assoc.get("comment") or "").strip()
+            if comment:
+                args.append(f"comment={comment}")
+
+            try:
+                _run_slurm_command(
+                    args, capture_output=True, text=True, check=True
+                )
+            except SlurmServiceUnavailable:
+                raise
+            except Exception as e:
+                print(
+                    f"恢复 Slurm 关联 {username}/{account}"
+                    f"{('/' + partition) if partition else ''} 失败: {e}"
+                )
+                all_ok = False
+
+        if default_account and not default_account_applied:
+            try:
+                _run_slurm_command(
+                    [
+                        "sacctmgr",
+                        "-i",
+                        "modify",
+                        "user",
+                        "where",
+                        f"name={username}",
+                        f"cluster={cluster_name}",
+                        "set",
+                        f"defaultaccount={default_account}",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+            except SlurmServiceUnavailable:
+                raise
+            except Exception as e:
+                print(f"恢复 Slurm 用户 {username} 默认账户失败: {e}")
+                all_ok = False
+
+        if admin_level and admin_level.lower() != "none":
+            try:
+                _run_slurm_command(
+                    [
+                        "sacctmgr",
+                        "-i",
+                        "modify",
+                        "user",
+                        "where",
+                        f"name={username}",
+                        "set",
+                        f"AdminLevel={admin_level}",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+            except SlurmServiceUnavailable:
+                raise
+            except Exception as e:
+                print(f"恢复 Slurm 用户 {username} 管理员级别失败: {e}")
+                all_ok = False
+
+        return all_ok
+
     def remove_user_account(self, username: str) -> bool:
         """从 Slurm 账户系统删除用户
 

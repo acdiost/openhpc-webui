@@ -1,4 +1,9 @@
+import asyncio
 import os
+import pty
+import termios
+import threading
+import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -9,6 +14,7 @@ from openhpc_webui.services.terminal_manager import (
     TerminalError,
     TerminalIdentity,
     TerminalManager,
+    TerminalSession,
 )
 
 
@@ -133,6 +139,86 @@ class TerminalLimitTests(unittest.TestCase):
 
         self.assertEqual(manager._active["alice"], 1)
         first.close.assert_called_once()
+
+
+class TerminalAsyncWriteTests(unittest.TestCase):
+    def _raw_pty_pair(self):
+        master_fd, slave_fd = pty.openpty()
+        attrs = termios.tcgetattr(slave_fd)
+        attrs[3] &= ~(termios.ICANON | termios.ECHO)
+        termios.tcsetattr(slave_fd, termios.TCSANOW, attrs)
+        return master_fd, slave_fd
+
+    def test_full_pty_buffer_does_not_block_event_loop_and_delivers_all_bytes(self):
+        master_fd, slave_fd = self._raw_pty_pair()
+        identity = TerminalIdentity("alice", 1001, 1001, "/home/alice", "/bin/bash")
+        session = TerminalSession(identity, pid=999999, master_fd=master_fd)
+        payload = b"x" * 131_072
+        received = bytearray()
+
+        def drain_slave():
+            time.sleep(0.35)
+            os.set_blocking(slave_fd, False)
+            deadline = time.monotonic() + 5.0
+            while len(received) < len(payload) and time.monotonic() < deadline:
+                try:
+                    chunk = os.read(slave_fd, 65536)
+                    if chunk:
+                        received.extend(chunk)
+                except BlockingIOError:
+                    time.sleep(0.01)
+
+        drainer = threading.Thread(target=drain_slave, daemon=True)
+
+        async def run_scenario():
+            started = time.monotonic()
+            timer_elapsed = None
+
+            async def timer():
+                nonlocal timer_elapsed
+                await asyncio.sleep(0.05)
+                timer_elapsed = time.monotonic() - started
+
+            drainer.start()
+            write_task = asyncio.create_task(session.write_async(payload))
+            timer_task = asyncio.create_task(timer())
+            await timer_task
+            await asyncio.wait_for(write_task, timeout=5.0)
+            return timer_elapsed
+
+        try:
+            elapsed = asyncio.run(run_scenario())
+            drainer.join(timeout=2.0)
+        finally:
+            session._closed = True
+            os.close(master_fd)
+            os.close(slave_fd)
+
+        # Timer scheduled for 50ms must fire well before the 350ms drain starts.
+        self.assertIsNotNone(elapsed)
+        self.assertLess(elapsed, 0.25)
+        self.assertEqual(bytes(received), payload)
+
+    def test_blocked_async_write_can_be_cancelled_cleanly(self):
+        master_fd, slave_fd = self._raw_pty_pair()
+        identity = TerminalIdentity("alice", 1001, 1001, "/home/alice", "/bin/bash")
+        session = TerminalSession(identity, pid=999999, master_fd=master_fd)
+        payload = b"y" * 262_144
+
+        async def run_scenario():
+            task = asyncio.create_task(session.write_async(payload))
+            await asyncio.sleep(0.05)
+            self.assertFalse(task.done())
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await asyncio.wait_for(task, timeout=1.0)
+
+        try:
+            asyncio.run(run_scenario())
+        finally:
+            session._closed = True
+            os.close(master_fd)
+            os.close(slave_fd)
 
 
 if __name__ == "__main__":

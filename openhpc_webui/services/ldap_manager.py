@@ -8,6 +8,7 @@ import base64
 from typing import List, Dict, Optional
 from ..audit import log_current_exception, structured_print as print
 from .integration_timeout import bounded_timeout_seconds
+from .ldap_connection import build_ldap_server, resolve_ldap_endpoint
 
 
 
@@ -19,38 +20,31 @@ class LDAPManager:
     """LDAP 管理器 - 处理 LDAP 用户和组操作"""
 
     def __init__(self):
-        self.ldap_uri = os.getenv('LDAP_URI', 'ldap://localhost:389')
+        endpoint = resolve_ldap_endpoint()
+        self.ldap_uri = endpoint.uri
         self.bind_dn = os.getenv('LDAP_DEFAULT_BIND_DN')
         self.bind_password = os.getenv('LDAP_DEFAULT_AUTHTOK')
         self.base_dn = os.getenv('LDAP_BASE_DN', 'dc=acdiost,dc=com')
-        self.port = int(os.getenv('LDAP_PORT', '389'))
-        self.use_ssl = os.getenv('LDAP_USE_SSL', 'False').lower() == 'true'
+        self.port = endpoint.port
+        self.use_ssl = endpoint.use_ssl
+        self.ca_certs_file = os.getenv('LDAP_CA_CERT_FILE', '').strip() or None
+        self.ca_certs_path = os.getenv('LDAP_CA_CERT_PATH', '').strip() or None
         self.connect_timeout = bounded_timeout_seconds(
             "LDAP_CONNECT_TIMEOUT_SECONDS", 5
         )
         self.receive_timeout = bounded_timeout_seconds(
             "LDAP_RECEIVE_TIMEOUT_SECONDS", 10
         )
-
-        # Build the server with port and SSL settings
-        if self.use_ssl:
-            ldap_uri = self.ldap_uri.replace("ldap://", "ldaps://").replace(
-                ":389", ":636"
-            )
-            self.server = Server(
-                ldap_uri,
-                port=636,
-                use_ssl=True,
-                get_info=ALL,
-                connect_timeout=self.connect_timeout,
-            )
-        else:
-            self.server = Server(
-                self.ldap_uri,
-                port=self.port,
-                get_info=ALL,
-                connect_timeout=self.connect_timeout,
-            )
+        self.server = build_ldap_server(
+            self.ldap_uri,
+            use_ssl=self.use_ssl,
+            port=self.port,
+            connect_timeout=self.connect_timeout,
+            ca_certs_file=self.ca_certs_file,
+            ca_certs_path=self.ca_certs_path,
+            get_info=ALL,
+            server_cls=Server,
+        )
 
     @staticmethod
     def hash_password(password: str) -> str:
@@ -291,22 +285,94 @@ class LDAPManager:
         finally:
             conn.unbind()
 
+    @staticmethod
+    def _restore_group_memberships(
+        conn: Connection, group_dns: List[str], username: str
+    ) -> None:
+        """Best-effort rollback of removed memberUid entries on delete failure."""
+        for group_dn in reversed(group_dns):
+            try:
+                conn.modify(group_dn, {'memberUid': [(MODIFY_ADD, [username])]})
+                if conn.result.get('result') not in (0, 20):
+                    print(
+                        f"回滚组 {group_dn} 成员 {username} 失败: {conn.result}"
+                    )
+            except Exception as exc:
+                print(f"回滚组 {group_dn} 成员 {username} 异常: {exc}")
+
     def delete_user(self, username: str) -> bool:
-        """删除用户"""
+        """删除用户并清理其在所有附加组中的 memberUid 关系"""
         conn = self.connect()
         if not conn:
             return False
 
+        removed_group_dns: List[str] = []
         try:
+            group_base = f"ou=Groups,{self.base_dn}"
+            member_filter = (
+                f"(&(objectClass=posixGroup)"
+                f"(memberUid={escape_filter_chars(username)}))"
+            )
+            search_ok = conn.search(
+                group_base,
+                member_filter,
+                attributes=['cn'],
+            )
+            if not search_ok:
+                result_code = (
+                    conn.result.get('result')
+                    if isinstance(conn.result, dict)
+                    else None
+                )
+                if result_code not in (0, 32):
+                    print(f"删除用户前查询附加组失败: {conn.result}")
+                    return False
+                group_dns = []
+            else:
+                group_dns = [entry.entry_dn for entry in conn.entries]
+
+            for group_dn in group_dns:
+                conn.modify(
+                    group_dn,
+                    {'memberUid': [(MODIFY_DELETE, [username])]},
+                )
+                result_code = (
+                    conn.result.get('result')
+                    if isinstance(conn.result, dict)
+                    else None
+                )
+                if result_code == 0:
+                    removed_group_dns.append(group_dn)
+                elif result_code == 16:
+                    continue
+                else:
+                    print(
+                        f"从附加组 {group_dn} 移除成员 {username} 失败: {conn.result}"
+                    )
+                    self._restore_group_memberships(
+                        conn, removed_group_dns, username
+                    )
+                    return False
+
             dn = f"uid={escape_rdn(username)},ou=People,{self.base_dn}"
             conn.delete(dn)
-            return conn.result['result'] == 0
+            if conn.result.get('result') != 0:
+                print(f"删除用户 {username} 失败: {conn.result}")
+                self._restore_group_memberships(
+                    conn, removed_group_dns, username
+                )
+                return False
+            return True
         except LDAPServiceUnavailable:
             raise
         except LDAPException as e:
             raise LDAPServiceUnavailable("LDAP service unavailable") from e
         except Exception as e:
             print(f"删除用户失败: {e}")
+            if removed_group_dns:
+                self._restore_group_memberships(
+                    conn, removed_group_dns, username
+                )
             return False
         finally:
             conn.unbind()

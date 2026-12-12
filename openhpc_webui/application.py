@@ -1140,6 +1140,19 @@ async def _send_ws_bytes(
         await websocket.send_bytes(payload)
 
 
+async def _write_terminal_session(
+    session: TerminalSession, data: bytes
+) -> None:
+    """Write input to a terminal PTY without blocking the event loop."""
+    if not data:
+        return
+    write_async = getattr(session, "write_async", None)
+    if callable(write_async):
+        await write_async(data)
+    else:
+        await asyncio.to_thread(session.write, data)
+
+
 async def _execute_ai_command(
     websocket: WebSocket,
     session: TerminalSession,
@@ -1193,7 +1206,7 @@ async def _execute_ai_command(
         f"__oh_b=DONE_{token}__; printf '\\n%s%s:%s\\n' "
         '"$__oh_a" "$__oh_b" "$__oh_status"\r'
     )
-    session.write(b"\x15" + wrapper.encode("utf-8"))
+    await _write_terminal_session(session, b"\x15" + wrapper.encode("utf-8"))
     last_activity[0] = time.monotonic()
     await _send_ws_json(
         websocket,
@@ -1396,7 +1409,7 @@ async def _receive_terminal_input(
             if len(data) > 65_536:
                 await _send_ws_json(websocket, send_lock, {"type": "error", "message": "单次输入过长"})
                 continue
-            session.write(data)
+            await _write_terminal_session(session, data)
             last_activity[0] = time.monotonic()
         elif message_type == "resize":
             try:
@@ -1427,12 +1440,14 @@ async def _receive_terminal_input(
                     ai_state.active_goal = None
                 if line.lstrip().startswith("!"):
                     forced = line.lstrip()[1:].lstrip()
-                    session.write(b"\x15" + forced.encode("utf-8") + b"\r")
+                    await _write_terminal_session(
+                        session, b"\x15" + forced.encode("utf-8") + b"\r"
+                    )
                 else:
-                    session.write(b"\r")
+                    await _write_terminal_session(session, b"\r")
                 last_activity[0] = time.monotonic()
                 continue
-            session.write(b"\x15\r")
+            await _write_terminal_session(session, b"\x15\r")
             if not continuing_goal:
                 ai_state.loop_active = False
                 ai_state.step_count = 0
@@ -2254,6 +2269,17 @@ async def delete_user(username: str, user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="用户不存在")
 
     was_admin = admin_mgr.is_admin(username)
+    try:
+        slurm_snapshot = slurm_mgr.snapshot_user_associations(username)
+    except Exception:
+        logger.exception("用户生命周期步骤异常: 读取 Slurm 账户关联")
+        slurm_snapshot = None
+    if slurm_snapshot is None:
+        raise HTTPException(
+            status_code=500,
+            detail=f"读取 Slurm 账户关联失败，{_identity_user_label()}未删除",
+        )
+
     if not _run_user_lifecycle_step(
         "移除 Slurm 账户", lambda: slurm_mgr.remove_user_account(username)
     ):
@@ -2269,7 +2295,7 @@ async def delete_user(username: str, user: dict = Depends(get_current_user)):
         _record_user_compensation(
             failures,
             "Slurm 账户",
-            lambda: slurm_mgr.add_user_account(username),
+            lambda: slurm_mgr.restore_user_associations(slurm_snapshot),
         )
         _raise_user_lifecycle_failure("撤销管理员权限失败", failures)
 
@@ -2286,7 +2312,7 @@ async def delete_user(username: str, user: dict = Depends(get_current_user)):
         _record_user_compensation(
             failures,
             "Slurm 账户",
-            lambda: slurm_mgr.add_user_account(username),
+            lambda: slurm_mgr.restore_user_associations(slurm_snapshot),
         )
         _raise_user_lifecycle_failure(f"删除{_identity_user_label()}失败", failures)
 
