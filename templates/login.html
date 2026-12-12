@@ -14,8 +14,14 @@
         <style>
             :root {
                 --tech-red: #dc3023;
+                --tech-red-hover: #b91c1c;
+                --sky-blue-zenith: #0369a1;
                 --sky-blue-top: #0ea5e9;
                 --sky-blue-bottom: #e0f2fe;
+                --text-primary: #0f172a;
+                --text-secondary: #475569;
+                --text-muted: #64748b;
+                --border-color: #cbd5e1;
             }
 
             * {
@@ -25,28 +31,43 @@
             }
 
             body {
-                font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
-                height: 100vh;
-                overflow: hidden;
+                font-family:
+                    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+                    -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+                min-height: 100vh;
+                min-height: 100dvh;
+                padding: 20px 16px;
+                overflow-x: hidden;
+                overflow-y: auto;
                 background: linear-gradient(
                     180deg,
-                    var(--sky-blue-top) 0%,
+                    var(--sky-blue-zenith) 0%,
+                    var(--sky-blue-top) 36%,
                     var(--sky-blue-bottom) 100%
                 );
                 display: flex;
                 align-items: center;
                 justify-content: center;
+                color: var(--text-primary);
             }
 
             /* ================= 背景层 ================= */
             .background-elements {
                 position: fixed;
-                top: 0;
-                left: 0;
+                inset: 0;
                 width: 100%;
                 height: 100%;
                 z-index: 1;
                 pointer-events: none;
+                overflow: hidden;
+            }
+
+            .bg-silhouette {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                opacity: 0.85;
             }
 
             /* ================= 飞机 ================= */
@@ -102,6 +123,107 @@
                 background: rgba(255, 255, 255, 0.4);
                 border-radius: 2px;
                 animation: flow linear infinite;
+            }
+
+            /* ================= 繁星 ================= */
+            .star {
+                position: absolute;
+                border-radius: 50%;
+                background: #ffffff;
+                box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+                animation: starTwinkle ease-in-out infinite;
+                will-change: opacity, transform;
+            }
+
+            .star-sparkle {
+                position: absolute;
+                width: 10px;
+                height: 10px;
+                opacity: 0.75;
+                animation: sparklePulse ease-in-out infinite;
+                will-change: opacity, transform;
+            }
+
+            .star-sparkle::before,
+            .star-sparkle::after {
+                content: "";
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                background: rgba(255, 255, 255, 0.95);
+                border-radius: 999px;
+                transform: translate(-50%, -50%);
+                box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+            }
+
+            .star-sparkle::before {
+                width: 100%;
+                height: 1.5px;
+            }
+
+            .star-sparkle::after {
+                width: 1.5px;
+                height: 100%;
+            }
+
+            .shooting-star {
+                position: absolute;
+                width: 110px;
+                height: 1.5px;
+                border-radius: 999px;
+                background: linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.95) 0%,
+                    rgba(224, 242, 254, 0.45) 45%,
+                    rgba(255, 255, 255, 0) 100%
+                );
+                filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.85));
+                opacity: 0;
+                transform: rotate(-28deg);
+                animation: shootingStar linear infinite;
+                will-change: transform, opacity;
+            }
+
+            @keyframes starTwinkle {
+                0%,
+                100% {
+                    opacity: 0.2;
+                    transform: scale(0.8);
+                }
+                50% {
+                    opacity: 0.95;
+                    transform: scale(1.25);
+                }
+            }
+
+            @keyframes sparklePulse {
+                0%,
+                100% {
+                    opacity: 0.25;
+                    transform: scale(0.65) rotate(0deg);
+                }
+                50% {
+                    opacity: 0.95;
+                    transform: scale(1.15) rotate(12deg);
+                }
+            }
+
+            @keyframes shootingStar {
+                0% {
+                    transform: translate3d(0, 0, 0) rotate(-28deg);
+                    opacity: 0;
+                }
+                3% {
+                    opacity: 0.9;
+                }
+                14% {
+                    transform: translate3d(-260px, 138px, 0) rotate(-28deg);
+                    opacity: 0;
+                }
+                100% {
+                    transform: translate3d(-260px, 138px, 0) rotate(-28deg);
+                    opacity: 0;
+                }
             }
 
             @keyframes flow {
@@ -199,91 +321,331 @@
                 }
             }
 
+            @media (prefers-reduced-motion: reduce) {
+                .airplane,
+                .rocket,
+                .flame,
+                .stream-line,
+                .star,
+                .star-sparkle,
+                .shooting-star {
+                    animation: none !important;
+                }
+                .airplane,
+                .rocket,
+                .stream-line,
+                .shooting-star {
+                    display: none;
+                }
+            }
+
             /* ================= 登录卡片 ================= */
             .login-card {
                 position: relative;
                 z-index: 10;
-                width: 380px;
-                padding: 40px;
-                background: rgba(255, 255, 255, 0.92);
-                border-radius: 8px;
-                box-shadow: 0 15px 35px rgba(0, 70, 120, 0.15);
-                border: 1px solid rgba(255, 255, 255, 0.5);
+                width: min(412px, calc(100vw - 32px));
+                padding: 36px 34px 28px;
+                background: rgba(255, 255, 255, 0.9);
+                backdrop-filter: blur(14px);
+                -webkit-backdrop-filter: blur(14px);
+                border-radius: 16px;
+                box-shadow:
+                    0 20px 45px rgba(14, 74, 128, 0.16),
+                    0 4px 12px rgba(15, 23, 42, 0.06);
+                border: 1px solid rgba(255, 255, 255, 0.72);
                 text-align: center;
             }
 
+            .brand-header {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                margin-bottom: 24px;
+            }
+
+            .brand-badge {
+                width: 48px;
+                height: 48px;
+                border-radius: 12px;
+                background: linear-gradient(135deg, #dc3023 0%, #ef4444 100%);
+                color: #ffffff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                box-shadow: 0 8px 18px rgba(220, 48, 35, 0.25);
+                margin-bottom: 14px;
+            }
+
             .title {
-                font-size: 24px;
-                font-weight: bold;
-                color: var(--tech-red);
-                margin-bottom: 8px;
+                font-size: 22px;
+                font-weight: 700;
+                color: var(--text-primary);
+                letter-spacing: 0.5px;
+                margin-bottom: 6px;
             }
 
             .subtitle {
                 font-size: 12px;
-                color: #64748b;
-                letter-spacing: 2px;
-                margin-bottom: 30px;
+                color: var(--text-muted);
+                letter-spacing: 1.5px;
+                margin-bottom: 12px;
+            }
+
+            .cluster-meta {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 4px 10px;
+                border-radius: 999px;
+                background: rgba(15, 23, 42, 0.05);
+                border: 1px solid rgba(148, 163, 184, 0.25);
+                font-size: 12px;
+                color: var(--text-secondary);
+            }
+
+            .cluster-dot {
+                width: 7px;
+                height: 7px;
+                border-radius: 50%;
+                background: #10b981;
+                flex-shrink: 0;
+            }
+
+            .meta-sep {
+                color: #94a3b8;
             }
 
             .form-group {
-                margin-bottom: 20px;
+                margin-bottom: 16px;
                 text-align: left;
+            }
+
+            .form-label {
+                display: block;
+                font-size: 13px;
+                font-weight: 600;
+                color: var(--text-secondary);
+                margin-bottom: 6px;
+            }
+
+            .input-wrapper {
+                position: relative;
+                display: flex;
+                align-items: center;
+            }
+
+            .input-icon {
+                position: absolute;
+                left: 12px;
+                width: 17px;
+                height: 17px;
+                color: #94a3b8;
+                pointer-events: none;
+                transition: color 0.2s;
             }
 
             .input-field {
                 width: 100%;
-                padding: 12px;
-                border: 1px solid #cbd5e1;
-                border-radius: 4px;
+                height: 44px;
+                padding: 0 12px 0 38px;
+                border: 1px solid var(--border-color);
+                border-radius: 8px;
+                background: rgba(255, 255, 255, 0.96);
+                color: var(--text-primary);
+                font-size: 14px;
                 outline: none;
-                transition: 0.3s;
+                transition:
+                    border-color 0.2s,
+                    box-shadow 0.2s,
+                    background-color 0.2s;
             }
+
+            .input-field.has-toggle {
+                padding-right: 40px;
+            }
+
+            .input-field::placeholder {
+                color: #94a3b8;
+            }
+
             .input-field:focus {
                 border-color: var(--tech-red);
-                box-shadow: 0 0 0 2px rgba(220, 48, 35, 0.1);
+                box-shadow: 0 0 0 3px rgba(220, 48, 35, 0.14);
+                background: #ffffff;
+            }
+
+            .input-wrapper:focus-within .input-icon {
+                color: var(--tech-red);
+            }
+
+            .password-toggle {
+                position: absolute;
+                right: 6px;
+                width: 32px;
+                height: 32px;
+                border: none;
+                border-radius: 6px;
+                background: transparent;
+                color: #64748b;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                transition:
+                    color 0.2s,
+                    background-color 0.2s;
+            }
+
+            .password-toggle:hover {
+                color: var(--text-primary);
+                background: rgba(15, 23, 42, 0.06);
+            }
+
+            .password-toggle:focus-visible {
+                outline: 2px solid var(--tech-red);
+                outline-offset: 1px;
+            }
+
+            .caps-hint {
+                display: none;
+                align-items: center;
+                gap: 5px;
+                margin-top: 6px;
+                font-size: 12px;
+                color: #b45309;
+            }
+
+            .caps-hint.show {
+                display: flex;
             }
 
             .login-button {
                 width: 100%;
-                padding: 12px;
+                height: 44px;
+                margin-top: 6px;
                 background: var(--tech-red);
-                color: white;
+                color: #ffffff;
                 border: none;
-                border-radius: 4px;
-                font-size: 16px;
+                border-radius: 8px;
+                font-size: 15px;
                 font-weight: 600;
+                letter-spacing: 1px;
                 cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+                box-shadow: 0 6px 14px rgba(220, 48, 35, 0.24);
+                transition:
+                    background-color 0.2s,
+                    box-shadow 0.2s,
+                    transform 0.1s,
+                    opacity 0.2s;
             }
-            .login-button:hover {
-                background: #b91c1c;
+
+            .login-button:hover:not(:disabled) {
+                background: var(--tech-red-hover);
+                box-shadow: 0 8px 18px rgba(185, 28, 28, 0.28);
+            }
+
+            .login-button:active:not(:disabled) {
+                transform: translateY(1px);
+            }
+
+            .login-button:focus-visible {
+                outline: 2px solid var(--tech-red);
+                outline-offset: 2px;
+            }
+
+            .login-button:disabled {
+                opacity: 0.72;
+                cursor: not-allowed;
+                box-shadow: none;
+            }
+
+            .btn-spinner {
+                display: none;
+                width: 16px;
+                height: 16px;
+                border: 2px solid rgba(255, 255, 255, 0.35);
+                border-top-color: #ffffff;
+                border-radius: 50%;
+                animation: spin 0.7s linear infinite;
+            }
+
+            .login-button.is-loading .btn-spinner {
+                display: inline-block;
+            }
+
+            @keyframes spin {
+                to {
+                    transform: rotate(360deg);
+                }
             }
 
             .error-message {
                 display: none;
-                color: var(--tech-red);
+                align-items: flex-start;
+                gap: 8px;
+                text-align: left;
+                color: #b91c1c;
                 font-size: 13px;
-                background: #fff1f0;
-                padding: 10px;
-                margin-bottom: 15px;
-                border: 1px solid #ffa39e;
+                line-height: 1.45;
+                background: #fef2f2;
+                padding: 10px 12px;
+                margin-bottom: 16px;
+                border: 1px solid #fecaca;
+                border-radius: 8px;
             }
+
             .error-message.show {
-                display: block;
+                display: flex;
+            }
+
+            .error-icon {
+                width: 16px;
+                height: 16px;
+                flex-shrink: 0;
+                margin-top: 1px;
+            }
+
+            .card-footer {
+                margin-top: 22px;
+                padding-top: 14px;
+                border-top: 1px solid rgba(203, 213, 225, 0.65);
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                font-size: 12px;
+                color: var(--text-muted);
+            }
+
+            @media (max-width: 420px) {
+                .login-card {
+                    padding: 28px 22px 22px;
+                    border-radius: 14px;
+                }
+                .title {
+                    font-size: 20px;
+                }
+                .subtitle {
+                    letter-spacing: 0.8px;
+                }
             }
         </style>
     </head>
 
     <body>
         <!-- ================= 动态背景 ================= -->
-        <div class="background-elements" id="bgLayer">
+        <div class="background-elements" id="bgLayer" aria-hidden="true">
             <svg
+                class="bg-silhouette"
                 version="1.0"
                 xmlns="http://www.w3.org/2000/svg"
-                width="1280.000000pt"
-                height="832.000000pt"
+                width="100%"
+                height="100%"
                 viewBox="0 0 1280.000000 832.000000"
-                preserveAspectRatio="xMidYMid meet"
+                preserveAspectRatio="xMidYMid slice"
             >
                 <g
                     transform="translate(0.000000,832.000000) scale(0.100000,-0.100000)"
@@ -580,76 +942,386 @@ l79 -11 9 -43 c8 -42 11 -45 195 -167 163 -109 195 -126 247 -135 107 -19 105
             </svg>
         </div>
         <!-- ================= 登录框 ================= -->
-        <div class="login-card">
-            <div class="title">智算中心管理门户</div>
-            <div class="subtitle">科研报国·HPC 建设赋能中国式现代化</div>
+        <main class="login-card">
+            <div class="brand-header">
+                <div class="brand-badge" aria-hidden="true">
+                    <svg
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <rect x="2" y="3" width="20" height="6" rx="1.5" />
+                        <rect x="2" y="15" width="20" height="6" rx="1.5" />
+                        <line x1="6" y1="6" x2="6.01" y2="6" />
+                        <line x1="6" y1="18" x2="6.01" y2="18" />
+                        <line x1="12" y1="9" x2="12" y2="15" />
+                    </svg>
+                </div>
+                <h1 class="title">智算中心管理门户</h1>
+                <p class="subtitle">科研报国 · HPC 建设赋能中国式现代化</p>
+                <div class="cluster-meta">
+                    <span class="cluster-dot" aria-hidden="true"></span>
+                    <span>{{ cluster_name }}</span>
+                    <span class="meta-sep" aria-hidden="true">·</span>
+                    <span>
+                        {% if identity_backend == 'local' %}本机系统账户{% else %}LDAP 目录认证{% endif %}
+                    </span>
+                </div>
+            </div>
 
-            <form id="loginForm">
-                <div id="errorMessage" class="error-message">
+            <form id="loginForm" novalidate>
+                <div
+                    id="errorMessage"
+                    class="error-message"
+                    role="alert"
+                    aria-live="polite"
+                >
+                    <svg
+                        class="error-icon"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                        aria-hidden="true"
+                    >
+                        <path
+                            fill-rule="evenodd"
+                            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z"
+                            clip-rule="evenodd"
+                        />
+                    </svg>
                     <span id="errorText"></span>
                 </div>
+
                 <div class="form-group">
-                    <input
-                        type="text"
-                        id="username"
-                        class="input-field"
-                        placeholder="用户名"
-                        required
-                    />
+                    <label class="form-label" for="username">用户名</label>
+                    <div class="input-wrapper">
+                        <svg
+                            class="input-icon"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                            aria-hidden="true"
+                        >
+                            <path
+                                fill-rule="evenodd"
+                                d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"
+                                clip-rule="evenodd"
+                            />
+                        </svg>
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            class="input-field"
+                            placeholder="请输入用户名"
+                            autocomplete="username"
+                            autocapitalize="none"
+                            autocorrect="off"
+                            spellcheck="false"
+                            autofocus
+                            required
+                        />
+                    </div>
                 </div>
+
                 <div class="form-group">
-                    <input
-                        type="password"
-                        id="password"
-                        class="input-field"
-                        placeholder="密码"
-                        required
-                    />
+                    <label class="form-label" for="password">密码</label>
+                    <div class="input-wrapper">
+                        <svg
+                            class="input-icon"
+                            viewBox="0 0 20 20"
+                            fill="currentColor"
+                            aria-hidden="true"
+                        >
+                            <path
+                                fill-rule="evenodd"
+                                d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z"
+                                clip-rule="evenodd"
+                            />
+                        </svg>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="input-field has-toggle"
+                            placeholder="请输入密码"
+                            autocomplete="current-password"
+                            required
+                        />
+                        <button
+                            type="button"
+                            id="togglePassword"
+                            class="password-toggle"
+                            aria-label="显示密码"
+                            aria-pressed="false"
+                            title="显示/隐藏密码"
+                        >
+                            <svg
+                                id="eyeOpenIcon"
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                                />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                            <svg
+                                id="eyeClosedIcon"
+                                width="18"
+                                height="18"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="2"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                aria-hidden="true"
+                                style="display: none"
+                            >
+                                <path
+                                    d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"
+                                />
+                                <line x1="1" y1="1" x2="23" y2="23" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="capsLockHint" class="caps-hint" role="status">
+                        <span>⚠ 大写锁定（Caps Lock）已开启</span>
+                    </div>
                 </div>
+
                 <button type="submit" id="loginButton" class="login-button">
+                    <span class="btn-spinner" aria-hidden="true"></span>
                     <span id="buttonText">登 录</span>
                 </button>
             </form>
-        </div>
+
+            <div class="card-footer">
+                <span>OpenHPC WebUI</span>
+                <span>v{{ app_version }}</span>
+            </div>
+        </main>
 
         <script>
-            /* 生成气流线 */
+            /* 生成繁星与气流线（尊重减少动态效果偏好） */
+            var prefersReducedMotion =
+                window.matchMedia &&
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches;
             var bgLayer = document.getElementById("bgLayer");
-            for (var i = 0; i < 20; i++) {
-                var line = document.createElement("div");
-                line.className = "stream-line";
-                line.style.width = Math.random() * 120 + 80 + "px";
-                line.style.top = Math.random() * 100 + "%";
-                line.style.animationDuration = 6 + Math.random() * 6 + "s";
-                line.style.animationDelay = Math.random() * 10 + "s";
-                line.style.opacity = Math.random() * 0.4;
-                bgLayer.appendChild(line);
+            if (bgLayer) {
+                /* 点状繁星（上半空更密集，向下自然渐变稀疏） */
+                for (var s = 0; s < 64; s++) {
+                    var star = document.createElement("div");
+                    star.className = "star";
+                    var size = 1.4 + Math.random() * 2.2;
+                    var topRatio = Math.pow(Math.random(), 1.55) * 68;
+                    star.style.width = size.toFixed(2) + "px";
+                    star.style.height = size.toFixed(2) + "px";
+                    star.style.left = (Math.random() * 100).toFixed(2) + "%";
+                    star.style.top = topRatio.toFixed(2) + "%";
+                    if (prefersReducedMotion) {
+                        star.style.opacity = (
+                            (1 - topRatio / 80) *
+                            0.65
+                        ).toFixed(2);
+                    } else {
+                        star.style.animationDuration =
+                            (2.2 + Math.random() * 3.6).toFixed(2) + "s";
+                        star.style.animationDelay =
+                            (-Math.random() * 5).toFixed(2) + "s";
+                    }
+                    bgLayer.appendChild(star);
+                }
+
+                /* 四角星芒 */
+                for (var k = 0; k < 9; k++) {
+                    var sparkle = document.createElement("div");
+                    sparkle.className = "star-sparkle";
+                    var sparkleSize = 8 + Math.random() * 6;
+                    sparkle.style.width = sparkleSize.toFixed(1) + "px";
+                    sparkle.style.height = sparkleSize.toFixed(1) + "px";
+                    sparkle.style.left =
+                        (5 + Math.random() * 90).toFixed(2) + "%";
+                    sparkle.style.top =
+                        (4 + Math.random() * 38).toFixed(2) + "%";
+                    if (prefersReducedMotion) {
+                        sparkle.style.opacity = "0.55";
+                    } else {
+                        sparkle.style.animationDuration =
+                            (3.2 + Math.random() * 3.2).toFixed(2) + "s";
+                        sparkle.style.animationDelay =
+                            (-Math.random() * 6).toFixed(2) + "s";
+                    }
+                    bgLayer.appendChild(sparkle);
+                }
+
+                if (!prefersReducedMotion) {
+                    /* 偶发流星 */
+                    for (var m = 0; m < 3; m++) {
+                        var meteor = document.createElement("div");
+                        meteor.className = "shooting-star";
+                        meteor.style.left =
+                            (35 + Math.random() * 60).toFixed(1) + "%";
+                        meteor.style.top =
+                            (4 + Math.random() * 24).toFixed(1) + "%";
+                        meteor.style.animationDuration =
+                            (11 + Math.random() * 8).toFixed(2) + "s";
+                        meteor.style.animationDelay =
+                            (m * 4.5 + Math.random() * 3).toFixed(2) + "s";
+                        bgLayer.appendChild(meteor);
+                    }
+
+                    /* 气流线 */
+                    for (var i = 0; i < 20; i++) {
+                        var line = document.createElement("div");
+                        line.className = "stream-line";
+                        line.style.width = Math.random() * 120 + 80 + "px";
+                        line.style.top = Math.random() * 100 + "%";
+                        line.style.animationDuration =
+                            6 + Math.random() * 6 + "s";
+                        line.style.animationDelay = Math.random() * 10 + "s";
+                        line.style.opacity = Math.random() * 0.4;
+                        bgLayer.appendChild(line);
+                    }
+                }
             }
 
             /* 登录逻辑 */
             var loginForm = document.getElementById("loginForm");
+            var usernameInput = document.getElementById("username");
+            var passwordInput = document.getElementById("password");
+            var togglePasswordBtn = document.getElementById("togglePassword");
+            var eyeOpenIcon = document.getElementById("eyeOpenIcon");
+            var eyeClosedIcon = document.getElementById("eyeClosedIcon");
+            var capsLockHint = document.getElementById("capsLockHint");
+            var errorMessage = document.getElementById("errorMessage");
+            var errorText = document.getElementById("errorText");
             var loginButton = document.getElementById("loginButton");
             var buttonText = document.getElementById("buttonText");
             var lockCountdownTimer = null;
+            var lockedUsername = null;
 
-            function startLockCountdown(seconds) {
+            function showError(msg) {
+                errorText.textContent = msg;
+                errorMessage.classList.add("show");
+            }
+
+            function hideError() {
+                errorText.textContent = "";
+                errorMessage.classList.remove("show");
+            }
+
+            function setPasswordVisible(visible) {
+                passwordInput.type = visible ? "text" : "password";
+                togglePasswordBtn.setAttribute(
+                    "aria-pressed",
+                    visible ? "true" : "false",
+                );
+                togglePasswordBtn.setAttribute(
+                    "aria-label",
+                    visible ? "隐藏密码" : "显示密码",
+                );
+                eyeOpenIcon.style.display = visible ? "none" : "block";
+                eyeClosedIcon.style.display = visible ? "block" : "none";
+            }
+
+            togglePasswordBtn.addEventListener("click", function () {
+                setPasswordVisible(passwordInput.type === "password");
+                passwordInput.focus();
+            });
+
+            function updateCapsLockState(e) {
+                if (e && typeof e.getModifierState === "function") {
+                    capsLockHint.classList.toggle(
+                        "show",
+                        Boolean(e.getModifierState("CapsLock")),
+                    );
+                }
+            }
+
+            passwordInput.addEventListener("keydown", updateCapsLockState);
+            passwordInput.addEventListener("keyup", updateCapsLockState);
+            passwordInput.addEventListener("blur", function () {
+                capsLockHint.classList.remove("show");
+            });
+
+            function clearLockCountdown() {
+                if (lockCountdownTimer) {
+                    clearInterval(lockCountdownTimer);
+                    lockCountdownTimer = null;
+                }
+                lockedUsername = null;
+                loginButton.disabled = false;
+                loginButton.classList.remove("is-loading");
+                buttonText.textContent = "登 录";
+            }
+
+            usernameInput.addEventListener("input", function () {
+                if (
+                    lockCountdownTimer &&
+                    lockedUsername !== null &&
+                    usernameInput.value.trim() !== lockedUsername
+                ) {
+                    clearLockCountdown();
+                    hideError();
+                }
+            });
+
+            function getSafeNextUrl() {
+                try {
+                    var next = new URLSearchParams(window.location.search).get(
+                        "next",
+                    );
+                    if (
+                        next &&
+                        next.startsWith("/") &&
+                        !next.startsWith("//") &&
+                        !next.startsWith("/\\") &&
+                        next !== "/login" &&
+                        !next.startsWith("/login?")
+                    ) {
+                        return next;
+                    }
+                } catch (_) {
+                    /* ignore malformed search params */
+                }
+                return "/";
+            }
+
+            function startLockCountdown(seconds, account) {
                 var remaining = Math.max(1, Number(seconds) || 1);
                 clearInterval(lockCountdownTimer);
+                lockedUsername = typeof account === "string" ? account : null;
                 loginButton.disabled = true;
+                loginButton.classList.remove("is-loading");
 
                 function renderCountdown() {
-                    var minutes = Math.floor(remaining / 60);
-                    var secs = String(remaining % 60).padStart(2, "0");
-                    document.getElementById("errorText").textContent =
-                        "登录失败次数过多，请在 " + minutes + ":" + secs + " 后重试";
-                    document.getElementById("errorMessage").classList.add("show");
-                    buttonText.textContent = "账户已锁定";
                     if (remaining <= 0) {
-                        clearInterval(lockCountdownTimer);
-                        loginButton.disabled = false;
-                        buttonText.textContent = "登 录";
+                        clearLockCountdown();
+                        hideError();
                         return;
                     }
+                    var minutes = Math.floor(remaining / 60);
+                    var secs = String(remaining % 60).padStart(2, "0");
+                    showError(
+                        "登录失败次数过多，请在 " +
+                            minutes +
+                            ":" +
+                            secs +
+                            " 后重试",
+                    );
+                    buttonText.textContent = "账户已锁定";
                     remaining -= 1;
                 }
 
@@ -659,13 +1331,24 @@ l79 -11 9 -43 c8 -42 11 -45 195 -167 163 -109 195 -126 247 -135 107 -19 105
 
             loginForm.addEventListener("submit", function (e) {
                 e.preventDefault();
-                var username = document.getElementById("username").value;
-                var password = document.getElementById("password").value;
+                var username = usernameInput.value.trim();
+                var password = passwordInput.value;
 
-                document
-                    .getElementById("errorMessage")
-                    .classList.remove("show");
+                usernameInput.value = username;
+                if (!username) {
+                    showError("请输入用户名");
+                    usernameInput.focus();
+                    return;
+                }
+                if (!password) {
+                    showError("请输入密码");
+                    passwordInput.focus();
+                    return;
+                }
+
+                hideError();
                 loginButton.disabled = true;
+                loginButton.classList.add("is-loading");
                 buttonText.textContent = "验证中...";
 
                 fetch("/api/auth/login", {
@@ -677,42 +1360,68 @@ l79 -11 9 -43 c8 -42 11 -45 195 -167 163 -109 195 -126 247 -135 107 -19 105
                     }),
                 })
                     .then(function (r) {
-                        return r.json().then(function (d) {
+                        var retryAfter = r.headers.get("Retry-After");
+                        return r.text().then(function (rawText) {
+                            var d = {};
+                            if (rawText) {
+                                try {
+                                    d = JSON.parse(rawText);
+                                } catch (_) {
+                                    d = {};
+                                }
+                            }
                             return {
                                 ok: r.ok,
                                 status: r.status,
-                                retryAfter: r.headers.get("Retry-After"),
+                                retryAfter: retryAfter,
                                 data: d,
                             };
                         });
                     })
                     .then(function (result) {
                         if (result.ok) {
-                            buttonText.textContent = "登录成功";
+                            loginButton.classList.remove("is-loading");
+                            buttonText.textContent = "登录成功，正在跳转...";
                             setTimeout(function () {
-                                window.location.href = "/";
-                            }, 500);
+                                window.location.href = getSafeNextUrl();
+                            }, 350);
                         } else {
-                            document.getElementById("password").value = "";
+                            passwordInput.value = "";
+                            setPasswordVisible(false);
+                            loginButton.classList.remove("is-loading");
                             if (result.status === 429 && result.retryAfter) {
-                                startLockCountdown(result.retryAfter);
+                                startLockCountdown(result.retryAfter, username);
                                 return;
                             }
-                            document.getElementById("errorText").textContent =
-                                result.data.detail || "登录失败";
-                            document
-                                .getElementById("errorMessage")
-                                .classList.add("show");
+                            var detail = result.data && result.data.detail;
+                            if (!detail) {
+                                if (
+                                    result.status === 502 ||
+                                    result.status === 503 ||
+                                    result.status === 504
+                                ) {
+                                    detail =
+                                        "认证服务暂时不可用（HTTP " +
+                                        result.status +
+                                        "），请稍后重试";
+                                } else if (result.status === 429) {
+                                    detail = "登录尝试过于频繁，请稍后再试";
+                                } else {
+                                    detail =
+                                        "登录失败（HTTP " +
+                                        result.status +
+                                        "）";
+                                }
+                            }
+                            showError(detail);
                             loginButton.disabled = false;
                             buttonText.textContent = "登 录";
+                            passwordInput.focus();
                         }
                     })
                     .catch(function () {
-                        document.getElementById("errorText").textContent =
-                            "网络错误";
-                        document
-                            .getElementById("errorMessage")
-                            .classList.add("show");
+                        loginButton.classList.remove("is-loading");
+                        showError("无法连接到服务器，请检查网络后重试");
                         loginButton.disabled = false;
                         buttonText.textContent = "登 录";
                     });
