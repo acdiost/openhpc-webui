@@ -2,58 +2,112 @@
 {% block title %}QoS 管理{% endblock %}
 {% block breadcrumb_title %}QoS 管理{% endblock %}
 {% block content %}
-<div class="flex justify-between items-center" style="margin-bottom:24px">
-  <h2 style="font-size:28px;font-weight:700">Slurm QoS 管理</h2>
-  <button class="btn btn-primary" onclick="openQosModal()">+ 创建 QoS</button>
+<div class="cc-page-header">
+  <div>
+    <h2 class="cc-page-title">Slurm QoS 管理</h2>
+    <p class="cc-page-subtitle">配置作业调度服务质量（QoS）的优先级、最长运行时间与用户/账户级资源并发上限。</p>
+  </div>
+  <div class="cc-page-actions">
+    <button class="btn btn-secondary" type="button" onclick="loadQos()">
+      <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+      刷新
+    </button>
+    <button class="btn btn-primary" type="button" onclick="openQosModal()">
+      <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+      </svg>
+      创建 QoS
+    </button>
+  </div>
 </div>
+
 <div class="card">
-  <div class="flex justify-between items-center" style="margin-bottom:16px">
-    <h3 class="card-title" style="margin-bottom:0">QoS 列表</h3>
-    <span style="color:#6b7280;font-size:14px">总计: <strong id="qosCount">—</strong> 个</span>
+  <div class="cc-table-toolbar">
+    <div class="cc-table-toolbar-left">
+      <div class="cc-search-box">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" stroke-width="2" />
+          <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+        </svg>
+        <input type="search" id="qosSearchInput" placeholder="搜索 QoS 名称、描述或 TRES…" oninput="renderQosTable()" style="width:240px;">
+      </div>
+    </div>
+    <span class="cc-table-toolbar-meta">总计: <strong id="qosCount">—</strong> 个</span>
   </div>
   <div class="data-table-scroll" role="region" aria-label="QoS 列表" tabindex="0">
-    <table class="table data-table" id="qosTable" data-paginate="true">
-      <thead><tr><th>名称</th><th>描述</th><th>优先级</th><th>最长运行时间</th><th>用户并发/提交</th><th>账户并发/提交</th><th>用户 MaxTRES</th><th>账户 MaxTRES</th><th>标记</th><th>操作</th></tr></thead>
-      <tbody id="qosBody"><tr><td colspan="9" class="text-center py-8 text-gray-500">加载中…</td></tr></tbody>
+    <table class="table data-table has-actions" id="qosTable" data-paginate="true" style="min-width:900px;">
+      <thead>
+        <tr>
+          <th style="width:21%;">名称与描述</th>
+          <th class="col-number" style="width:9%;">优先级</th>
+          <th style="width:12%;">最长运行时间</th>
+          <th style="width:22%;">用户限制（并发/提交 · TRES）</th>
+          <th style="width:22%;">账户限制（并发/提交 · TRES）</th>
+          <th class="col-actions" style="width:136px;">操作</th>
+        </tr>
+      </thead>
+      <tbody id="qosBody"><tr><td colspan="6" class="text-center py-8 text-gray-500">加载中…</td></tr></tbody>
     </table>
   </div>
 </div>
 
-<!-- 操作说明卡片 -->
-<div class="card" style="margin-top: 20px; background-color: #eff6ff; border-left: 4px solid #3b82f6">
-  <h3 style="font-size:16px;font-weight:600;margin-bottom:8px;color:#1e40af"><span aria-hidden="true" style="margin-right:8px">ⓘ</span>QoS 管理说明</h3>
-  <ul style="list-style:disc;margin-left:24px;color:#1e40af;font-size:14px;line-height:1.8">
+<details class="card cc-help-details">
+  <summary>QoS 管理说明（点击展开）</summary>
+  <ul>
     <li>优先级越高越容易获得调度资源，最长运行时间留空表示不限</li>
     <li>并发/提交限制分别控制同时运行和累计提交的作业数量</li>
     <li>编辑时清空某项限制并保存，即可取消该项限制；填写 0 表示额度为 0</li>
     <li>MaxTRES 支持如 <code>cpu=64,gres/gpu=2</code> 的资源限制格式</li>
     <li>删除或调整 QoS 会影响使用它的后续作业，请先确认关联关系</li>
   </ul>
-</div>
+</details>
 {% endblock %}
+
 {% block modals %}
 <div id="qosModal" class="modal" style="display:none">
- <div class="modal-content">
-  <div class="modal-header"><h3 id="qosModalTitle">创建 QoS</h3><button class="modal-close" onclick="closeQosModal()">&times;</button></div>
+ <div class="modal-content" style="max-width:620px">
+  <div class="modal-header"><h3 id="qosModalTitle">创建 QoS</h3><button type="button" class="modal-close" onclick="closeQosModal()">&times;</button></div>
   <form onsubmit="saveQos(event)">
    <input type="hidden" id="qosOriginalName">
-   <div class="form-group"><label for="qosName">名称</label><input id="qosName" required pattern="[A-Za-z0-9_.-]{1,64}" autocomplete="off"></div>
-   <div class="form-group"><label for="qosDescription">描述</label><input id="qosDescription"></div>
-   <div class="form-group"><label for="qosPriority">优先级</label><input id="qosPriority" type="number" min="0" step="1" value="0"></div>
-   <div class="form-group">
-    <button type="button" class="btn btn-secondary" onclick="clearQosLimits()">全部设为不限制</button>
-    <p style="margin-top:8px;color:#6b7280;font-size:13px">清空某项限制并保存即可设为不限制；填写 0 表示额度为 0。全部不限制后仍受分区和账户的其他限制约束。</p>
+   <div class="cc-form-grid-2" style="margin-top:16px;">
+     <div class="form-group"><label for="qosName">名称 *</label><input id="qosName" required pattern="[A-Za-z0-9_.-]{1,64}" autocomplete="off" placeholder="如 gpu_high"></div>
+     <div class="form-group"><label for="qosPriority">优先级</label><input id="qosPriority" type="number" min="0" step="1" value="0"></div>
    </div>
-   <div class="form-group"><label for="qosMaxWall">最长运行时间</label><input id="qosMaxWall" placeholder="如 2-00:00:00，留空不限"></div>
-   <div class="form-group"><label>用户限制（并发 / 提交）</label><div style="display:flex;gap:8px"><input id="qosMaxJobs" type="number" min="0" step="1" aria-label="用户并发上限" placeholder="并发上限，留空不限"><input id="qosMaxSubmit" type="number" min="0" step="1" aria-label="用户提交上限" placeholder="提交上限，留空不限"></div></div>
+   <div class="form-group"><label for="qosDescription">描述</label><input id="qosDescription" placeholder="可选，说明该 QoS 适用场景"></div>
+
+   <div class="cc-form-section-title">
+     <span>运行时间与配额限制</span>
+     <button type="button" class="btn btn-secondary btn-sm" onclick="clearQosLimits()">全部设为不限制</button>
+   </div>
+   <div class="form-group">
+     <label for="qosMaxWall">最长运行时间</label>
+     <input id="qosMaxWall" placeholder="如 2-00:00:00，留空不限">
+     <p class="cc-form-note">清空某项限制并保存即可设为不限制；填写 0 表示额度为 0。全部不限制后仍受分区和账户的其他限制约束。</p>
+   </div>
+
+   <div class="cc-form-section-title"><span>单用户限制（Per User）</span></div>
+   <div class="cc-form-grid-2">
+     <div class="form-group"><label for="qosMaxJobs">用户并发上限</label><input id="qosMaxJobs" type="number" min="0" step="1" aria-label="用户并发上限" placeholder="留空不限"></div>
+     <div class="form-group"><label for="qosMaxSubmit">用户提交上限</label><input id="qosMaxSubmit" type="number" min="0" step="1" aria-label="用户提交上限" placeholder="留空不限"></div>
+   </div>
    <div class="form-group"><label for="qosMaxTres">MaxTRESPerUser</label><input id="qosMaxTres" placeholder="如 cpu=64,gres/gpu=2，留空不限"></div>
-   <div class="form-group"><label>账户限制（并发 / 提交）</label><div style="display:flex;gap:8px"><input id="qosMaxJobsPA" type="number" min="0" step="1" aria-label="账户并发上限" placeholder="并发上限，留空不限"><input id="qosMaxSubmitPA" type="number" min="0" step="1" aria-label="账户提交上限" placeholder="提交上限，留空不限"></div></div>
+
+   <div class="cc-form-section-title"><span>单账户限制（Per Account）</span></div>
+   <div class="cc-form-grid-2">
+     <div class="form-group"><label for="qosMaxJobsPA">账户并发上限</label><input id="qosMaxJobsPA" type="number" min="0" step="1" aria-label="账户并发上限" placeholder="留空不限"></div>
+     <div class="form-group"><label for="qosMaxSubmitPA">账户提交上限</label><input id="qosMaxSubmitPA" type="number" min="0" step="1" aria-label="账户提交上限" placeholder="留空不限"></div>
+   </div>
    <div class="form-group"><label for="qosMaxTresPA">MaxTRESPerAccount</label><input id="qosMaxTresPA" placeholder="如 cpu=128,gres/gpu=8，留空不限"></div>
+
    <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeQosModal()">取消</button><button class="btn btn-primary">保存</button></div>
   </form>
  </div>
 </div>
 {% endblock %}
+
 {% block page_scripts %}
 <script>
 let qosItems = [];
@@ -67,13 +121,53 @@ const qosLimitFields = [
   ['qosMaxTresPA', 'max_tres_pa', false],
 ];
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function renderLimitPair(jobs, submit, tres) {
+  const jobsLabel = `${esc(jobs ?? '不限')} / ${esc(submit ?? '不限')}`;
+  const tresHtml = tres
+    ? `<span class="cc-code-tag" title="${esc(tres)}">${esc(tres)}</span>`
+    : '<span style="color:var(--cc-text-faint);">TRES 不限</span>';
+  return `<div class="cc-mono" style="font-size:12.5px;color:var(--cc-text-primary);">${jobsLabel}</div><div class="cc-cell-sub" style="margin-top:3px;">${tresHtml}</div>`;
+}
+
+function renderQosTable() {
+  const searchEl = document.getElementById('qosSearchInput');
+  const query = String(searchEl?.value || '').trim().toLowerCase();
+  const rows = qosItems
+    .map((q, i) => ({ q, i }))
+    .filter(({ q }) => {
+      if (!query) return true;
+      const hay = [q.name, q.description, q.max_wall, q.max_tres_pu, q.max_tres_pa, ...(q.flags || [])].join(' ').toLowerCase();
+      return hay.includes(query);
+    });
+  document.getElementById('qosCount').textContent = query ? `${rows.length} / ${qosItems.length}` : qosItems.length;
+  document.getElementById('qosBody').innerHTML = rows.length ? rows.map(({ q, i }) => {
+    const flagsHtml = (q.flags || []).length
+      ? (q.flags || []).map(f => `<span class="cc-chip-tag">${esc(f)}</span>`).join('')
+      : '';
+    return `<tr>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <strong class="cc-cell-primary">${esc(q.name)}</strong>${flagsHtml}
+        </div>
+        <div class="cc-cell-sub cc-cell-ellipsis" title="${esc(q.description || '')}">${esc(q.description) || '—'}</div>
+      </td>
+      <td class="col-number"><span class="cc-mono" style="font-weight:600;">${esc(q.priority)}</span></td>
+      <td>${q.max_wall ? `<span class="cc-code-tag">${esc(q.max_wall)}</span>` : '<span style="color:var(--cc-text-muted);">不限</span>'}</td>
+      <td>${renderLimitPair(q.max_jobs_pu, q.max_submit_jobs_pu, q.max_tres_pu)}</td>
+      <td>${renderLimitPair(q.max_jobs_pa, q.max_submit_jobs_pa, q.max_tres_pa)}</td>
+      <td class="col-actions"><div class="data-table-actions"><button class="btn btn-secondary btn-sm" onclick="openQosModal(${i})">编辑</button><button class="btn btn-danger-soft btn-sm" onclick="removeQos(${i})">删除</button></div></td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="6" class="text-center py-8 text-gray-500">${query ? '没有匹配的 QoS' : '暂无 QoS 数据'}</td></tr>`;
+}
+
 async function loadQos() {
   const response = await fetch('/api/slurm/qos'); const data = await response.json();
   if (!response.ok) { showToast(data.detail || '获取 QoS 失败', 'error'); return; }
-  qosItems = data.qos || []; document.getElementById('qosCount').textContent = qosItems.length;
-  document.getElementById('qosBody').innerHTML = qosItems.length ? qosItems.map((q, i) => `<tr><td><strong>${esc(q.name)}</strong></td><td>${esc(q.description) || '—'}</td><td>${esc(q.priority)}</td><td>${esc(q.max_wall) || '不限'}</td><td>${esc(q.max_jobs_pu ?? '不限')} / ${esc(q.max_submit_jobs_pu ?? '不限')}</td><td>${esc(q.max_jobs_pa ?? '不限')} / ${esc(q.max_submit_jobs_pa ?? '不限')}</td><td>${esc(q.max_tres_pu) || '不限'}</td><td>${esc(q.max_tres_pa) || '不限'}</td><td>${esc((q.flags || []).join(', ')) || '—'}</td><td class="col-actions"><button class="btn btn-secondary" onclick="openQosModal(${i})">编辑</button> <button class="btn" style="background:#dc3023;color:#fff" onclick="removeQos(${i})">删除</button></td></tr>`).join('') : '<tr><td colspan="10" class="text-center py-8 text-gray-500">暂无 QoS 数据</td></tr>';
+  qosItems = data.qos || [];
+  renderQosTable();
 }
-  function openQosModal(index = null) { const q = index === null ? {} : qosItems[index]; document.getElementById('qosModalTitle').textContent = index === null ? '创建 QoS' : '编辑 QoS'; document.getElementById('qosOriginalName').value = q.name || ''; document.getElementById('qosName').value = q.name || ''; document.getElementById('qosName').disabled = index !== null; document.getElementById('qosDescription').value = q.description || ''; document.getElementById('qosPriority').value = q.priority ?? 0; document.getElementById('qosMaxWall').value = q.max_wall || ''; document.getElementById('qosMaxJobs').value = q.max_jobs_pu ?? ''; document.getElementById('qosMaxSubmit').value = q.max_submit_jobs_pu ?? ''; document.getElementById('qosMaxTres').value = q.max_tres_pu || ''; document.getElementById('qosMaxJobsPA').value = q.max_jobs_pa ?? ''; document.getElementById('qosMaxSubmitPA').value = q.max_submit_jobs_pa ?? ''; document.getElementById('qosMaxTresPA').value = q.max_tres_pa || ''; document.getElementById('qosModal').style.display = 'flex'; }
+function openQosModal(index = null) { const q = index === null ? {} : qosItems[index]; document.getElementById('qosModalTitle').textContent = index === null ? '创建 QoS' : '编辑 QoS'; document.getElementById('qosOriginalName').value = q.name || ''; document.getElementById('qosName').value = q.name || ''; document.getElementById('qosName').disabled = index !== null; document.getElementById('qosDescription').value = q.description || ''; document.getElementById('qosPriority').value = q.priority ?? 0; document.getElementById('qosMaxWall').value = q.max_wall || ''; document.getElementById('qosMaxJobs').value = q.max_jobs_pu ?? ''; document.getElementById('qosMaxSubmit').value = q.max_submit_jobs_pu ?? ''; document.getElementById('qosMaxTres').value = q.max_tres_pu || ''; document.getElementById('qosMaxJobsPA').value = q.max_jobs_pa ?? ''; document.getElementById('qosMaxSubmitPA').value = q.max_submit_jobs_pa ?? ''; document.getElementById('qosMaxTresPA').value = q.max_tres_pa || ''; document.getElementById('qosModal').style.display = 'flex'; }
 function closeQosModal() { document.getElementById('qosModal').style.display = 'none'; }
 function clearQosLimits() {
   qosLimitFields.forEach(([id]) => { document.getElementById(id).value = ''; });
@@ -107,7 +201,18 @@ async function saveQos(event) {
   closeQosModal();
   await loadQos();
 }
-async function removeQos(index) { const name = qosItems[index].name; if (!confirm(`确定删除 QoS "${name}" 吗？`)) return; const response = await fetch('/api/slurm/qos/' + encodeURIComponent(name), {method:'DELETE'}); const data = await response.json(); if (!response.ok) { showToast(data.detail || '删除 QoS 失败', 'error'); return; } showToast(data.message || 'QoS 已删除', 'success'); loadQos(); }
+async function removeQos(index) {
+  const name = qosItems[index].name;
+  const ok = typeof confirmActionModal === 'function'
+    ? await confirmActionModal('删除 QoS', `确定删除 QoS "${name}" 吗？此操作无法撤销。`, { confirmText: '确认删除', danger: true })
+    : confirm(`确定删除 QoS "${name}" 吗？`);
+  if (!ok) return;
+  const response = await fetch('/api/slurm/qos/' + encodeURIComponent(name), {method:'DELETE'});
+  const data = await response.json();
+  if (!response.ok) { showToast(data.detail || '删除 QoS 失败', 'error'); return; }
+  showToast(data.message || 'QoS 已删除', 'success');
+  loadQos();
+}
 document.addEventListener('DOMContentLoaded', loadQos);
 </script>
 {% endblock %}

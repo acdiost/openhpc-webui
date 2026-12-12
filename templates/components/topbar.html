@@ -1,0 +1,277 @@
+{# ============================================================
+   组件: 云控制台全宽纯白全局顶栏 + 九宫格全服务抽屉 + ⌘K 命令面板
+   用法: {% include "components/topbar.html" %}
+   ============================================================ #}
+{% set _path = request.url.path %}
+{% set _is_admin = user.get('is_admin') %}
+{% if _is_admin %}
+    {% if _path in ['/nodes', '/partitions', '/qos'] %}
+        {% set _active_domain = 'compute' %}
+    {% elif _path in ['/users', '/groups', '/accounts', '/slurm-users', '/cluster-users'] %}
+        {% set _active_domain = 'identity' %}
+    {% elif _path in ['/admin', '/settings', '/slurm-guide'] %}
+        {% set _active_domain = 'system' %}
+    {% else %}
+        {% set _active_domain = 'workspace' %}
+    {% endif %}
+{% else %}
+    {% if _path in ['/slurm-guide'] %}
+        {% set _active_domain = 'help' %}
+    {% else %}
+        {% set _active_domain = 'workspace' %}
+    {% endif %}
+{% endif %}
+
+<header class="cloud-topbar" role="banner">
+    <div class="cloud-topbar-left">
+        {# 移动端二级导航抽屉按钮 #}
+        <button type="button" class="cc-icon-btn cc-mobile-menu-btn" id="ccMobileMenuBtn" aria-label="打开导航菜单">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-width="2" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+        </button>
+
+        {# 九宫格全服务抽屉开关 #}
+        <button type="button" class="cc-apps-trigger" id="ccMegaMenuBtn" aria-expanded="false" aria-controls="ccMegaMenu" title="全部产品与服务">
+            <svg fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">
+                <circle cx="4" cy="4" r="1.6" /><circle cx="10" cy="4" r="1.6" /><circle cx="16" cy="4" r="1.6" />
+                <circle cx="4" cy="10" r="1.6" /><circle cx="10" cy="10" r="1.6" /><circle cx="16" cy="10" r="1.6" />
+                <circle cx="4" cy="16" r="1.6" /><circle cx="10" cy="16" r="1.6" /><circle cx="16" cy="16" r="1.6" />
+            </svg>
+        </button>
+
+        {# 品牌标识 #}
+        <a href="/" class="cc-brand" aria-label="智算中心管理门户首页">
+            <span class="cc-brand-mark" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <rect x="4" y="4" width="16" height="6" rx="1.5" stroke-width="2" />
+                    <rect x="4" y="14" width="16" height="6" rx="1.5" stroke-width="2" />
+                    <path stroke-linecap="round" stroke-width="2" d="M8 7h.01M8 17h.01M12 7h4M12 17h4" />
+                </svg>
+            </span>
+            <span class="cc-brand-name">智算中心</span>
+        </a>
+
+        <span class="cc-topbar-divider" aria-hidden="true"></span>
+
+        {# 集群上下文选择器 #}
+        <div class="cc-cluster-wrap">
+            <button type="button" class="cc-cluster-btn" id="ccClusterBtn" aria-expanded="false" aria-controls="ccClusterDropdown">
+                <span class="cc-cluster-dot" aria-hidden="true"></span>
+                <span class="cc-mono">{{ cluster_name or 'slurm' }}</span>
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" />
+                </svg>
+            </button>
+            <div class="cc-cluster-dropdown" id="ccClusterDropdown" hidden>
+                <div style="font-size:11px;font-weight:700;color:var(--cc-text-faint);margin-bottom:8px;letter-spacing:0.04em;">当前调度集群</div>
+                <div class="cc-cluster-card">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <strong class="cc-mono" style="color:var(--cc-brand);">{{ cluster_name or 'slurm' }}</strong>
+                        <span class="badge badge-success">运行中</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--cc-text-secondary);margin-top:3px;">智算中心管理门户 · v{{ app_version }}</div>
+                </div>
+                <div class="cc-cluster-meta">
+                    <div class="cc-cluster-meta-item">
+                        <span>身份目录</span>
+                        <strong>{{ '系统账户 (PAM)' if identity_backend == 'system' else 'LDAP 目录' }}</strong>
+                    </div>
+                    <div class="cc-cluster-meta-item">
+                        <span>当前角色</span>
+                        <strong>{{ '系统管理员' if _is_admin else '普通用户' }}</strong>
+                    </div>
+                </div>
+                {% if _is_admin %}
+                <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--cc-border-subtle);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                    <a href="/nodes" class="btn btn-secondary" style="padding:4px 10px;font-size:12px;">节点巡检</a>
+                    <a href="/settings" class="btn btn-secondary" style="padding:4px 10px;font-size:12px;">集群设置</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <span class="cc-topbar-divider" aria-hidden="true"></span>
+
+        {# 一级业务域横向切换（按权限自动适配） #}
+        <nav class="cc-domain-nav" aria-label="一级业务域导航">
+            {% if _is_admin %}
+            <a href="/" class="cc-domain-tab{% if _active_domain == 'workspace' %} is-active{% endif %}">总览工作台</a>
+            <a href="/nodes" class="cc-domain-tab{% if _active_domain == 'compute' %} is-active{% endif %}">算力与调度</a>
+            <a href="/users" class="cc-domain-tab{% if _active_domain == 'identity' %} is-active{% endif %}">身份与计费</a>
+            <a href="/settings" class="cc-domain-tab{% if _active_domain == 'system' %} is-active{% endif %}">系统运维</a>
+            {% else %}
+            <a href="/" class="cc-domain-tab{% if _active_domain == 'workspace' %} is-active{% endif %}">工作台</a>
+            <a href="/slurm-guide" class="cc-domain-tab{% if _active_domain == 'help' %} is-active{% endif %}">使用帮助</a>
+            {% endif %}
+        </nav>
+    </div>
+
+    <div class="cloud-topbar-right">
+        {# 全局快捷搜索触发器 #}
+        <button type="button" class="cc-cmd-trigger" id="ccOpenCmdBtn" aria-label="全局快速跳转">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" stroke-width="2" />
+                <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+            </svg>
+            <span class="cc-cmd-trigger-text">快速跳转服务…</span>
+            <span class="cc-kbd">⌘K</span>
+        </button>
+
+        {# Web 终端快捷入口 #}
+        {% if terminal_enabled %}
+        <a href="/terminal" class="cc-icon-btn" title="打开 Web 终端" aria-label="打开 Web 终端">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" stroke-width="1.8" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 9l3 3-3 3m5 0h5" />
+            </svg>
+        </a>
+        {% endif %}
+
+        {# 顶栏右上角用户头像与下拉菜单 #}
+        <div class="cc-user-wrap">
+            <button type="button" class="cc-user-btn" id="ccUserBtn" aria-expanded="false" aria-haspopup="menu">
+                <span class="cc-user-avatar{% if _is_admin %} is-admin{% endif %}">
+                    {{ user.get('username', '?')[0] | upper }}
+                </span>
+                <span class="cc-user-name">{{ user.get('cn', user.get('username', 'Unknown')) }}</span>
+                <svg style="width:13px;height:13px;color:var(--cc-text-faint);" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" />
+                </svg>
+            </button>
+
+            <div class="cc-user-popover" id="ccUserPopover" hidden role="menu">
+                <div class="cc-user-summary">
+                    <div style="font-size:13px;font-weight:700;color:var(--cc-text-primary);">
+                        {{ user.get('cn', user.get('username', 'Unknown')) }}
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;margin-top:3px;font-size:11.5px;color:var(--cc-text-muted);">
+                        <span class="cc-mono">@{{ user.get('username', 'unknown') }}</span>
+                        <span class="cc-role-pill{% if _is_admin %} is-admin{% endif %}">
+                            {{ '管理员' if _is_admin else '普通用户' }}
+                        </span>
+                    </div>
+                </div>
+                <a href="/account" class="cc-popover-item" role="menuitem">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 12a4 4 0 100-8 4 4 0 000 8zm7 8a7 7 0 10-14 0" />
+                    </svg>
+                    个人账户设置
+                </a>
+                <button type="button" class="cc-popover-item" onclick="openAboutModal()" role="menuitem">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="12" r="9" stroke-width="1.8" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 11v5m0-8h.01" />
+                    </svg>
+                    关于 openhpc_webui
+                </button>
+                <div class="cc-popover-sep"></div>
+                <button type="button" class="cc-popover-item is-danger" onclick="logout()" role="menuitem">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H8m5 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1" />
+                    </svg>
+                    退出登录
+                </button>
+            </div>
+        </div>
+    </div>
+</header>
+
+{# ── 九宫格全服务抽屉 (All-Services Mega Menu) ── #}
+<div class="cc-mega-backdrop" id="ccMegaBackdrop" hidden></div>
+<section class="cc-mega-menu" id="ccMegaMenu" hidden aria-label="全部产品与服务菜单">
+    <div class="cc-mega-inner">
+        <div class="cc-mega-top">
+            <div>
+                <strong style="font-size:14.5px;color:var(--cc-text-primary);">全部产品与服务</strong>
+                <span style="font-size:12px;color:var(--cc-text-muted);margin-left:8px;">点亮星标 ★ 可固定到工作台左侧常用区</span>
+            </div>
+            <div class="cc-mega-search-wrap">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" stroke-width="2" />
+                    <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+                </svg>
+                <input type="text" class="cc-mega-search" id="ccMegaSearch" placeholder="过滤产品或功能模块…" />
+            </div>
+        </div>
+
+        {% macro mega_item(path, title, desc, pin_allowed=true, external=false) %}
+        <div class="cc-mega-item" data-search-text="{{ title }} {{ desc }} {{ path }}">
+            <a href="{{ path }}" class="cc-mega-link"{% if external %} target="_blank" rel="noopener"{% endif %}>
+                <span class="cc-mega-name">{{ title }}</span>
+                <span class="cc-mega-desc">{{ desc }}</span>
+            </a>
+            {% if pin_allowed and not external %}
+            <button type="button" class="cc-mega-star" data-pin-path="{{ path }}" title="固定到我的常用" aria-label="固定 {{ title }} 到常用">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11.48 3.5l2.31 4.68 5.17.75-3.74 3.65.88 5.15-4.62-2.43-4.62 2.43.88-5.15-3.74-3.65 5.17-.75 2.31-4.68z" />
+                </svg>
+            </button>
+            {% endif %}
+        </div>
+        {% endmacro %}
+
+        <div class="cc-mega-grid{% if not _is_admin %} is-user-mode{% endif %}">
+            <div>
+                <div class="cc-mega-col-title">工作台</div>
+                {{ mega_item('/', '系统总览' if _is_admin else '个人总览', '集群算力水位与近期作业' if _is_admin else '我的作业与本月核时/卡时') }}
+                {{ mega_item('/jobs', '作业管理', 'Slurm 活动队列、监控与优先级') }}
+                {{ mega_item('/files', '文件管理', '目录浏览、上传与在线编辑') }}
+                {% if terminal_enabled %}
+                {{ mega_item('/terminal', 'Web 终端', '内置 xterm 命令行与 AI 辅助') }}
+                {% endif %}
+            </div>
+
+            {% if _is_admin %}
+            <div>
+                <div class="cc-mega-col-title">算力与调度</div>
+                {{ mega_item('/nodes', '节点管理', '计算节点列表/矩阵与批量上下线') }}
+                {{ mega_item('/partitions', '分区管理', 'Slurm 分区配置与节点分配') }}
+                {{ mega_item('/qos', 'QoS 管理', '并发、时长与 MaxTRES 限额') }}
+                {{ mega_item('http://localhost:3000', '集群监控 ↗', 'Grafana 实时性能监控', false, true) }}
+                {{ mega_item('http://localhost:8501', 'RAID Monitor ↗', '存储阵列健康状态', false, true) }}
+            </div>
+
+            <div>
+                <div class="cc-mega-col-title">身份与计费</div>
+                {{ mega_item('/users', '用户管理', '系统登录身份与存储/机时配额') }}
+                {{ mega_item('/groups', '组管理', 'POSIX 用户组与成员管理') }}
+                {{ mega_item('/accounts', '集群账户', 'sacctmgr 课题账户与余额') }}
+                {{ mega_item('/slurm-users', 'Slurm 用户管理', '用户默认账户与允许分区') }}
+                {{ mega_item('/cluster-users', 'Slurm 用户关联', 'Association 关联与细粒度限额') }}
+            </div>
+
+            <div>
+                <div class="cc-mega-col-title">系统运维</div>
+                {{ mega_item('/admin', '权限管理', '管理员权限授予与撤销') }}
+                {{ mega_item('/settings', '系统设置', 'LDAP、Slurm 与终端公告配置') }}
+                {{ mega_item('/slurm-guide', 'Slurm 操作手册', '常用命令与 sbatch 脚本模板') }}
+                {{ mega_item('/account', '个人账户设置', '查看当前身份与修改密码') }}
+            </div>
+            {% else %}
+            <div>
+                <div class="cc-mega-col-title">帮助与外部系统</div>
+                {{ mega_item('/slurm-guide', 'Slurm 操作手册', '常用命令与 sbatch 脚本模板') }}
+                {{ mega_item('/account', '个人账户设置', '查看当前身份与修改密码') }}
+                {{ mega_item('http://localhost:3000', '集群监控 ↗', 'Grafana 实时性能监控', false, true) }}
+                {{ mega_item('http://localhost:8501', 'RAID Monitor ↗', '存储阵列健康状态', false, true) }}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+{# ── 全局 ⌘K 命令面板 ── #}
+<div class="cc-cmd-backdrop" id="ccCmdBackdrop" hidden role="dialog" aria-modal="true" aria-label="全局快速跳转">
+    <div class="cc-cmd-dialog">
+        <div class="cc-cmd-input-wrap">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" stroke-width="2" />
+                <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+            </svg>
+            <input type="text" class="cc-cmd-input" id="ccCmdInput" placeholder="输入页面名称或路径快速跳转…" autocomplete="off" />
+            <span class="cc-kbd">ESC</span>
+        </div>
+        <div class="cc-cmd-results" id="ccCmdResults"></div>
+    </div>
+</div>

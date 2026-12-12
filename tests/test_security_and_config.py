@@ -801,8 +801,8 @@ class FrontendSecurityTests(unittest.TestCase):
         base_template = (project_root / "templates" / "base.html").read_text(
             encoding="utf-8"
         )
-        sidebar_template = (
-            project_root / "templates" / "components" / "sidebar.html"
+        topbar_template = (
+            project_root / "templates" / "components" / "topbar.html"
         ).read_text(encoding="utf-8")
 
         self.assertIn('id="aboutModal"', base_template)
@@ -810,8 +810,8 @@ class FrontendSecurityTests(unittest.TestCase):
         self.assertIn(
             "https://github.com/acdiost/openhpc-webui", base_template
         )
-        self.assertIn('onclick="openAboutModal()"', sidebar_template)
-        self.assertIn('class="sidebar-actions"', sidebar_template)
+        self.assertIn('onclick="openAboutModal()"', topbar_template)
+        self.assertIn('id="ccUserPopover"', topbar_template)
 
     def test_sidebar_navigation_hides_scrollbar_without_disabling_scroll(self):
         project_root = Path(__file__).parents[1]

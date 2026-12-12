@@ -1,37 +1,69 @@
-{% extends "base.html" %} {#
-============================================================ 组管理页 路由: GET
-/groups ============================================================ #} {% block
-title %}组管理{% endblock %} {% block breadcrumb_title %}组管理{% endblock %} {#
-══════════════════════════════════════════════════════════ 主体内容
-══════════════════════════════════════════════════════════ #} {% block content
-%}
+{% extends "base.html" %}
+{#
+============================================================
+组管理页
+路由: GET /groups
+============================================================
+#}
+{% block title %}组管理{% endblock %}
+{% block breadcrumb_title %}组管理{% endblock %}
 
-<!-- 页面标题行 -->
-<div class="flex justify-between items-center" style="margin-bottom: 24px">
-    <h2 style="font-size: 28px; font-weight: 700">组管理</h2>
-    <button class="btn btn-primary" onclick="showCreateGroupModal()">
-        + 创建组
-    </button>
+{% block content %}
+<div class="cc-page-header">
+    <div>
+        <h2 class="cc-page-title">组管理</h2>
+        <p class="cc-page-subtitle">维护系统用户组、GID 映射与成员归属关系。</p>
+    </div>
+    <div class="cc-page-actions">
+        <button class="btn btn-secondary" type="button" onclick="loadGroups()">
+            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            刷新
+        </button>
+        <button class="btn btn-primary" type="button" onclick="showCreateGroupModal()">
+            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            创建组
+        </button>
+    </div>
 </div>
 
 <!-- 组列表卡片 -->
 <div class="card">
-    <div class="flex justify-between items-center" style="margin-bottom: 16px">
-        <h3 class="card-title" style="margin-bottom: 0">系统组列表</h3>
-        <span style="color: #6b7280; font-size: 14px">
+    <div class="cc-table-toolbar">
+        <div class="cc-table-toolbar-left">
+            <div class="cc-search-box">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" stroke-width="2" />
+                    <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                    type="search"
+                    id="groupSearchInput"
+                    placeholder="搜索组名、GID、成员或描述…"
+                    oninput="renderGroupsTable()"
+                    style="width: 240px;"
+                />
+            </div>
+        </div>
+        <span class="cc-table-toolbar-meta">
             总计: <strong id="groupCount">—</strong> 个组
         </span>
     </div>
+
     <div class="data-table-scroll" role="region" aria-label="系统组列表" tabindex="0">
-        <table class="table data-table data-table--medium has-actions" id="groupsTable" data-paginate="true">
+        <table class="table data-table has-actions" id="groupsTable" data-paginate="true" style="min-width: 780px;">
             <thead>
                 <tr>
-                    <th>组名</th>
-                    <th class="col-number">GID</th>
-                    <th class="col-number">成员数量</th>
-                    <th>成员列表</th>
-                    <th>描述</th>
-                    <th class="col-actions">操作</th>
+                    <th style="width: 18%;">组名</th>
+                    <th class="col-number" style="width: 10%;">GID</th>
+                    <th class="col-number" style="width: 10%;">成员数</th>
+                    <th style="width: 28%;">成员列表</th>
+                    <th style="width: 22%;">描述</th>
+                    <th class="col-actions" style="width: 136px;">操作</th>
                 </tr>
             </thead>
             <tbody id="groupsTableBody">
@@ -45,78 +77,42 @@ title %}组管理{% endblock %} {% block breadcrumb_title %}组管理{% endblock
     </div>
 </div>
 
-<!-- 操作说明卡片 -->
-<div class="card" style="margin-top: 20px; background-color: #eff6ff; border-left: 4px solid #3b82f6">
-    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #1e40af">
-        <span aria-hidden="true" style="margin-right: 8px">ⓘ</span>组管理说明
-    </h3>
-    <ul style="list-style: disc; margin-left: 24px; color: #1e40af; font-size: 14px; line-height: 1.8">
+<details class="card cc-help-details">
+    <summary>组管理说明（点击展开）</summary>
+    <ul>
         <li>点击“创建组”新增身份用户组，GID 需保持唯一</li>
         <li>成员变更会同步到当前身份后端</li>
         <li>删除组前请先确认没有用户或业务依赖该组，删除操作无法撤销</li>
     </ul>
-</div>
+</details>
+{% endblock %}
 
-{% endblock %} {# ══════════════════════════════════════════════════════════
-弹窗层 ══════════════════════════════════════════════════════════ #} {% block
-modals %}
-
+{% block modals %}
 <!-- 创建组弹窗 -->
 <div id="createGroupModal" class="modal" style="display: none">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 520px">
         <div class="modal-header">
             <h3>创建新组</h3>
-            <button class="modal-close" onclick="closeCreateGroupModal()">
-                &times;
-            </button>
+            <button type="button" class="modal-close" onclick="closeCreateGroupModal()">&times;</button>
         </div>
         <form id="createGroupForm" onsubmit="handleCreateGroup(event)">
-            <div class="form-group">
-                <label for="create_group_name">组名</label>
-                <input
-                    type="text"
-                    id="create_group_name"
-                    name="name"
-                    required
-                    autocomplete="off"
-                />
-            </div>
-            <div class="form-group">
-                <label for="create_group_gid">GID</label>
-                <input
-                    type="number"
-                    id="create_group_gid"
-                    name="gid"
-                    required
-                    min="1000"
-                />
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="create_group_name">组名 *</label>
+                    <input type="text" id="create_group_name" name="name" required autocomplete="off" placeholder="如 research" />
+                </div>
+                <div class="form-group">
+                    <label for="create_group_gid">GID *</label>
+                    <input type="number" id="create_group_gid" name="gid" required min="1000" placeholder="如 2001" />
+                </div>
             </div>
             <div class="form-group"{% if identity_backend == 'system' %} style="display:none"{% endif %}>
                 <label for="create_group_description">描述</label>
-                <textarea
-                    id="create_group_description"
-                    name="description"
-                    rows="3"
-                    style="
-                        width: 100%;
-                        padding: 8px 12px;
-                        border: 1px solid #d1d5db;
-                        border-radius: 6px;
-                        font-size: 14px;
-                        font-family: inherit;
-                        resize: vertical;
-                    "
-                ></textarea>
+                <textarea id="create_group_description" name="description" rows="3" placeholder="可选，说明该用户组用途"></textarea>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeCreateGroupModal()"
-                >
-                    取消
-                </button>
-                <button type="submit" class="btn btn-primary">创建</button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreateGroupModal()">取消</button>
+                <button type="submit" class="btn btn-primary">创建组</button>
             </div>
         </form>
     </div>
@@ -124,70 +120,38 @@ modals %}
 
 <!-- 编辑组弹窗 -->
 <div id="editGroupModal" class="modal" style="display: none">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 520px">
         <div class="modal-header">
             <h3>编辑组</h3>
-            <button class="modal-close" onclick="closeEditGroupModal()">
-                &times;
-            </button>
+            <button type="button" class="modal-close" onclick="closeEditGroupModal()">&times;</button>
         </div>
         <form id="editGroupForm" onsubmit="handleEditGroup(event)">
             <input type="hidden" id="edit_group_name" name="name" />
-            <div class="form-group">
-                <label>组名</label>
-                <input
-                    type="text"
-                    id="edit_group_name_display"
-                    disabled
-                    style="background-color: #f3f4f6; cursor: not-allowed"
-                />
-            </div>
-            <div class="form-group">
-                <label for="edit_group_gid">GID</label>
-                <input
-                    type="number"
-                    id="edit_group_gid"
-                    name="gid"
-                />
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="edit_group_name_display">组名</label>
+                    <input type="text" id="edit_group_name_display" disabled />
+                </div>
+                <div class="form-group">
+                    <label for="edit_group_gid">GID</label>
+                    <input type="number" id="edit_group_gid" name="gid" />
+                </div>
             </div>
             <div class="form-group"{% if identity_backend == 'system' %} style="display:none"{% endif %}>
                 <label for="edit_group_description">描述</label>
-                <textarea
-                    id="edit_group_description"
-                    name="description"
-                    rows="3"
-                    style="
-                        width: 100%;
-                        padding: 8px 12px;
-                        border: 1px solid #d1d5db;
-                        border-radius: 6px;
-                        font-size: 14px;
-                        font-family: inherit;
-                        resize: vertical;
-                    "
-                ></textarea>
+                <textarea id="edit_group_description" name="description" rows="3"></textarea>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeEditGroupModal()"
-                >
-                    取消
-                </button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditGroupModal()">取消</button>
                 <button type="submit" class="btn btn-primary">保存</button>
             </div>
         </form>
     </div>
 </div>
+{% endblock %}
 
-{% endblock %} {# ══════════════════════════════════════════════════════════
-页面脚本（logout 已在 base.html 全局定义，此处无需重复）
-══════════════════════════════════════════════════════════ #} {% block
-page_scripts %}
+{% block page_scripts %}
 <script>
-    /* ── 数据加载 ─────────────────────────────────────────── */
-
     let loadedGroups = [];
 
     function escapeHtml(value) {
@@ -196,51 +160,57 @@ page_scripts %}
         })[character]);
     }
 
-    async function loadGroups() {
+    function renderGroupsTable() {
         const tbody = document.getElementById("groupsTableBody");
-        const groups = await fetchGroups();
+        const query = String(document.getElementById("groupSearchInput")?.value || "").trim().toLowerCase();
+        const items = loadedGroups
+            .map((group, groupIndex) => ({ group, groupIndex }))
+            .filter(({ group }) => {
+                if (!query) return true;
+                const hay = [group.name, group.gid, group.description, ...(group.members || [])].join(" ").toLowerCase();
+                return hay.includes(query);
+            });
 
-        if (!groups || groups.length === 0) {
-            tbody.innerHTML =
-                '<tr><td colspan="6" class="text-center py-8 text-gray-500">暂无组数据</td></tr>';
-            document.getElementById("groupCount").textContent = "0";
+        document.getElementById("groupCount").textContent = query
+            ? `${items.length} / ${loadedGroups.length}`
+            : String(loadedGroups.length);
+
+        if (items.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-gray-500">${query ? "没有匹配的组" : "暂无组数据"}</td></tr>`;
             return;
         }
 
-        loadedGroups = groups;
-
-        tbody.innerHTML = groups
-            .map((group, groupIndex) => {
-                const memberPreview =
-                    group.members && group.members.length > 0
-                        ? group.members.slice(0, 3).join(", ") +
-                          (group.members.length > 3
-                              ? ` … 共 ${group.members.length} 人`
-                              : "")
-                        : "—";
+        tbody.innerHTML = items
+            .map(({ group, groupIndex }) => {
+                const members = group.members || [];
+                const memberTitle = members.join(", ");
+                const memberHtml = members.length > 0
+                    ? `<div class="cc-chip-list" title="${escapeHtml(memberTitle)}">
+                        ${members.slice(0, 4).map((m) => `<span class="cc-chip-tag">${escapeHtml(m)}</span>`).join("")}
+                        ${members.length > 4 ? `<span class="cc-cell-sub" style="margin-top:0;">+${members.length - 4}</span>` : ""}
+                      </div>`
+                    : '<span style="color:var(--cc-text-faint);">—</span>';
                 return `
                 <tr>
-                    <td><strong>${escapeHtml(group.name)}</strong></td>
-                    <td class="col-number">${escapeHtml(group.gid)}</td>
-                    <td class="col-number">${group.members ? group.members.length : 0}</td>
-                    <td style="font-size: 13px; color: #6b7280;">${escapeHtml(memberPreview)}</td>
-                    <td>${escapeHtml(group.description || "—")}</td>
+                    <td><strong class="cc-cell-primary">${escapeHtml(group.name)}</strong></td>
+                    <td class="col-number cc-mono">${escapeHtml(group.gid)}</td>
+                    <td class="col-number cc-mono">${members.length}</td>
+                    <td>${memberHtml}</td>
+                    <td><span class="cc-cell-ellipsis" style="color:var(--cc-text-secondary);" title="${escapeHtml(group.description || "")}">${escapeHtml(group.description || "—")}</span></td>
                     <td class="col-actions"><div class="data-table-actions">
-                        <button class="btn btn-secondary"
-                                style="padding: 4px 12px; font-size: 12px; margin-right: 4px;"
-                                onclick="showEditGroupModal(loadedGroups[${groupIndex}].name)">编辑</button>
-                        <button class="btn"
-                                style="padding: 4px 12px; font-size: 12px; background-color: #dc3023; color: white;"
-                                onclick="deleteGroupConfirm(loadedGroups[${groupIndex}].name)">删除</button>
+                        <button class="btn btn-secondary btn-sm" onclick="showEditGroupModal(loadedGroups[${groupIndex}].name)">编辑</button>
+                        <button class="btn btn-danger-soft btn-sm" onclick="deleteGroupConfirm(loadedGroups[${groupIndex}].name)">删除</button>
                     </div></td>
                 </tr>`;
             })
             .join("");
-
-        document.getElementById("groupCount").textContent = groups.length;
     }
 
-    /* ── 创建组 ───────────────────────────────────────────── */
+    async function loadGroups() {
+        const groups = await fetchGroups();
+        loadedGroups = groups || [];
+        renderGroupsTable();
+    }
 
     function showCreateGroupModal() {
         document.getElementById("createGroupForm").reset();
@@ -267,8 +237,6 @@ page_scripts %}
         }
     }
 
-    /* ── 编辑组 ───────────────────────────────────────────── */
-
     async function showEditGroupModal(groupName) {
         const groups = await fetchGroups();
         const target = groups.find((g) => g.name === groupName);
@@ -280,8 +248,7 @@ page_scripts %}
         document.getElementById("edit_group_name").value = groupName;
         document.getElementById("edit_group_name_display").value = groupName;
         document.getElementById("edit_group_gid").value = target.gid || "";
-        document.getElementById("edit_group_description").value =
-            target.description || "";
+        document.getElementById("edit_group_description").value = target.description || "";
         document.getElementById("editGroupModal").style.display = "flex";
     }
 
@@ -310,16 +277,14 @@ page_scripts %}
         }
     }
 
-    /* ── 删除组 ───────────────────────────────────────────── */
-
     async function deleteGroupConfirm(groupName) {
-        if (!confirm(`确定要删除组 "${groupName}" 吗？此操作无法撤销！`))
-            return;
+        const ok = typeof confirmActionModal === "function"
+            ? await confirmActionModal("删除组", `确定要删除组 "${groupName}" 吗？此操作无法撤销！`, { confirmText: "确认删除", danger: true })
+            : confirm(`确定要删除组 "${groupName}" 吗？此操作无法撤销！`);
+        if (!ok) return;
         const success = await deleteGroup(groupName);
         if (success) loadGroups();
     }
-
-    /* ── 页面初始化 ───────────────────────────────────────── */
 
     document.addEventListener("DOMContentLoaded", () => {
         loadGroups();

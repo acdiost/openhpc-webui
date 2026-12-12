@@ -1,153 +1,177 @@
-{% extends "base.html" %} {#
-============================================================ 系统概览 / 仪表盘
-路由: GET / ============================================================ #} {%
-block title %}系统概览{% endblock %} {% block head_extra %} {#
-页面加载后立即跳转到作业管理（当前首页为跳转占位页） #} {#
-<meta http-equiv="refresh" content="0; url=/jobs" /> #} {% endblock %} {% block
-breadcrumb_title %}系统概览{% endblock %} {% block content %} {# ── 页面标题行
-── #}
-<div
-    style="
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        margin-bottom: 24px;
-    "
->
-    <h2 style="font-size: 28px; font-weight: 700">系统概览</h2>
-    <button class="btn btn-secondary" onclick="refreshDashboard(this)">
-        <svg
-            style="
-                width: 16px;
-                height: 16px;
-                display: inline-block;
-                margin-right: 4px;
-                vertical-align: -3px;
-            "
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-        >
-            <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-            />
-        </svg>
-        刷新
-    </button>
+{% extends "base.html" %}
+{# ============================================================
+   系统概览 / 管理员云控制台仪表盘
+   路由: GET /
+   ============================================================ #}
+{% block title %}系统概览{% endblock %}
+{% block breadcrumb_title %}系统概览{% endblock %}
+
+{% block content %}
+<div class="cc-page-header">
+    <div>
+        <div class="cc-page-title-row">
+            <h2 class="cc-page-title">系统概览</h2>
+            <span class="cc-code-chip">{{ cluster_name or 'slurm' }}</span>
+        </div>
+        <p class="cc-page-subtitle">实时聚合集群算力水位、作业负载与分区节点健康状态。</p>
+    </div>
+    <div class="cc-page-actions">
+        <span id="dashboardUpdatedAt" style="font-size: 12px; color: var(--cc-text-faint);">实时加载中…</span>
+        <button class="btn btn-secondary" onclick="refreshDashboard(this)">
+            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            刷新
+        </button>
+    </div>
 </div>
 
-{# ── 统计卡片组 ── #}
-<div class="stats-grid" style="margin-bottom: 24px">
-    <div class="stat-card">
-        <div class="stat-label">用户总数</div>
-        <div class="stat-value" id="stat-users" style="color: #dc3023">—</div>
-    </div>
+{# ── 4 项高密度 KPI 卡片 ── #}
+<div class="cc-kpi-grid">
+    <a href="/nodes" class="stat-card" style="text-decoration: none; display: block;">
+        <div class="stat-label">空闲 / 总节点</div>
+        <div style="display: flex; align-items: baseline; gap: 6px;">
+            <div class="stat-value" id="stat-idle" style="color: #059669;">—</div>
+            <span id="stat-total-nodes" class="cc-tnum" style="font-size: 13px; color: var(--cc-text-muted);">/ — 节点</span>
+        </div>
+        <div class="cc-seg-bar" id="kpiNodeBar">
+            <span class="cc-seg-fill" id="kpiNodeAlloc" style="width: 0%; background: #2563eb;"></span>
+            <span class="cc-seg-fill" id="kpiNodeIdle" style="width: 0%; background: #10b981;"></span>
+            <span class="cc-seg-fill" id="kpiNodeOffline" style="width: 0%; background: #dc2626;"></span>
+        </div>
+        <div style="margin-top: 8px; font-size: 12px; color: var(--cc-text-muted); display: flex; justify-content: space-between;">
+            <span id="stat-alloc-meta">已分配 —</span>
+            <span id="stat-offline-meta">离线 —</span>
+        </div>
+    </a>
 
-    <div class="stat-card">
+    <a href="/jobs" class="stat-card" style="text-decoration: none; display: block;">
         <div class="stat-label">运行中作业</div>
-        <div class="stat-value" id="stat-running" style="color: #10b981">—</div>
-    </div>
+        <div class="stat-value" id="stat-running" style="color: #059669;">—</div>
+        <div class="cc-seg-bar">
+            <span class="cc-seg-fill" id="kpiJobRunningBar" style="width: 0%; background: #10b981;"></span>
+            <span class="cc-seg-fill" id="kpiJobPendingBar" style="width: 0%; background: #f59e0b;"></span>
+        </div>
+        <div style="margin-top: 8px; font-size: 12px; color: var(--cc-text-muted);">点击查看实时作业队列 →</div>
+    </a>
 
-    <div class="stat-card">
+    <a href="/jobs" class="stat-card" style="text-decoration: none; display: block;">
         <div class="stat-label">排队中作业</div>
-        <div class="stat-value" id="stat-pending" style="color: #f59e0b">—</div>
+        <div class="stat-value" id="stat-pending" style="color: #d97706;">—</div>
+        <div style="margin-top: 16px; font-size: 12px; color: var(--cc-text-muted);">等待 Slurm 调度分配</div>
+    </a>
+
+    <a href="/users" class="stat-card" style="text-decoration: none; display: block;">
+        <div class="stat-label">注册用户总数</div>
+        <div class="stat-value" id="stat-users" style="color: #dc3023;">—</div>
+        <div style="margin-top: 16px; font-size: 12px; color: var(--cc-text-muted);">
+            身份目录：{{ 'Linux / PAM' if identity_backend == 'system' else 'LDAP 目录' }}
+        </div>
+    </a>
+</div>
+
+{# ── Bento 中段：分区资源水位 (7) + 待关注提醒与快捷入口 (5) ── #}
+<div class="cc-bento-grid">
+    <div class="card" style="margin-bottom: 0;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+            <div>
+                <h3 class="card-title" style="margin-bottom: 2px;">集群分区资源水位</h3>
+                <div style="font-size: 12px; color: var(--cc-text-muted);">按 Slurm 分区汇总已分配、空闲与离线节点分布</div>
+            </div>
+            <a href="/partitions" class="btn btn-secondary" style="font-size: 12px; padding: 5px 11px;">分区管理 →</a>
+        </div>
+        <div id="partitionWatermarks">
+            <div class="text-center py-8 text-gray-500">加载中…</div>
+        </div>
     </div>
 
-    <div class="stat-card">
-        <div class="stat-label">空闲节点</div>
-        <div class="stat-value" id="stat-idle" style="color: #6b7280">—</div>
+    <div class="card" style="margin-bottom: 0;">
+        <div style="margin-bottom: 14px;">
+            <h3 class="card-title" style="margin-bottom: 2px;">运行关注与快捷入口</h3>
+            <div style="font-size: 12px; color: var(--cc-text-muted);">异常分区/离线节点提醒与高频控制台跳转</div>
+        </div>
+        <div id="dashboardAlerts" style="margin-bottom: 14px;">
+            <div style="padding: 10px 12px; border-radius: 8px; background: var(--cc-bg-subtle); color: var(--cc-text-muted); font-size: 12.5px;">
+                正在检测集群健康状态…
+            </div>
+        </div>
+
+        <div style="font-size: 11.5px; font-weight: 700; color: var(--cc-text-muted); letter-spacing: 0.03em;">常用运维入口</div>
+        <div class="cc-quick-grid">
+            <a href="/nodes" class="cc-quick-tile">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2" />
+                </svg>
+                节点矩阵巡检
+            </a>
+            <a href="/users" class="cc-quick-tile">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="3.5" stroke-width="1.8" />
+                    <path stroke-linecap="round" stroke-width="1.8" d="M5 20v-1a7 7 0 0114 0v1" />
+                </svg>
+                用户与配额
+            </a>
+            <a href="/jobs" class="cc-quick-tile">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 12h6m-6 4h4" />
+                </svg>
+                调度作业队列
+            </a>
+            {% if terminal_enabled %}
+            <a href="/terminal" class="cc-quick-tile">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2" stroke-width="1.8" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 9l3 3-3 3m5 0h5" />
+                </svg>
+                打开 Web 终端
+            </a>
+            {% else %}
+            <a href="/accounts" class="cc-quick-tile">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="2" stroke-width="1.8" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 9h10M7 13h6" />
+                </svg>
+                集群账户管理
+            </a>
+            {% endif %}
+        </div>
     </div>
 </div>
 
-{# ── 近期作业卡片 ── #}
-<div class="card" style="margin-bottom: 20px">
-    <div
-        style="
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-        "
-    >
-        <h3 class="card-title" style="margin-bottom: 0">近期活动作业</h3>
-        <a
-            href="/jobs"
-            class="btn btn-secondary"
-            style="font-size: 13px; padding: 6px 14px"
-        >
-            查看全部 →
-        </a>
+{# ── 近期活动作业卡片 ── #}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <div>
+            <h3 class="card-title" style="margin-bottom: 2px;">近期活动作业</h3>
+            <div style="font-size: 12px; color: var(--cc-text-muted);">展示当前队列前 8 条活动作业</div>
+        </div>
+        <a href="/jobs" class="btn btn-secondary" style="font-size: 12px; padding: 5px 11px;">查看全部 →</a>
     </div>
-    <div style="overflow-x: auto">
-        <table class="table" id="recentJobsTable">
+    <div class="data-table-scroll" role="region" aria-label="近期活动作业" tabindex="0">
+        <table class="table data-table" id="recentJobsTable">
             <thead>
                 <tr>
-                    <th>作业 ID</th>
+                    <th class="col-number">作业 ID</th>
                     <th>用户</th>
                     <th>分区</th>
-                    <th>状态</th>
+                    <th class="col-status">状态</th>
                     <th>运行时间</th>
-                    <th>核心数</th>
+                    <th class="col-number">核心数</th>
                     <th>节点</th>
                 </tr>
             </thead>
             <tbody id="recentJobsBody">
                 <tr>
-                    <td colspan="7" class="text-center py-8 text-gray-500">
-                        加载中…
-                    </td>
+                    <td colspan="7" class="text-center py-8 text-gray-500">加载中…</td>
                 </tr>
             </tbody>
         </table>
     </div>
 </div>
+{% endblock %}
 
-{# ── 集群分区状态卡片 ── #}
-<div class="card">
-    <div
-        style="
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 16px;
-        "
-    >
-        <h3 class="card-title" style="margin-bottom: 0">集群分区状态</h3>
-        <a
-            href="/partitions"
-            class="btn btn-secondary"
-            style="font-size: 13px; padding: 6px 14px"
-        >
-            分区管理 →
-        </a>
-    </div>
-    <div style="overflow-x: auto">
-        <table class="table" id="clusterStatusTable">
-            <thead>
-                <tr>
-                    <th>分区名称</th>
-                    <th>总节点</th>
-                    <th>已分配</th>
-                    <th>空闲</th>
-                    <th>离线</th>
-                    <th>状态</th>
-                </tr>
-            </thead>
-            <tbody id="clusterStatusBody">
-                <tr>
-                    <td colspan="6" class="text-center py-8 text-gray-500">
-                        加载中…
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-{% endblock %} {% block page_scripts %}
+{% block page_scripts %}
 <script>
     function escapeHtml(value) {
         return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -165,20 +189,23 @@ breadcrumb_title %}系统概览{% endblock %} {% block content %} {# ── 页�
         OUT_OF_MEMORY: { text: "内存溢出", cls: "badge-error" },
     };
 
-    /** 加载作业统计数字 */
     async function loadJobStats() {
         try {
             const data = await (await fetch("/api/slurm/jobs/stats")).json();
-            document.getElementById("stat-running").textContent =
-                data.running ?? "—";
-            document.getElementById("stat-pending").textContent =
-                data.pending ?? "—";
+            const running = Number(data.running ?? 0);
+            const pending = Number(data.pending ?? 0);
+            document.getElementById("stat-running").textContent = data.running ?? "—";
+            document.getElementById("stat-pending").textContent = data.pending ?? "—";
+            const total = running + pending;
+            if (total > 0) {
+                document.getElementById("kpiJobRunningBar").style.width = `${(running / total) * 100}%`;
+                document.getElementById("kpiJobPendingBar").style.width = `${(pending / total) * 100}%`;
+            }
         } catch (e) {
             console.warn("[dashboard] 作业统计加载失败", e);
         }
     }
 
-    /** 加载 LDAP 用户总数 */
     async function loadUserCount() {
         try {
             const data = await (await fetch("/api/ldap/users")).json();
@@ -193,7 +220,6 @@ breadcrumb_title %}系统概览{% endblock %} {% block content %} {# ── 页�
         }
     }
 
-    /** 加载近期活动作业（取前 8 条） */
     async function loadRecentJobs() {
         const tbody = document.getElementById("recentJobsBody");
         try {
@@ -214,13 +240,13 @@ breadcrumb_title %}系统概览{% endblock %} {% block content %} {# ── 页�
                     };
                     return `
                     <tr>
-                        <td><strong>${escapeHtml(job.job_id)}</strong></td>
-                        <td>${escapeHtml(job.user)}</td>
-                        <td>${escapeHtml(job.partition)}</td>
+                        <td class="cc-mono"><strong>${escapeHtml(job.job_id)}</strong></td>
+                        <td class="cc-mono">${escapeHtml(job.user)}</td>
+                        <td><span class="cc-code-chip">${escapeHtml(job.partition)}</span></td>
                         <td><span class="badge ${st.cls}">${escapeHtml(st.text)}</span></td>
-                        <td>${escapeHtml(job.time || "—")}</td>
-                        <td>${escapeHtml(job.cpus ?? job.alloc_cpus ?? "—")}</td>
-                        <td>${escapeHtml(job.nodes || "—")}</td>
+                        <td class="cc-mono">${escapeHtml(job.time || "—")}</td>
+                        <td class="cc-mono">${escapeHtml(job.cpus ?? job.alloc_cpus ?? "—")}</td>
+                        <td class="cc-mono">${escapeHtml(job.nodes || "—")}</td>
                     </tr>`;
                 })
                 .join("");
@@ -231,53 +257,114 @@ breadcrumb_title %}系统概览{% endblock %} {% block content %} {# ── 页�
         }
     }
 
-    /** 加载集群分区状态 */
     async function loadClusterStatus() {
-        const tbody = document.getElementById("clusterStatusBody");
+        const container = document.getElementById("partitionWatermarks");
+        const alertsBox = document.getElementById("dashboardAlerts");
+        let totalNodesSum = 0;
+        let allocTotal = 0;
         let idleTotal = 0;
+        let offlineTotal = 0;
+        const alertItems = [];
+
         try {
             const data = await (await fetch("/api/slurm/partitions")).json();
             const parts = data.partitions || [];
 
             if (parts.length === 0) {
-                tbody.innerHTML =
-                    '<tr><td colspan="6" class="text-center py-8 text-gray-500">暂无分区数据</td></tr>';
+                container.innerHTML =
+                    '<div class="text-center py-8 text-gray-500">暂无分区数据</div>';
+                alertsBox.innerHTML =
+                    '<div style="padding:10px 12px;border-radius:8px;background:var(--cc-bg-subtle);color:var(--cc-text-muted);font-size:12.5px;">暂无分区状态信息。</div>';
                 return;
             }
 
-            tbody.innerHTML = parts
+            container.innerHTML = parts
                 .map((p) => {
-                    const total = p.total_nodes ?? 0;
-                    const allocated = p.alloc_nodes ?? 0;
-                    const idle = p.idle_nodes ?? 0;
-                    const offline = p.offline_nodes ?? 0;
+                    const total = Number(p.total_nodes ?? 0);
+                    const allocated = Number(p.alloc_nodes ?? 0);
+                    const idle = Number(p.idle_nodes ?? 0);
+                    const offline = Number(p.offline_nodes ?? 0);
                     const isUp = (p.state || "").toUpperCase() === "UP";
+                    const denom = total > 0 ? total : 1;
+
+                    totalNodesSum += total;
+                    allocTotal += allocated;
                     idleTotal += idle;
+                    offlineTotal += offline;
+
+                    if (!isUp) {
+                        alertItems.push({
+                            danger: true,
+                            href: "/partitions",
+                            title: `分区 ${p.name} 处于停用状态`,
+                            desc: `共 ${total} 个节点受影响`,
+                        });
+                    } else if (offline > 0) {
+                        alertItems.push({
+                            danger: false,
+                            href: "/nodes",
+                            title: `分区 ${p.name} 有 ${offline} 台离线/排空节点`,
+                            desc: `已分配 ${allocated} · 空闲 ${idle} · 总计 ${total}`,
+                        });
+                    }
+
                     return `
-                    <tr>
-                        <td><strong>${escapeHtml(p.name)}</strong></td>
-                        <td>${escapeHtml(total)}</td>
-                        <td>${escapeHtml(allocated)}</td>
-                        <td>${escapeHtml(idle)}</td>
-                        <td>${escapeHtml(offline)}</td>
-                        <td>
-                            <span class="badge ${isUp ? "badge-success" : "badge-error"}">
-                                ${isUp ? "正常" : "停用"}
-                            </span>
-                        </td>
-                    </tr>`;
+                    <div class="cc-partition-item">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;">
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                <strong class="cc-mono" style="font-size:13.5px;">${escapeHtml(p.name)}</strong>
+                                <span class="badge ${isUp ? "badge-success" : "badge-error"}">${isUp ? "正常" : "停用"}</span>
+                            </div>
+                            <span class="cc-tnum" style="font-size:12px;color:var(--cc-text-secondary);">共 <strong>${escapeHtml(total)}</strong> 节点</span>
+                        </div>
+                        <div class="cc-seg-bar" style="margin-top:0;height:7px;">
+                            <span class="cc-seg-fill" style="width:${(allocated / denom) * 100}%;background:#2563eb;" title="已分配 ${allocated}"></span>
+                            <span class="cc-seg-fill" style="width:${(idle / denom) * 100}%;background:#10b981;" title="空闲 ${idle}"></span>
+                            <span class="cc-seg-fill" style="width:${(offline / denom) * 100}%;background:#dc2626;" title="离线 ${offline}"></span>
+                        </div>
+                        <div class="cc-tnum" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:7px;font-size:11.5px;color:var(--cc-text-muted);">
+                            <span>已分配 <strong style="color:#1e40af;">${escapeHtml(allocated)}</strong></span>
+                            <span>空闲 <strong style="color:#059669;">${escapeHtml(idle)}</strong></span>
+                            <span>离线 <strong style="color:${offline > 0 ? "#dc2626" : "inherit"};">${escapeHtml(offline)}</strong></span>
+                        </div>
+                    </div>`;
                 })
                 .join("");
 
             document.getElementById("stat-idle").textContent = idleTotal;
+            document.getElementById("stat-total-nodes").textContent = `/ ${totalNodesSum} 节点`;
+            document.getElementById("stat-alloc-meta").textContent = `已分配 ${allocTotal}`;
+            document.getElementById("stat-offline-meta").textContent = `离线 ${offlineTotal}`;
+            if (totalNodesSum > 0) {
+                document.getElementById("kpiNodeAlloc").style.width = `${(allocTotal / totalNodesSum) * 100}%`;
+                document.getElementById("kpiNodeIdle").style.width = `${(idleTotal / totalNodesSum) * 100}%`;
+                document.getElementById("kpiNodeOffline").style.width = `${(offlineTotal / totalNodesSum) * 100}%`;
+            }
+
+            if (alertItems.length === 0) {
+                alertsBox.innerHTML =
+                    '<div style="padding:11px 13px;border-radius:8px;background:var(--cc-success-bg);color:var(--cc-success);font-size:12.5px;font-weight:500;">当前所有分区运行正常，无离线或异常节点告警。</div>';
+            } else {
+                alertsBox.innerHTML = alertItems
+                    .slice(0, 4)
+                    .map((item) => `
+                        <a href="${item.href}" class="cc-alert-item${item.danger ? " is-danger" : ""}">
+                            <div style="min-width:0;">
+                                <div style="font-size:13px;font-weight:600;color:var(--cc-text-primary);">${escapeHtml(item.title)}</div>
+                                <div style="font-size:12px;color:var(--cc-text-muted);margin-top:2px;">${escapeHtml(item.desc)}</div>
+                            </div>
+                            <span style="font-size:12px;color:var(--cc-text-faint);flex-shrink:0;">查看 →</span>
+                        </a>
+                    `)
+                    .join("");
+            }
         } catch (e) {
             console.warn("[dashboard] 集群状态加载失败", e);
-            tbody.innerHTML =
-                '<tr><td colspan="6" class="text-center text-gray-400 py-6">暂无数据</td></tr>';
+            container.innerHTML =
+                '<div class="text-center text-gray-400 py-6">暂无数据</div>';
         }
     }
 
-    /** 刷新整个仪表盘 */
     async function refreshDashboard(btn) {
         if (btn) {
             btn.disabled = true;
@@ -289,11 +376,12 @@ breadcrumb_title %}系统概览{% endblock %} {% block content %} {# ── 页�
             loadRecentJobs(),
             loadClusterStatus(),
         ]);
+        const stamp = document.getElementById("dashboardUpdatedAt");
+        if (stamp) stamp.textContent = `已同步 ${new Date().toTimeString().slice(0, 8)}`;
         if (btn) {
             btn.disabled = false;
             btn.innerHTML = `
-            <svg style="width:16px;height:16px;display:inline-block;margin-right:4px;vertical-align:-3px;"
-                 fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
@@ -303,10 +391,15 @@ breadcrumb_title %}系统概览{% endblock %} {% block content %} {# ── 页�
     }
 
     document.addEventListener("DOMContentLoaded", () => {
-        loadJobStats();
-        loadUserCount();
-        loadRecentJobs();
-        loadClusterStatus();
+        Promise.allSettled([
+            loadJobStats(),
+            loadUserCount(),
+            loadRecentJobs(),
+            loadClusterStatus(),
+        ]).then(() => {
+            const stamp = document.getElementById("dashboardUpdatedAt");
+            if (stamp) stamp.textContent = `已同步 ${new Date().toTimeString().slice(0, 8)}`;
+        });
     });
 </script>
 {% endblock %}

@@ -4,37 +4,37 @@
 {% block head_extra %}
 <style>
     .resource-card { position: relative; overflow: hidden; }
-    .resource-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid rgba(148, 163, 184, .16); border-radius: inherit; }
-    .resource-liquid { position: relative; height: 132px; margin-top: 10px; padding: 13px 12px 10px; overflow: hidden; border: 1px solid #dbe4ee; border-radius: 8px; background: #f8fafc; }
-    .resource-liquid::after { content: ""; position: absolute; z-index: 0; top: 58px; right: 12px; left: 12px; height: 6px; border-radius: 999px; background: #e2e8f0; }
-    .resource-liquid-fill { position: absolute; z-index: 1; top: 58px; right: 12px; left: 12px; width: auto; height: 6px; border-radius: 999px; background: #38bdf8; transform: scaleX(var(--usage-ratio, 0)); transform-origin: left; transition: transform .6s ease, background-color .2s ease; }
-    .resource-liquid-fill::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(255, 255, 255, .25); }
-    .resource-liquid-label { position: relative; z-index: 2; display: block; color: #334155; font-size: 12px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-    .resource-liquid.is-warning .resource-liquid-fill { background: #f59e0b; }
-    .resource-liquid.is-critical .resource-liquid-fill { background: #ef4444; }
-    .resource-liquid.is-unlimited .resource-liquid-fill { background: #a78bfa; transform: scaleX(0); }
-    .resource-stat-lines { position: relative; z-index: 2; margin-top: 23px; padding-top: 8px; border-top: 1px solid #e2e8f0; font-size: 13px; line-height: 1.65; }
+    .resource-liquid { position: relative; height: 126px; margin-top: 8px; padding: 12px 12px 10px; overflow: hidden; border: 1px solid var(--cc-border-subtle); border-radius: var(--cc-radius-md); background: var(--cc-bg-subtle); }
+    .resource-liquid::after { content: ""; position: absolute; z-index: 0; top: 52px; right: 12px; left: 12px; height: 5px; border-radius: 999px; background: #e5e7eb; }
+    .resource-liquid-fill { position: absolute; z-index: 1; top: 52px; right: 12px; left: 12px; width: auto; height: 5px; border-radius: 999px; background: #2563eb; transform: scaleX(var(--usage-ratio, 0)); transform-origin: left; transition: transform .5s ease, background-color .2s ease; }
+    .resource-liquid-label { position: relative; z-index: 2; display: block; color: var(--cc-text-primary); font-family: var(--cc-font-mono); font-size: 12px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+    .resource-liquid.is-warning .resource-liquid-fill { background: #d97706; }
+    .resource-liquid.is-critical .resource-liquid-fill { background: #dc2626; }
+    .resource-liquid.is-unlimited .resource-liquid-fill { background: #8b5cf6; transform: scaleX(0); }
+    .resource-stat-lines { position: relative; z-index: 2; margin-top: 20px; padding-top: 8px; border-top: 1px solid var(--cc-border-subtle); font-size: 12.5px; line-height: 1.65; }
     .resource-stat-lines > div { display: flex; justify-content: space-between; gap: 12px; }
-    .resource-stat-lines span { color: #6b7280; }
-    .resource-stat-lines strong { color: #1f2937; font-weight: 600; }
+    .resource-stat-lines span { color: var(--cc-text-muted); }
+    .resource-stat-lines strong { color: var(--cc-text-primary); font-family: var(--cc-font-mono); font-weight: 600; font-variant-numeric: tabular-nums; }
     @media (prefers-reduced-motion: reduce) { .resource-liquid-fill { transition: none; } }
     @media (max-width: 640px) { .resource-liquid { height: 124px; padding-inline: 10px; } .resource-stat-lines { font-size: 12px; } .resource-liquid-fill { right: 10px; left: 10px; } }
 </style>
 {% endblock %}
 {% block content %}
-<div class="page-header" style="margin-bottom: 24px">
+<div class="cc-page-header">
     <div>
-        <h2 style="font-size: 28px; font-weight: 700">个人总览</h2>
-        <p style="margin-top: 6px; color: #6b7280">
-            欢迎回来，<strong id="dashboardUser">{{ user.get('cn', user.get('username', '用户')) }}</strong>
+        <h2 class="cc-page-title">个人总览</h2>
+        <p class="cc-page-subtitle">
+            欢迎回来，<strong id="dashboardUser">{{ user.get('cn', user.get('username', '用户')) }}</strong>，查看本月算力额度、近期作业与集群分区可用性。
         </p>
     </div>
-    <button class="btn btn-secondary" type="button" onclick="refreshUserDashboard(this)">
-        <svg style="width: 16px; height: 16px; display: inline-block; margin-right: 4px; vertical-align: -3px" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-        </svg>
-        刷新
-    </button>
+    <div class="cc-page-actions">
+        <button class="btn btn-secondary" type="button" onclick="refreshUserDashboard(this)">
+            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            刷新
+        </button>
+    </div>
 </div>
 
 <div class="stats-grid" style="margin-bottom: 24px">
@@ -121,17 +121,14 @@
     </div>
 </div>
 
-<!-- 操作说明卡片 -->
-<div class="card" style="margin-top: 20px; background-color: #eff6ff; border-left: 4px solid #3b82f6">
-    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #1e40af">
-        <span aria-hidden="true" style="margin-right: 8px">ⓘ</span>总览使用说明
-    </h3>
-    <ul style="list-style: disc; margin-left: 24px; color: #1e40af; font-size: 14px; line-height: 1.8">
+<details class="card cc-help-details">
+    <summary>总览使用说明（点击展开）</summary>
+    <ul>
         <li>顶部指标展示当前作业数量及本月 CPU/GPU 额度使用情况，点击“刷新”同步最新数据</li>
         <li>近期作业区域显示个人作业状态，点击“查看全部”可进入作业管理页筛选和取消作业</li>
         <li>分区状态中的空闲、占用和离线节点用于判断提交作业的资源可用性</li>
     </ul>
-</div>
+</details>
 {% endblock %}
 
 {% block page_scripts %}
@@ -203,13 +200,13 @@
             const state = MY_STATE_MAP[stateKey] || { text: job.state || "未知", cls: "badge-info" };
             const cpus = job.cpus ?? job.alloc_cpus;
             return `<tr>
-                <td><strong>${escapeHtml(job.job_id ?? "—")}</strong></td>
-                <td>${escapeHtml(job.name || "—")}</td>
+                <td class="col-number cc-mono"><strong>${escapeHtml(job.job_id ?? "—")}</strong></td>
+                <td class="cc-cell-primary">${escapeHtml(job.name || "—")}</td>
                 <td><span class="badge ${state.cls}">${escapeHtml(state.text)}</span></td>
-                <td>${escapeHtml(job.partition || "—")}</td>
-                <td class="col-number">${escapeHtml(cpus ?? "—")}</td>
-                <td>${escapeHtml(job._time)}</td>
-                <td>${escapeHtml(job._date)}</td>
+                <td><span class="cc-code-tag">${escapeHtml(job.partition || "—")}</span></td>
+                <td class="col-number cc-mono">${escapeHtml(cpus ?? "—")}</td>
+                <td class="cc-mono">${escapeHtml(job._time)}</td>
+                <td class="cc-mono" style="color:var(--cc-text-muted);">${escapeHtml(job._date)}</td>
             </tr>`;
         }).join("");
     }
@@ -223,11 +220,11 @@
         tbody.innerHTML = partitions.map((partition) => {
             const isUp = String(partition.state || "").toUpperCase() === "UP";
             return `<tr>
-                <td><strong>${escapeHtml(partition.name || "—")}</strong></td>
-                <td class="col-number">${escapeHtml(partition.total_nodes ?? 0)}</td>
-                <td class="col-number">${escapeHtml(partition.alloc_nodes ?? 0)}</td>
-                <td class="col-number">${escapeHtml(partition.idle_nodes ?? 0)}</td>
-                <td class="col-number">${escapeHtml(partition.offline_nodes ?? 0)}</td>
+                <td><strong class="cc-cell-primary">${escapeHtml(partition.name || "—")}</strong></td>
+                <td class="col-number cc-mono">${escapeHtml(partition.total_nodes ?? 0)}</td>
+                <td class="col-number cc-mono">${escapeHtml(partition.alloc_nodes ?? 0)}</td>
+                <td class="col-number cc-mono" style="color:${(partition.idle_nodes ?? 0) > 0 ? 'var(--cc-success)' : 'inherit'};">${escapeHtml(partition.idle_nodes ?? 0)}</td>
+                <td class="col-number cc-mono" style="color:${(partition.offline_nodes ?? 0) > 0 ? 'var(--cc-danger)' : 'var(--cc-text-muted)'};">${escapeHtml(partition.offline_nodes ?? 0)}</td>
                 <td><span class="badge ${isUp ? "badge-success" : "badge-error"}">${isUp ? "正常" : "停用"}</span></td>
             </tr>`;
         }).join("");

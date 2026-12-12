@@ -623,7 +623,12 @@ async function updateUserQuota(username, quotaGb) {
 
 // Reset user SSH key and download private key
 async function resetUserSshKey(username) {
-    if (!confirm(`确定要为用户 "${username}" 生成并重置 SSH 密钥吗？旧密钥将失效。`)) {
+    const confirmed = await confirmActionModal(
+        '重置 SSH 密钥',
+        `确定要为用户 "${username}" 生成并重置 SSH 密钥吗？旧密钥将立即失效。`,
+        { confirmText: '确认重置', danger: true }
+    );
+    if (!confirmed) {
         return false;
     }
     try {
@@ -806,8 +811,17 @@ function disableAutoRefresh() {
 
 // Toast notifications
 function showToast(message, type = 'info') {
+    let stack = document.getElementById('ccToastStack');
+    if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'ccToastStack';
+        stack.className = 'cc-toast-stack';
+        stack.setAttribute('aria-live', 'polite');
+        document.body.appendChild(stack);
+    }
+
     const toast = document.createElement('div');
-    toast.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg text-white text-sm font-medium z-50 animate-slide-in`;
+    toast.className = 'cc-toast px-6 py-3 rounded-lg shadow-lg text-white text-sm font-medium animate-slide-in';
 
     const colors = {
         success: 'bg-green-600',
@@ -817,15 +831,15 @@ function showToast(message, type = 'info') {
     };
 
     toast.classList.add(colors[type] || colors.info);
-    toast.textContent = message;
+    toast.textContent = String(message ?? '');
 
-    document.body.appendChild(toast);
+    stack.appendChild(toast);
 
     setTimeout(() => {
         toast.style.opacity = '0';
-        toast.style.transform = 'translateX(100%)';
-        setTimeout(() => toast.remove(), 300);
-    }, 3000);
+        toast.style.transform = 'translateX(24px)';
+        setTimeout(() => toast.remove(), 260);
+    }, 3200);
 }
 
 // Modal stack for managing multiple modals
@@ -836,33 +850,56 @@ function showModal(title, content, options = {}) {
     // Generate unique modal ID
     const modalId = 'modal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11);
 
-    // Create modal backdrop
+    // Create modal backdrop (above sticky topbar z-index: 60)
     const backdrop = document.createElement('div');
-    backdrop.className = 'fixed inset-0 bg-opacity-50 flex items-center justify-center z-50';
+    backdrop.className = 'fixed inset-0 flex items-center justify-center cc-modal-backdrop';
     backdrop.id = modalId;
-    backdrop.style.zIndex = 50 + modalStack.length; // Increment z-index for stacked modals
+    backdrop.style.zIndex = 1050 + modalStack.length;
+
+    const sizeMap = {
+        sm: 'cc-dyn-modal--sm',
+        md: 'cc-dyn-modal--md',
+        lg: 'cc-dyn-modal--lg',
+        xl: 'cc-dyn-modal--xl',
+        'max-w-md': 'cc-dyn-modal--sm',
+        'max-w-lg': 'cc-dyn-modal--md',
+        'max-w-2xl': 'cc-dyn-modal--lg',
+        'max-w-3xl': 'cc-dyn-modal--lg',
+        'max-w-6xl': 'cc-dyn-modal--xl',
+    };
+    const sizeClass = sizeMap[options.size || options.maxWidth] || 'cc-dyn-modal--lg';
 
     // Create modal content
     const modal = document.createElement('div');
-    const maxWidth = options.maxWidth || 'max-w-2xl';
-    modal.className = `bg-white rounded-lg p-6 ${maxWidth} w-full mx-4 shadow-xl max-h-90vh overflow-y-auto`;
+    modal.className = `cc-dyn-modal ${sizeClass}`;
 
-    modal.innerHTML = `
-        <div class="modal-scroll-header">
-            <h3 data-modal-title></h3>
-            <button type="button" onclick="closeModal('${modalId}')" class="modal-close" aria-label="关闭弹窗">&times;</button>
-        </div>
-        <div class="text-gray-700">
-            ${content}
-        </div>
-        <div class="flex justify-end mt-6">
-            <button onclick="closeModal('${modalId}')" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition">
+    const footerHtml = options.hideFooter
+        ? ''
+        : `<div class="cc-dyn-footer">
+            <button type="button" onclick="closeModal('${modalId}')" class="btn btn-secondary">
                 关闭
             </button>
+        </div>`;
+
+    modal.innerHTML = `
+        <div class="cc-dyn-header">
+            <div class="cc-dyn-header-main">
+                <h3 data-modal-title></h3>
+                ${options.subtitle ? '<p class="cc-dyn-subtitle" data-modal-subtitle></p>' : ''}
+            </div>
+            <button type="button" onclick="closeModal('${modalId}')" class="modal-close" aria-label="关闭弹窗">&times;</button>
         </div>
+        <div class="cc-dyn-body${options.flushBody ? ' cc-dyn-body--flush' : ''}">
+            ${content}
+        </div>
+        ${footerHtml}
     `;
     const modalTitle = modal.querySelector('[data-modal-title]');
     modalTitle.textContent = String(title ?? '');
+    if (options.subtitle) {
+        const subEl = modal.querySelector('[data-modal-subtitle]');
+        if (subEl) subEl.textContent = String(options.subtitle);
+    }
 
     backdrop.appendChild(modal);
     document.body.appendChild(backdrop);
@@ -885,90 +922,127 @@ function closeModal(modalId) {
         modalId = modalStack[modalStack.length - 1];
     }
 
+    const index = modalStack.indexOf(modalId);
+    if (index > -1) {
+        modalStack.splice(index, 1);
+    }
+
     const modal = document.getElementById(modalId);
     if (modal) {
+        modal.style.pointerEvents = 'none';
         modal.style.opacity = '0';
         setTimeout(() => {
             modal.remove();
-            // Remove from stack
-            const index = modalStack.indexOf(modalId);
-            if (index > -1) {
-                modalStack.splice(index, 1);
-            }
-        }, 200);
+        }, 180);
     }
 }
 
 // Confirmation Modal
-function showConfirmModal(title, message, onConfirm) {
+function showConfirmModal(title, message, onConfirm, options = {}) {
+    const existing = document.getElementById('confirmModal');
+    if (existing) {
+        existing.remove();
+        if (window._confirmCancelCallback) {
+            const prevCancel = window._confirmCancelCallback;
+            window._confirmCancelCallback = null;
+            prevCancel();
+        }
+    }
+
     // Create modal backdrop
     const backdrop = document.createElement('div');
-    backdrop.className = 'fixed inset-0 bg-opacity-50 flex items-center justify-center z-50';
+    backdrop.className = 'fixed inset-0 flex items-center justify-center cc-modal-backdrop';
     backdrop.id = 'confirmModal';
+    backdrop.style.zIndex = 1080;
 
     // Create modal content
     const modal = document.createElement('div');
-    modal.className = 'bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl';
+    modal.className = 'cc-dyn-modal cc-dyn-modal--sm';
 
     const header = document.createElement('div');
-    header.className = 'modal-scroll-header';
+    header.className = 'cc-dyn-header';
+    const headerMain = document.createElement('div');
+    headerMain.className = 'cc-dyn-header-main';
     const titleElement = document.createElement('h3');
     titleElement.textContent = String(title ?? '');
+    headerMain.appendChild(titleElement);
     const closeButton = document.createElement('button');
     closeButton.type = 'button';
     closeButton.className = 'modal-close';
     closeButton.setAttribute('aria-label', '关闭确认弹窗');
     closeButton.textContent = '×';
     closeButton.addEventListener('click', closeConfirmModal);
-    header.append(titleElement, closeButton);
+    header.append(headerMain, closeButton);
 
+    const body = document.createElement('div');
+    body.className = 'cc-dyn-body';
     const messageElement = document.createElement('p');
-    messageElement.className = 'text-gray-600 mb-6';
-    messageElement.style.whiteSpace = 'pre-line';
+    messageElement.style.cssText = 'margin:0;color:var(--cc-text-secondary);font-size:13.5px;line-height:1.65;white-space:pre-line;';
     messageElement.textContent = String(message ?? '');
+    body.appendChild(messageElement);
 
     const actions = document.createElement('div');
-    actions.className = 'flex gap-3 justify-end';
+    actions.className = 'cc-dyn-footer';
     const cancelButton = document.createElement('button');
     cancelButton.type = 'button';
-    cancelButton.className = 'px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition';
-    cancelButton.textContent = '取消';
+    cancelButton.className = 'btn btn-secondary';
+    cancelButton.textContent = options.cancelText || '取消';
     cancelButton.addEventListener('click', closeConfirmModal);
     const confirmButton = document.createElement('button');
     confirmButton.type = 'button';
-    confirmButton.className = 'px-4 py-2 text-white rounded-md transition';
-    confirmButton.style.backgroundColor = config.primaryColor;
-    confirmButton.textContent = '确认';
+    confirmButton.className = options.danger ? 'btn btn-danger' : 'btn btn-primary';
+    confirmButton.textContent = options.confirmText || '确认';
     confirmButton.addEventListener('click', confirmAction);
     actions.append(cancelButton, confirmButton);
-    modal.append(header, messageElement, actions);
+    modal.append(header, body, actions);
 
     backdrop.appendChild(modal);
     document.body.appendChild(backdrop);
 
-    // Store callback
+    // Store callbacks
     window._confirmCallback = onConfirm;
+    window._confirmCancelCallback = typeof options.onCancel === 'function' ? options.onCancel : null;
 
     // Close on backdrop click
     backdrop.addEventListener('click', (e) => {
         if (e.target === backdrop) closeConfirmModal();
     });
+    confirmButton.focus();
 }
 
 function closeConfirmModal() {
     const modal = document.getElementById('confirmModal');
     if (modal) {
+        modal.style.pointerEvents = 'none';
         modal.style.opacity = '0';
-        setTimeout(() => modal.remove(), 200);
+        setTimeout(() => modal.remove(), 180);
     }
+    const cancelCb = window._confirmCancelCallback;
     window._confirmCallback = null;
+    window._confirmCancelCallback = null;
+    if (cancelCb) cancelCb();
 }
 
 function confirmAction() {
-    if (window._confirmCallback) {
-        window._confirmCallback();
+    const cb = window._confirmCallback;
+    window._confirmCallback = null;
+    window._confirmCancelCallback = null;
+    const modal = document.getElementById('confirmModal');
+    if (modal) {
+        modal.style.pointerEvents = 'none';
+        modal.style.opacity = '0';
+        setTimeout(() => modal.remove(), 180);
     }
-    closeConfirmModal();
+    if (cb) cb();
+}
+
+function confirmActionModal(title, message, options = {}) {
+    return new Promise((resolve) => {
+        showConfirmModal(title, message, () => resolve(true), {
+            ...options,
+            onCancel: () => resolve(false),
+        });
+    });
 }
 
 // Delete user with confirmation
@@ -1107,8 +1181,9 @@ function refreshData(buttonId) {
 // Create user modal
 function showCreateUserModal() {
     const backdrop = document.createElement('div');
-    backdrop.className = 'fixed inset-0 bg-opacity-50 flex items-center justify-center z-50';
+    backdrop.className = 'fixed inset-0 flex items-center justify-center cc-modal-backdrop';
     backdrop.id = 'createUserModal';
+    backdrop.style.zIndex = 1050;
 
     const modal = document.createElement('div');
     modal.className = 'bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl';
@@ -1145,10 +1220,10 @@ function showCreateUserModal() {
                 <input type="password" name="password" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="留空则不设置密码">
             </div>
             <div class="flex gap-3 justify-end mt-6">
-                <button type="button" onclick="closeCreateUserModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition">
+                <button type="button" onclick="closeCreateUserModal()" class="btn btn-secondary">
                     取消
                 </button>
-                <button type="submit" class="px-4 py-2 text-white rounded-md transition" style="background-color: ${config.primaryColor};">
+                <button type="submit" class="btn btn-primary">
                     创建
                 </button>
             </div>
@@ -1232,6 +1307,7 @@ window.showModal = showModal;
 window.closeModal = closeModal;
 window.showToast = showToast;
 window.showConfirmModal = showConfirmModal;
+window.confirmActionModal = confirmActionModal;
 window.closeConfirmModal = closeConfirmModal;
 window.confirmAction = confirmAction;
 window.deleteUser = deleteUser;

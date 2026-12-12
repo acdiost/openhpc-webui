@@ -25,7 +25,23 @@ async function loadPartitions() {
     const partitions = await fetchPartitions();
     allPartitions = partitions;
     loadedPartitions = partitions;
-    renderPartitionsTable(partitions);
+    applyPartitionFilter();
+}
+
+function applyPartitionFilter() {
+    const query = String(document.getElementById('partitionSearchInput')?.value || '').trim().toLowerCase();
+    const filtered = allPartitions
+        .map((partition, partitionIndex) => ({ partition, partitionIndex }))
+        .filter(({ partition }) => {
+            if (!query) return true;
+            const hay = `${partition.name || ''} ${partition.state || ''} ${partition.node_state || ''} ${partition.max_time || ''}`.toLowerCase();
+            return hay.includes(query);
+        });
+    const meta = document.getElementById('partitionCountMeta');
+    if (meta) {
+        meta.textContent = query ? `显示 ${filtered.length} / ${allPartitions.length} 个分区` : `总计: ${allPartitions.length} 个分区`;
+    }
+    renderPartitionsTable(filtered);
 }
 
 // 加载所有节点
@@ -41,20 +57,24 @@ async function loadNodesConfig() {
 }
 
 // 渲染分区表格
-function renderPartitionsTable(partitions) {
+function renderPartitionsTable(items) {
     const tbody = document.getElementById('partitionsTableBody');
     if (!tbody) return;
 
-    if (partitions.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center text-gray-500 py-8">暂无分区数据</td></tr>';
+    const rows = Array.isArray(items) && items.length > 0 && items[0].partition
+        ? items
+        : (items || []).map((partition, partitionIndex) => ({ partition, partitionIndex }));
+
+    if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-gray-500 py-8">暂无分区数据</td></tr>';
         return;
     }
 
-    tbody.innerHTML = partitions.map((partition, partitionIndex) => {
+    tbody.innerHTML = rows.map(({ partition, partitionIndex }) => {
         const stateBadge = getStateBadge(partition.state);
-        const defaultBadge = partition.default
-            ? '<span class="badge badge-info">是</span>'
-            : '-';
+        const defaultTag = partition.default
+            ? '<span class="cc-chip-tag is-info" style="margin-left:6px;">默认</span>'
+            : '';
 
         // 解析节点状态
         const nodeStats = parseNodeStats(partition);
@@ -64,18 +84,21 @@ function renderPartitionsTable(partitions) {
 
         return `
             <tr>
-                <td><strong>${escapePartitionText(partition.name)}</strong></td>
+                <td>
+                    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
+                        <strong class="cc-cell-primary">${escapePartitionText(partition.name)}</strong>${defaultTag}
+                    </div>
+                </td>
                 <td class="col-status">${stateBadge}</td>
-                <td class="col-number">${nodeStats.total}</td>
-                <td class="col-number">${nodeStats.alloc}</td>
-                <td class="col-number">${nodeStats.idle}</td>
-                <td class="col-number">${nodeStats.down}</td>
+                <td class="col-number cc-mono">${nodeStats.total}</td>
+                <td class="col-number cc-mono">${nodeStats.alloc}</td>
+                <td class="col-number cc-mono" style="color:${nodeStats.idle > 0 ? 'var(--cc-success)' : 'inherit'};">${nodeStats.idle}</td>
+                <td class="col-number cc-mono" style="color:${nodeStats.down > 0 ? 'var(--cc-danger)' : 'var(--cc-text-muted)'};">${nodeStats.down}</td>
                 <td style="white-space: nowrap;">${nodeStateBadges}</td>
-                <td>${escapePartitionText(partition.max_time || '-')}</td>
-                <td class="col-status">${defaultBadge}</td>
+                <td><span class="cc-code-tag">${escapePartitionText(partition.max_time || 'INFINITE')}</span></td>
                 <td class="col-actions"><div class="data-table-actions">
-                    <button onclick="editPartition(loadedPartitions[${partitionIndex}].name)" class="btn btn-secondary" style="padding: 4px 12px; font-size: 12px; margin-right: 4px;">编辑</button>
-                    <button onclick="deletePartition(loadedPartitions[${partitionIndex}].name)" class="btn" style="padding: 4px 12px; font-size: 12px; background-color: #ef4444; color: white;">删除</button>
+                    <button onclick="editPartition(loadedPartitions[${partitionIndex}].name)" class="btn btn-secondary btn-sm">编辑</button>
+                    <button onclick="deletePartition(loadedPartitions[${partitionIndex}].name)" class="btn btn-danger-soft btn-sm">删除</button>
                 </div></td>
             </tr>
         `;
@@ -159,71 +182,76 @@ async function showCreatePartitionModal() {
     }
 
     const backdrop = document.createElement('div');
-    backdrop.className = 'fixed inset-0 bg-opacity-50 flex items-center justify-center z-50';
+    backdrop.className = 'fixed inset-0 flex items-center justify-center cc-modal-backdrop';
     backdrop.id = 'createPartitionModal';
+    backdrop.style.zIndex = 1050;
 
     const modal = document.createElement('div');
-    modal.className = 'bg-white rounded-lg p-6 max-w-2xl w-full mx-4 shadow-xl max-h-90vh overflow-y-auto';
+    modal.className = 'cc-dyn-modal cc-dyn-modal--lg';
 
     // 生成节点选择列表（使用配置文件中的节点，避免重复）
-    const nodesHTML = allNodesConfig.length > 0 ? generateNodesCheckboxes() : '<p class="text-gray-500">暂无可用节点，请先在节点管理页面创建节点配置</p>';
+    const nodesHTML = allNodesConfig.length > 0
+        ? generateNodesCheckboxes()
+        : '<div style="padding:18px;text-align:center;color:var(--cc-text-muted);font-size:13px;">暂无可用节点，请先在节点管理页面创建节点配置</div>';
 
     modal.innerHTML = `
-        <div class="modal-scroll-header">
-            <h3>创建新分区</h3>
+        <div class="cc-dyn-header">
+            <div class="cc-dyn-header-main">
+                <h3>创建新分区</h3>
+                <p class="cc-dyn-subtitle">配置写入 /etc/slurm/partition.conf 并自动执行 scontrol reconfigure</p>
+            </div>
             <button type="button" onclick="closeCreatePartitionModal()" class="modal-close" aria-label="关闭创建分区弹窗">&times;</button>
         </div>
-        <form id="createPartitionForm" class="space-y-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">分区名称 *</label>
-                <input type="text" name="name" required class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="partition_name">
-            </div>
-
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">选择节点 *</label>
-                <div class="border border-gray-300 rounded-md p-3 max-h-48 overflow-y-auto">
-                    ${nodesHTML}
+        <form id="createPartitionForm" class="cc-dyn-form">
+            <div class="cc-dyn-body">
+                <div class="cc-dyn-section">
+                    <div class="cc-dyn-section-title"><span>基础属性与访问控制</span></div>
+                    <div class="cc-dyn-grid-2" style="margin-bottom:12px;">
+                        <div class="cc-dyn-field">
+                            <label>分区名称 *</label>
+                            <input type="text" name="name" required placeholder="如 gpu_a100" autocomplete="off">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>状态</label>
+                            <select name="state">
+                                <option value="UP">UP（正常接收作业）</option>
+                                <option value="DOWN">DOWN（停用）</option>
+                                <option value="DRAIN">DRAIN（排空）</option>
+                            </select>
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>最大运行时长 (MaxTime)</label>
+                            <input type="text" name="max_time" placeholder="INFINITE 或 24:00:00">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>允许的用户组 (AllowGroups)</label>
+                            <input type="text" name="allow_groups" placeholder="group1,group2 或留空不限">
+                        </div>
+                    </div>
+                    <label for="defaultCheckbox" class="cc-dyn-check-card">
+                        <input type="checkbox" name="default" id="defaultCheckbox">
+                        <span><strong>设为集群默认分区</strong>（用户未指定 <code>-p</code> 时默认提交到此分区）</span>
+                    </label>
                 </div>
-                <p class="text-xs text-gray-500 mt-1">提示: 也可以手动输入节点范围（如 node[01-08]）</p>
-            </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">节点范围（手动输入）</label>
-                <input type="text" id="nodesManualInput" name="nodes_manual" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="node[01-08] 或留空使用上方勾选">
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">状态</label>
-                    <select name="state" class="w-full px-3 py-2 border border-gray-300 rounded-md">
-                        <option value="UP">UP</option>
-                        <option value="DOWN">DOWN</option>
-                        <option value="DRAIN">DRAIN</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">最大时间</label>
-                    <input type="text" name="max_time" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="INFINITE 或 24:00:00">
+                <div class="cc-dyn-section">
+                    <div class="cc-dyn-section-title">
+                        <span>节点归属 *</span>
+                        ${allNodesConfig.length > 0 ? '<div style="display:flex;gap:6px;"><button type="button" class="btn btn-ghost btn-sm" data-part-select-all style="height:24px;padding:0 8px;font-size:11.5px;">全选</button><button type="button" class="btn btn-ghost btn-sm" data-part-clear-all style="height:24px;padding:0 8px;font-size:11.5px;">清空</button></div>' : ''}
+                    </div>
+                    <div class="cc-node-pick-box" style="margin-bottom:12px;">
+                        ${nodesHTML}
+                    </div>
+                    <div class="cc-dyn-field">
+                        <label for="nodesManualInput">或手动输入节点范围（优先于上方勾选）</label>
+                        <input type="text" id="nodesManualInput" name="nodes_manual" placeholder="如 node[01-08] 或留空使用上方勾选">
+                    </div>
                 </div>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">允许的组 (AllowGroups)</label>
-                <input type="text" name="allow_groups" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="group1,group2 或留空">
-            </div>
-
-            <div class="flex items-center">
-                <input type="checkbox" name="default" id="defaultCheckbox" class="mr-2">
-                <label for="defaultCheckbox" class="text-sm text-gray-700">设为默认分区</label>
-            </div>
-
-            <div class="flex gap-3 justify-end mt-6 pt-4 border-t">
-                <button type="button" onclick="closeCreatePartitionModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition">
-                    取消
-                </button>
-                <button type="submit" class="px-4 py-2 text-white rounded-md transition" style="background-color: #dc3023;">
-                    创建分区
-                </button>
+            <div class="cc-dyn-footer">
+                <button type="button" onclick="closeCreatePartitionModal()" class="btn btn-secondary">取消</button>
+                <button type="submit" class="btn btn-primary">创建分区</button>
             </div>
         </form>
     `;
@@ -231,8 +259,16 @@ async function showCreatePartitionModal() {
     backdrop.appendChild(modal);
     document.body.appendChild(backdrop);
 
+    const formEl = document.getElementById('createPartitionForm');
+    formEl.querySelector('[data-part-select-all]')?.addEventListener('click', () => {
+        formEl.querySelectorAll('input[name="node_checkbox"]').forEach(cb => { cb.checked = true; });
+    });
+    formEl.querySelector('[data-part-clear-all]')?.addEventListener('click', () => {
+        formEl.querySelectorAll('input[name="node_checkbox"]').forEach(cb => { cb.checked = false; });
+    });
+
     // 处理表单提交
-    document.getElementById('createPartitionForm').addEventListener('submit', async (e) => {
+    formEl.addEventListener('submit', async (e) => {
         e.preventDefault();
         await handleCreatePartition(e.target);
     });
@@ -244,26 +280,23 @@ async function showCreatePartitionModal() {
 
 // 生成节点复选框列表（使用配置文件数据，避免重复）
 function generateNodesCheckboxes() {
-    if (allNodesConfig.length === 0) return '<p class="text-gray-500">无可用节点</p>';
+    if (allNodesConfig.length === 0) return '<div style="padding:16px;text-align:center;color:var(--cc-text-muted);font-size:13px;">无可用节点</div>';
 
-    return `
-        <div class="space-y-2">
-            ${allNodesConfig.map(node => {
-                // 构建配置信息显示
-                const cpuInfo = node.cpus ? `${node.cpus} CPUs` : 'N/A';
-                const memInfo = node.real_memory ? `${node.real_memory}MB` : '';
-                const configDisplay = [cpuInfo, memInfo].filter(x => x).join(' | ');
+    return allNodesConfig.map(node => {
+        const cpuInfo = node.cpus ? `${node.cpus} CPUs` : 'N/A';
+        const memInfo = node.real_memory ? `${node.real_memory} MB` : '';
+        const configDisplay = [cpuInfo, memInfo].filter(x => x).join(' · ');
 
-                return `
-                    <label class="flex items-center hover:bg-gray-50 p-2 rounded cursor-pointer">
-                        <input type="checkbox" name="node_checkbox" value="${escapePartitionText(node.name)}" class="mr-2">
-                        <span class="flex-1">${escapePartitionText(node.name)}</span>
-                        <span class="text-xs text-gray-500">${escapePartitionText(configDisplay)}</span>
-                    </label>
-                `;
-            }).join('')}
-        </div>
-    `;
+        return `
+            <label class="cc-node-pick-item">
+                <span class="cc-node-pick-left">
+                    <input type="checkbox" name="node_checkbox" value="${escapePartitionText(node.name)}">
+                    <span class="cc-node-pick-name">${escapePartitionText(node.name)}</span>
+                </span>
+                <span class="cc-node-pick-spec">${escapePartitionText(configDisplay)}</span>
+            </label>
+        `;
+    }).join('');
 }
 
 // 处理创建分区
@@ -318,55 +351,57 @@ function editPartition(partitionName) {
     }
 
     const backdrop = document.createElement('div');
-    backdrop.className = 'fixed inset-0 bg-opacity-50 flex items-center justify-center z-50';
+    backdrop.className = 'fixed inset-0 flex items-center justify-center cc-modal-backdrop';
     backdrop.id = 'editPartitionModal';
+    backdrop.style.zIndex = 1050;
 
     const modal = document.createElement('div');
-    modal.className = 'bg-white rounded-lg p-6 max-w-2xl w-full mx-4 shadow-xl max-h-90vh overflow-y-auto';
+    modal.className = 'cc-dyn-modal cc-dyn-modal--md';
 
     modal.innerHTML = `
-        <div class="modal-scroll-header">
-            <h3>编辑分区: ${escapePartitionText(partition.name)}</h3>
+        <div class="cc-dyn-header">
+            <div class="cc-dyn-header-main">
+                <h3>编辑分区：${escapePartitionText(partition.name)}</h3>
+                <p class="cc-dyn-subtitle">保存后自动更新 /etc/slurm/partition.conf 并重载集群</p>
+            </div>
             <button type="button" onclick="closeEditPartitionModal()" class="modal-close" aria-label="关闭编辑分区弹窗">&times;</button>
         </div>
-        <form id="editPartitionForm" class="space-y-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">节点范围</label>
-                <input type="text" name="nodes" value="${escapePartitionText(partition.nodes || '')}" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="node[01-08]">
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">状态</label>
-                    <select name="state" class="w-full px-3 py-2 border border-gray-300 rounded-md">
-                        <option value="UP" ${partition.state === 'UP' ? 'selected' : ''}>UP</option>
-                        <option value="DOWN" ${partition.state === 'DOWN' ? 'selected' : ''}>DOWN</option>
-                        <option value="DRAIN" ${partition.state === 'DRAIN' ? 'selected' : ''}>DRAIN</option>
-                    </select>
+        <form id="editPartitionForm" class="cc-dyn-form">
+            <div class="cc-dyn-body">
+                <div class="cc-dyn-field">
+                    <label>节点范围 (Nodes)</label>
+                    <input type="text" name="nodes" value="${escapePartitionText(partition.nodes || '')}" placeholder="如 node[01-08]">
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">最大时间</label>
-                    <input type="text" name="max_time" value="${escapePartitionText(partition.max_time || '')}" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="INFINITE 或 24:00:00">
+
+                <div class="cc-dyn-grid-2" style="margin-bottom:12px;">
+                    <div class="cc-dyn-field">
+                        <label>状态</label>
+                        <select name="state">
+                            <option value="UP" ${partition.state === 'UP' ? 'selected' : ''}>UP</option>
+                            <option value="DOWN" ${partition.state === 'DOWN' ? 'selected' : ''}>DOWN</option>
+                            <option value="DRAIN" ${partition.state === 'DRAIN' ? 'selected' : ''}>DRAIN</option>
+                        </select>
+                    </div>
+                    <div class="cc-dyn-field">
+                        <label>最大运行时长 (MaxTime)</label>
+                        <input type="text" name="max_time" value="${escapePartitionText(partition.max_time || '')}" placeholder="INFINITE 或 24:00:00">
+                    </div>
                 </div>
+
+                <div class="cc-dyn-field">
+                    <label>允许的用户组 (AllowGroups)</label>
+                    <input type="text" name="allow_groups" value="${escapePartitionText(partition.allow_groups || '')}" placeholder="group1,group2 或留空">
+                </div>
+
+                <label for="editDefaultCheckbox" class="cc-dyn-check-card">
+                    <input type="checkbox" name="default" id="editDefaultCheckbox" ${partition.default ? 'checked' : ''}>
+                    <span>设为默认分区</span>
+                </label>
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">允许的组 (AllowGroups)</label>
-                <input type="text" name="allow_groups" value="${escapePartitionText(partition.allow_groups || '')}" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="group1,group2">
-            </div>
-
-            <div class="flex items-center">
-                <input type="checkbox" name="default" id="editDefaultCheckbox" ${partition.default ? 'checked' : ''} class="mr-2">
-                <label for="editDefaultCheckbox" class="text-sm text-gray-700">设为默认分区</label>
-            </div>
-
-            <div class="flex gap-3 justify-end mt-6 pt-4 border-t">
-                <button type="button" onclick="closeEditPartitionModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition">
-                    取消
-                </button>
-                <button type="submit" class="px-4 py-2 text-white rounded-md transition" style="background-color: #dc3023;">
-                    更新
-                </button>
+            <div class="cc-dyn-footer">
+                <button type="button" onclick="closeEditPartitionModal()" class="btn btn-secondary">取消</button>
+                <button type="submit" class="btn btn-primary">保存分区</button>
             </div>
         </form>
     `;
@@ -432,3 +467,4 @@ window.editPartition = editPartition;
 window.closeEditPartitionModal = closeEditPartitionModal;
 window.deletePartition = deletePartition;
 window.loadPartitions = loadPartitions;
+window.applyPartitionFilter = applyPartitionFilter;

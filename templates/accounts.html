@@ -9,41 +9,66 @@
 {% block breadcrumb_title %}账户管理{% endblock %}
 
 {% block content %}
-<!-- 页面标题行 -->
-<div class="flex justify-between items-center" style="margin-bottom: 24px">
-    <h2 style="font-size: 28px; font-weight: 700">集群账户管理</h2>
-    <button class="btn btn-primary" onclick="showCreateAccountModal()">
-        + 创建账户
-    </button>
+<div class="cc-page-header">
+    <div>
+        <h2 class="cc-page-title">集群账户管理</h2>
+        <p class="cc-page-subtitle">维护 Slurm 计费账户、组织归属及账户级 CPU 核时 / GPU 卡时限额。</p>
+    </div>
+    <div class="cc-page-actions">
+        <button class="btn btn-secondary" type="button" onclick="loadAccounts()">
+            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            刷新
+        </button>
+        <button class="btn btn-primary" type="button" onclick="showCreateAccountModal()">
+            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            创建账户
+        </button>
+    </div>
 </div>
 
 <!-- 账户列表卡片 -->
 <div class="card">
-    <div class="flex justify-between items-center" style="margin-bottom: 16px">
-        <h3 class="card-title" style="margin-bottom: 0">账户列表</h3>
-        <span style="color: #6b7280; font-size: 14px">
+    <div class="cc-table-toolbar">
+        <div class="cc-table-toolbar-left">
+            <div class="cc-search-box">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" stroke-width="2" />
+                    <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                    type="search"
+                    id="accountSearchInput"
+                    placeholder="搜索账户名、组织或描述…"
+                    oninput="renderAccountsTable()"
+                    style="width: 240px;"
+                />
+            </div>
+        </div>
+        <span class="cc-table-toolbar-meta">
             总计: <strong id="accountCount">—</strong> 个账户
         </span>
     </div>
+
     <div class="data-table-scroll" role="region" aria-label="账户列表" tabindex="0">
-        <table class="table data-table data-table--medium has-actions" id="accountsTable" data-paginate="true">
+        <table class="table data-table has-actions" id="accountsTable" data-paginate="true" style="min-width: 880px;">
             <thead>
                 <tr>
-                    <th>账户名</th>
-                    <th>组织</th>
-                    <th>描述</th>
-                    <th>协调员</th>
-                    <th>标记</th>
-                    <th>CPU 核时</th>
-                    <th>剩余核时</th>
-                    <th>GPU 卡时</th>
-                    <th>剩余卡时</th>
-                    <th class="col-actions">操作</th>
+                    <th style="width: 22%;">账户与组织</th>
+                    <th style="width: 18%;">描述</th>
+                    <th style="width: 16%;">协调员 / 标记</th>
+                    <th style="width: 17%;">CPU 核时（剩余核时）</th>
+                    <th style="width: 17%;">GPU 卡时（剩余卡时）</th>
+                    <th class="col-actions" style="width: 178px;">操作</th>
                 </tr>
             </thead>
             <tbody id="accountsTableBody">
                 <tr>
-                    <td colspan="10" class="text-center py-8 text-gray-500">
+                    <td colspan="6" class="text-center py-8 text-gray-500">
                         加载中…
                     </td>
                 </tr>
@@ -52,93 +77,74 @@
     </div>
 </div>
 
-<!-- 操作说明卡片 -->
-<div class="card" style="margin-top: 20px; background-color: #eff6ff; border-left: 4px solid #3b82f6">
-    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #1e40af">
-        <span aria-hidden="true" style="margin-right: 8px">ⓘ</span>账户管理说明
-    </h3>
-    <ul style="list-style: disc; margin-left: 24px; color: #1e40af; font-size: 14px; line-height: 1.8">
+<details class="card cc-help-details">
+    <summary>账户管理说明（点击展开）</summary>
+    <ul>
         <li>先创建 Slurm 账户，再到“Slurm 用户关联”为用户建立账户关联</li>
         <li>可通过“额度”操作设置 CPU 核时和 GPU 卡时上限，留空表示不修改</li>
         <li>删除账户前请确认没有关联用户或正在运行的作业，操作无法撤销</li>
     </ul>
-</div>
-
-<div id="accountTresModal" class="modal" style="display:none">
-    <div class="modal-content" style="max-width:520px">
-        <div class="modal-header"><h3 id="accountTresModalTitle">账户核时/卡时限额</h3>
-            <button class="modal-close" onclick="closeAccountTresModal()">&times;</button></div>
-        <form id="accountTresForm" onsubmit="handleAccountTresSubmit(event)">
-            <input type="hidden" id="account_tres_name">
-            <div class="form-group"><label for="account_cpu_hours">CPU 核时上限（小时）</label>
-                <input type="number" id="account_cpu_hours" min="0" step="0.1" placeholder="留空表示不修改"></div>
-            <div class="form-group"><label for="account_gpu_hours">GPU 卡时上限（小时）</label>
-                <input type="number" id="account_gpu_hours" min="0" step="0.1" placeholder="留空表示不修改"></div>
-            <div class="form-group"><label for="account_tres_comment">Comment</label>
-                <input type="text" id="account_tres_comment" maxlength="478" required></div>
-            <div class="modal-footer"><button type="button" class="btn btn-secondary" onclick="closeAccountTresModal()">取消</button>
-                <button type="submit" class="btn btn-primary">保存额度</button></div>
-        </form>
-    </div>
-</div>
+</details>
 {% endblock %}
 
 {% block modals %}
-<!-- 创建账户弹窗 -->
-<div id="createAccountModal" class="modal" style="display: none">
-    <div class="modal-content">
+<!-- 账户核时/卡时限额弹窗 -->
+<div id="accountTresModal" class="modal" style="display: none">
+    <div class="modal-content" style="max-width: 540px">
         <div class="modal-header">
-            <h3>创建新账户</h3>
-            <button class="modal-close" onclick="closeCreateAccountModal()">
-                &times;
-            </button>
+            <h3 id="accountTresModalTitle">账户核时/卡时限额</h3>
+            <button type="button" class="modal-close" onclick="closeAccountTresModal()">&times;</button>
         </div>
-        <form id="createAccountForm" onsubmit="handleCreateAccount(event)">
-            <div class="form-group">
-                <label for="create_account_name">账户名</label>
-                <input
-                    type="text"
-                    id="create_account_name"
-                    name="name"
-                    required
-                    autocomplete="off"
-                />
+        <form id="accountTresForm" onsubmit="handleAccountTresSubmit(event)">
+            <input type="hidden" id="account_tres_name" />
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="account_cpu_hours">CPU 核时上限（小时）</label>
+                    <input type="number" id="account_cpu_hours" min="0" step="0.1" placeholder="留空表示不修改" />
+                </div>
+                <div class="form-group">
+                    <label for="account_gpu_hours">GPU 卡时上限（小时）</label>
+                    <input type="number" id="account_gpu_hours" min="0" step="0.1" placeholder="留空表示不修改" />
+                </div>
             </div>
             <div class="form-group">
-                <label for="create_account_org">组织</label>
-                <input
-                    type="text"
-                    id="create_account_org"
-                    name="organization"
-                    autocomplete="off"
-                />
+                <label for="account_tres_comment">Comment（变更说明）</label>
+                <input type="text" id="account_tres_comment" maxlength="478" required placeholder="填写额度调整原因或工单号" />
+                <p class="cc-form-note">至少填写一项额度；留空项保持原值不变。</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" onclick="closeAccountTresModal()">取消</button>
+                <button type="submit" class="btn btn-primary">保存额度</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 创建账户弹窗 -->
+<div id="createAccountModal" class="modal" style="display: none">
+    <div class="modal-content" style="max-width: 540px">
+        <div class="modal-header">
+            <h3>创建新账户</h3>
+            <button type="button" class="modal-close" onclick="closeCreateAccountModal()">&times;</button>
+        </div>
+        <form id="createAccountForm" onsubmit="handleCreateAccount(event)">
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="create_account_name">账户名 *</label>
+                    <input type="text" id="create_account_name" name="name" required autocomplete="off" placeholder="如 lab_ai" />
+                </div>
+                <div class="form-group">
+                    <label for="create_account_org">组织</label>
+                    <input type="text" id="create_account_org" name="organization" autocomplete="off" placeholder="如 计算机学院" />
+                </div>
             </div>
             <div class="form-group">
                 <label for="create_account_description">描述</label>
-                <textarea
-                    id="create_account_description"
-                    name="description"
-                    rows="3"
-                    style="
-                        width: 100%;
-                        padding: 8px 12px;
-                        border: 1px solid #d1d5db;
-                        border-radius: 6px;
-                        font-size: 14px;
-                        font-family: inherit;
-                        resize: vertical;
-                    "
-                ></textarea>
+                <textarea id="create_account_description" name="description" rows="3" placeholder="可选，说明该账户归属项目或用途"></textarea>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeCreateAccountModal()"
-                >
-                    取消
-                </button>
-                <button type="submit" class="btn btn-primary">创建</button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreateAccountModal()">取消</button>
+                <button type="submit" class="btn btn-primary">创建账户</button>
             </div>
         </form>
     </div>
@@ -146,58 +152,29 @@
 
 <!-- 编辑账户弹窗 -->
 <div id="editAccountModal" class="modal" style="display: none">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 540px">
         <div class="modal-header">
             <h3>编辑账户</h3>
-            <button class="modal-close" onclick="closeEditAccountModal()">
-                &times;
-            </button>
+            <button type="button" class="modal-close" onclick="closeEditAccountModal()">&times;</button>
         </div>
         <form id="editAccountForm" onsubmit="handleEditAccount(event)">
             <input type="hidden" id="edit_account_name" name="name" />
-            <div class="form-group">
-                <label>账户名</label>
-                <input
-                    type="text"
-                    id="edit_account_name_display"
-                    disabled
-                    style="background-color: #f3f4f6; cursor: not-allowed"
-                />
-            </div>
-            <div class="form-group">
-                <label for="edit_account_org">组织</label>
-                <input
-                    type="text"
-                    id="edit_account_org"
-                    name="organization"
-                    autocomplete="off"
-                />
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="edit_account_name_display">账户名</label>
+                    <input type="text" id="edit_account_name_display" disabled />
+                </div>
+                <div class="form-group">
+                    <label for="edit_account_org">组织</label>
+                    <input type="text" id="edit_account_org" name="organization" autocomplete="off" />
+                </div>
             </div>
             <div class="form-group">
                 <label for="edit_account_description">描述</label>
-                <textarea
-                    id="edit_account_description"
-                    name="description"
-                    rows="3"
-                    style="
-                        width: 100%;
-                        padding: 8px 12px;
-                        border: 1px solid #d1d5db;
-                        border-radius: 6px;
-                        font-size: 14px;
-                        font-family: inherit;
-                        resize: vertical;
-                    "
-                ></textarea>
+                <textarea id="edit_account_description" name="description" rows="3"></textarea>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeEditAccountModal()"
-                >
-                    取消
-                </button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditAccountModal()">取消</button>
                 <button type="submit" class="btn btn-primary">保存</button>
             </div>
         </form>
@@ -207,8 +184,6 @@
 
 {% block page_scripts %}
 <script>
-    /* ── 数据加载 ─────────────────────────────────────────── */
-
     let loadedAccounts = [];
 
     function escapeHtml(value) {
@@ -217,59 +192,96 @@
         })[character]);
     }
 
-    async function loadAccounts() {
-        const tbody = document.getElementById("accountsTableBody");
-        const accounts = await fetchAccounts();
+    function renderAccountQuotaCell(limitMinutes, remainingMinutes) {
+        if (limitMinutes == null) {
+            return `<div class="cc-quota-mini">
+                <div class="cc-quota-mini-head">
+                    <span class="cc-quota-mini-val is-muted">无限</span>
+                </div>
+                <div class="cc-quota-mini-sub">不限上限</div>
+            </div>`;
+        }
+        const limitHours = limitMinutes / 60;
+        const hasRem = remainingMinutes != null;
+        const remHours = hasRem ? remainingMinutes / 60 : null;
+        const usedHours = hasRem ? Math.max(0, limitHours - remHours) : 0;
+        const pct = limitHours > 0 && hasRem ? Math.min(100, Math.max(0, (usedHours / limitHours) * 100)) : 0;
+        const tone = hasRem && remHours <= 0 ? "is-danger" : pct >= 85 ? "is-warn" : "";
+        return `<div class="cc-quota-mini">
+            <div class="cc-quota-mini-head">
+                <span class="cc-quota-mini-val ${tone}">余 ${hasRem ? `${remHours.toFixed(2)} h` : "—"}</span>
+                ${hasRem ? `<span class="cc-quota-mini-pct">${pct.toFixed(0)}%</span>` : ""}
+            </div>
+            <div class="cc-quota-mini-bar"><div class="cc-quota-mini-fill ${tone}" style="width:${pct.toFixed(1)}%"></div></div>
+            <div class="cc-quota-mini-sub">上限 ${limitHours.toFixed(2)} h</div>
+        </div>`;
+    }
 
-        if (!accounts || accounts.length === 0) {
-            tbody.innerHTML =
-                '<tr><td colspan="10" class="text-center py-8 text-gray-500">暂无账户数据</td></tr>';
-            document.getElementById("accountCount").textContent = "0";
+    function renderAccountsTable() {
+        const tbody = document.getElementById("accountsTableBody");
+        const query = String(document.getElementById("accountSearchInput")?.value || "").trim().toLowerCase();
+        const items = loadedAccounts
+            .map((account, accountIndex) => ({ account, accountIndex }))
+            .filter(({ account }) => {
+                if (!query) return true;
+                const hay = [
+                    account.name,
+                    account.organization,
+                    account.description,
+                    ...(account.coordinators || []),
+                    ...(account.flags || []),
+                ].join(" ").toLowerCase();
+                return hay.includes(query);
+            });
+
+        document.getElementById("accountCount").textContent = query
+            ? `${items.length} / ${loadedAccounts.length}`
+            : String(loadedAccounts.length);
+
+        if (items.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-8 text-gray-500">${query ? "没有匹配的账户" : "暂无账户数据"}</td></tr>`;
             return;
         }
 
-        loadedAccounts = accounts;
-
-        tbody.innerHTML = accounts
-            .map((account, accountIndex) => {
-                const coordinators =
-                    account.coordinators && account.coordinators.length > 0
-                        ? account.coordinators.join(", ")
-                        : "—";
-                const flags =
-                    account.flags && account.flags.length > 0
-                        ? account.flags.join(", ")
-                        : "—";
-                const cpu = account.cpu_minutes == null ? "无限" : `${(account.cpu_minutes / 60).toFixed(2)} h`;
-                const cpuRemaining = account.cpu_remaining_minutes == null
-                    ? (account.cpu_minutes == null ? "无限" : "—")
-                    : `${(account.cpu_remaining_minutes / 60).toFixed(2)} h`;
-                const gpu = account.gpu_minutes == null ? "无限" : `${(account.gpu_minutes / 60).toFixed(2)} h`;
-                const gpuRemaining = account.gpu_remaining_minutes == null
-                    ? (account.gpu_minutes == null ? "无限" : "—")
-                    : `${(account.gpu_remaining_minutes / 60).toFixed(2)} h`;
+        tbody.innerHTML = items
+            .map(({ account, accountIndex }) => {
+                const coordinators = account.coordinators && account.coordinators.length > 0
+                    ? account.coordinators.join(", ")
+                    : "—";
+                const flags = account.flags && account.flags.length > 0
+                    ? account.flags.map((f) => `<span class="cc-chip-tag">${escapeHtml(f)}</span>`).join("")
+                    : "";
+                const cpuCell = renderAccountQuotaCell(account.cpu_minutes, account.cpu_remaining_minutes);
+                const gpuCell = renderAccountQuotaCell(account.gpu_minutes, account.gpu_remaining_minutes);
                 return `
                 <tr>
-                    <td><strong>${escapeHtml(account.name)}</strong></td>
-                    <td>${escapeHtml(account.organization || "—")}</td>
-                    <td>${escapeHtml(account.description || "—")}</td>
-                    <td style="font-size: 13px; color: #6b7280;">${escapeHtml(coordinators)}</td>
-                    <td style="font-size: 13px; color: #6b7280;">${escapeHtml(flags)}</td>
-                    <td>${cpu}</td><td>${cpuRemaining}</td><td>${gpu}</td><td>${gpuRemaining}</td>
+                    <td>
+                        <div class="cc-cell-primary">${escapeHtml(account.name)}</div>
+                        <div class="cc-cell-sub cc-cell-ellipsis" title="${escapeHtml(account.organization || "")}">组织：${escapeHtml(account.organization || "—")}</div>
+                    </td>
+                    <td>
+                        <span class="cc-cell-ellipsis" style="color: var(--cc-text-secondary);" title="${escapeHtml(account.description || "")}">${escapeHtml(account.description || "—")}</span>
+                    </td>
+                    <td>
+                        <div class="cc-cell-sub" style="margin-top:0;color:var(--cc-text-secondary);" title="${escapeHtml(coordinators)}">${escapeHtml(coordinators)}</div>
+                        ${flags ? `<div class="cc-chip-list" style="margin-top:4px;">${flags}</div>` : ""}
+                    </td>
+                    <td>${cpuCell}</td>
+                    <td>${gpuCell}</td>
                     <td class="col-actions"><div class="data-table-actions">
-                        <button class="btn btn-secondary" style="padding:4px 8px;font-size:12px" onclick="showAccountTresModal(loadedAccounts[${accountIndex}].name)">额度</button>
-                        <button class="btn btn-secondary"
-                                style="padding: 4px 12px; font-size: 12px; margin-right: 4px;"
-                                onclick="showEditAccountModal(loadedAccounts[${accountIndex}].name)">编辑</button>
-                        <button class="btn"
-                                style="padding: 4px 12px; font-size: 12px; background-color: #dc3023; color: white;"
-                                onclick="deleteAccountConfirm(loadedAccounts[${accountIndex}].name)">删除</button>
+                        <button class="btn btn-secondary btn-sm" onclick="showAccountTresModal(loadedAccounts[${accountIndex}].name)">额度</button>
+                        <button class="btn btn-secondary btn-sm" onclick="showEditAccountModal(loadedAccounts[${accountIndex}].name)">编辑</button>
+                        <button class="btn btn-danger-soft btn-sm" onclick="deleteAccountConfirm(loadedAccounts[${accountIndex}].name)">删除</button>
                     </div></td>
                 </tr>`;
             })
             .join("");
+    }
 
-        document.getElementById("accountCount").textContent = accounts.length;
+    async function loadAccounts() {
+        const accounts = await fetchAccounts();
+        loadedAccounts = accounts || [];
+        renderAccountsTable();
     }
 
     async function showAccountTresModal(accountName) {
@@ -296,8 +308,6 @@
         }
     }
 
-    /* ── 创建账户 ───────────────────────────────────────────── */
-
     function showCreateAccountModal() {
         document.getElementById("createAccountForm").reset();
         document.getElementById("createAccountModal").style.display = "flex";
@@ -323,8 +333,6 @@
         }
     }
 
-    /* ── 编辑账户 ───────────────────────────────────────────── */
-
     async function showEditAccountModal(accountName) {
         const accounts = await fetchAccounts();
         const target = accounts.find((a) => a.name === accountName);
@@ -335,10 +343,8 @@
 
         document.getElementById("edit_account_name").value = accountName;
         document.getElementById("edit_account_name_display").value = accountName;
-        document.getElementById("edit_account_org").value =
-            target.organization || "";
-        document.getElementById("edit_account_description").value =
-            target.description || "";
+        document.getElementById("edit_account_org").value = target.organization || "";
+        document.getElementById("edit_account_description").value = target.description || "";
         document.getElementById("editAccountModal").style.display = "flex";
     }
 
@@ -368,16 +374,14 @@
         }
     }
 
-    /* ── 删除账户 ───────────────────────────────────────────── */
-
     async function deleteAccountConfirm(accountName) {
-        if (!confirm(`确定要删除账户 "${accountName}" 吗？此操作无法撤销！`))
-            return;
+        const ok = typeof confirmActionModal === "function"
+            ? await confirmActionModal("删除账户", `确定要删除账户 "${accountName}" 吗？此操作无法撤销！`, { confirmText: "确认删除", danger: true })
+            : confirm(`确定要删除账户 "${accountName}" 吗？此操作无法撤销！`);
+        if (!ok) return;
         const success = await deleteAccount(accountName);
         if (success) loadAccounts();
     }
-
-    /* ── 页面初始化 ───────────────────────────────────────── */
 
     document.addEventListener("DOMContentLoaded", () => {
         loadAccounts();

@@ -20,17 +20,35 @@ class DashboardTemplateTests(unittest.TestCase):
         self.assertIn("总览", sidebar)
 
     def test_sidebar_navigation_is_grouped_in_task_order(self):
+        topbar = (PROJECT_ROOT / "templates/components/topbar.html").read_text(
+            encoding="utf-8"
+        )
         sidebar = (PROJECT_ROOT / "templates/components/sidebar.html").read_text(
             encoding="utf-8"
         )
 
+        # Tier-1 cloud console domains appear in operational order in topbar
+        domains = [
+            "总览工作台",
+            "算力与调度",
+            "身份与计费",
+            "系统运维",
+        ]
+        domain_positions = [topbar.index(label) for label in domains]
+        self.assertEqual(domain_positions, sorted(domain_positions))
+        self.assertIn('aria-label="一级业务域导航"', topbar)
+        self.assertIn('id="ccMegaMenu"', topbar)
+        self.assertIn('id="ccCmdBackdrop"', topbar)
+
+        # Tier-2 sub-sidebar preserves clear domain sections and ordering
         labels = [
-            "工作台",
-            "集群资源",
-            "用户与配额",
-            "系统管理",
-            "使用帮助",
-            "外部系统",
+            'id="nav-workbench-label" class="nav-section-label">工作台',
+            'id="nav-compute-core-label" class="nav-section-label">集群资源',
+            'id="nav-compute-ext-label" class="nav-section-label">外部系统',
+            'id="nav-identity-posix-label" class="nav-section-label">系统身份',
+            'id="nav-identity-slurm-label" class="nav-section-label">Slurm 计费',
+            'id="nav-system-label" class="nav-section-label">系统管理',
+            'id="nav-help-label" class="nav-section-label">使用帮助',
         ]
         positions = [sidebar.index(label) for label in labels]
 
@@ -40,6 +58,34 @@ class DashboardTemplateTests(unittest.TestCase):
         self.assertLess(sidebar.index("节点管理"), sidebar.index("分区管理"))
         self.assertLess(sidebar.index("用户管理"), sidebar.index("组管理"))
         self.assertLess(sidebar.index("组管理"), sidebar.index("集群账户"))
+
+    def test_cloud_console_shell_renders_role_scoped_navigation(self):
+        class FakeURL:
+            def __init__(self, path):
+                self.path = path
+
+        class FakeRequest:
+            def __init__(self, path):
+                self.url = FakeURL(path)
+
+        admin_html = main.templates.get_template("index.html").render(
+            request=FakeRequest("/"),
+            user={"username": "admin", "cn": "管理员", "is_admin": True},
+        )
+        self.assertIn("算力与调度", admin_html)
+        self.assertIn("身份与计费", admin_html)
+        self.assertIn("系统运维", admin_html)
+        self.assertIn("cloud_console.css", admin_html)
+        self.assertIn("cloud_console.js", admin_html)
+
+        user_html = main.templates.get_template("user_dashboard.html").render(
+            request=FakeRequest("/"),
+            user={"username": "alice", "cn": "Alice", "is_admin": False},
+        )
+        self.assertIn("个人总览", user_html)
+        self.assertNotIn("算力与调度", user_html)
+        self.assertNotIn("身份与计费", user_html)
+        self.assertNotIn('href="/settings"', user_html)
 
     def test_partition_status_uses_api_field_names(self):
         dashboard = (PROJECT_ROOT / "templates/index.html").read_text(

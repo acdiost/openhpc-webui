@@ -4,9 +4,12 @@
 
 let allNodes = [];
 let allNodesConfig = [];
+let mergedAllNodes = [];
 let visibleNodes = [];
 const selectedNodes = new Set();
 let nodeActionRunning = false;
+let nodeViewMode = 'table';
+let nodeStateFilter = 'ALL';
 
 function escapeNodeText(value) {
     return String(value).replace(/[&<>"']/g, char => ({
@@ -24,6 +27,8 @@ function updateNodeSelection() {
     selectAll.disabled = nodeActionRunning || visibleNodes.length === 0;
     document.getElementById('nodeSelectionCount').textContent =
         `${nodeActionRunning ? '正在处理，' : ''}已选 ${count} 个节点`;
+    const toolbar = document.getElementById('nodeSelectionToolbar');
+    if (toolbar && toolbar.classList) toolbar.classList.toggle('is-active', count > 0);
     for (const action of ['Drain', 'Resume', 'Clear']) {
         document.getElementById(`node${action}Selected`).disabled = nodeActionRunning || count === 0;
     }
@@ -32,7 +37,10 @@ function updateNodeSelection() {
     document.querySelectorAll('.node-selector').forEach(input => {
         input.checked = selectedNodes.has(input.value);
         input.disabled = nodeActionRunning;
-        input.closest('tr').classList.toggle('node-selected', input.checked);
+        const row = input.closest ? input.closest('tr') : null;
+        if (row) row.classList.toggle('node-selected', input.checked);
+        const tile = input.closest ? input.closest('.cc-node-tile') : null;
+        if (tile) tile.classList.toggle('is-selected', input.checked);
     });
 }
 
@@ -114,8 +122,146 @@ async function loadNodes() {
     allNodesConfig = configNodes;
 
     // 合并运行时状态和配置信息
-    const mergedNodes = mergeNodeData(runtimeNodes, configNodes);
-    renderNodesTable(mergedNodes);
+    mergedAllNodes = mergeNodeData(runtimeNodes, configNodes);
+    populateNodePartitionFilter(mergedAllNodes);
+    updateNodeStateChips(mergedAllNodes);
+    applyNodeFilters();
+}
+
+function classifyNodeState(state) {
+    const up = (state || '').toUpperCase();
+    if (up.includes('DRAIN') || up.includes('DOWN') || up.includes('INVAL')) return 'OFFLINE';
+    if (up.includes('IDLE')) return 'IDLE';
+    if (up.includes('ALLOC') || up.includes('MIX')) return 'BUSY';
+    return 'OTHER';
+}
+
+function populateNodePartitionFilter(nodes) {
+    const select = document.getElementById('nodePartitionFilter');
+    if (!select) return;
+    const prev = select.value;
+    const parts = new Set();
+    nodes.forEach(n => {
+        String(n.partition || '').split(',').forEach(part => {
+            const p = part.trim();
+            if (p && p !== 'N/A') parts.add(p);
+        });
+    });
+    select.innerHTML = '<option value="">所有分区</option>' +
+        [...parts].sort().map(p => `<option value="${escapeNodeText(p)}">${escapeNodeText(p)}</option>`).join('');
+    if (prev && parts.has(prev)) select.value = prev;
+}
+
+function updateNodeStateChips(nodes) {
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = String(val);
+    };
+    setVal('nodeChipAll', nodes.length);
+    setVal('nodeChipIdle', nodes.filter(n => classifyNodeState(n.state) === 'IDLE').length);
+    setVal('nodeChipBusy', nodes.filter(n => classifyNodeState(n.state) === 'BUSY').length);
+    setVal('nodeChipOffline', nodes.filter(n => classifyNodeState(n.state) === 'OFFLINE').length);
+}
+
+function setNodeStateFilter(nextState) {
+    nodeStateFilter = nextState || 'ALL';
+    document.querySelectorAll('#nodeStateChips [data-node-state]').forEach(btn => {
+        btn.classList.toggle('is-active', btn.dataset.nodeState === nodeStateFilter);
+    });
+    applyNodeFilters();
+}
+
+function setNodeViewMode(mode) {
+    nodeViewMode = mode === 'matrix' ? 'matrix' : 'table';
+    const tableBtn = document.getElementById('nodeViewTableBtn');
+    const matrixBtn = document.getElementById('nodeViewMatrixBtn');
+    const tableWrap = document.getElementById('nodesTableContainer');
+    const matrixWrap = document.getElementById('nodesMatrixContainer');
+    if (tableBtn) tableBtn.classList.toggle('is-active', nodeViewMode === 'table');
+    if (matrixBtn) matrixBtn.classList.toggle('is-active', nodeViewMode === 'matrix');
+    if (tableWrap) tableWrap.hidden = nodeViewMode !== 'table';
+    if (matrixWrap) matrixWrap.hidden = nodeViewMode !== 'matrix';
+    if (nodeViewMode === 'matrix') renderNodesMatrix(visibleNodes);
+}
+
+function applyNodeFilters() {
+    const searchEl = document.getElementById('nodeSearchInput');
+    const partEl = document.getElementById('nodePartitionFilter');
+    const q = String(searchEl?.value || '').trim().toLowerCase();
+    const part = String(partEl?.value || '');
+
+    const filtered = mergedAllNodes.filter(node => {
+        if (nodeStateFilter !== 'ALL' && classifyNodeState(node.state) !== nodeStateFilter) return false;
+        if (part) {
+            const parts = String(node.partition || '').split(',').map(s => s.trim());
+            if (!parts.includes(part)) return false;
+        }
+        if (q) {
+            const hay = `${node.name || ''} ${node.partition || ''} ${node.state || ''} ${node.config?.gres || node.gres || ''}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+        }
+        return true;
+    });
+
+    const summary = document.getElementById('nodeFilterSummary');
+    if (summary) summary.textContent = `显示 ${filtered.length} / ${mergedAllNodes.length} 个节点`;
+    renderNodesTable(filtered);
+    if (nodeViewMode === 'matrix') renderNodesMatrix(filtered);
+}
+
+function renderNodesMatrix(nodes) {
+    const container = document.getElementById('nodesMatrixContainer');
+    if (!container) return;
+    if (!nodes || nodes.length === 0) {
+        container.innerHTML = '<div class="text-center text-gray-500 py-8">没有匹配的节点数据</div>';
+        return;
+    }
+
+    const groups = new Map();
+    nodes.forEach(node => {
+        const key = String(node.partition || '未分区').split(',')[0].trim() || '未分区';
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(node);
+    });
+
+    container.innerHTML = [...groups.entries()].map(([partName, partNodes]) => `
+        <div class="cc-matrix-section">
+            <div class="cc-matrix-head">
+                <div><strong class="cc-mono">${escapeNodeText(partName)}</strong> <span style="color:var(--cc-text-muted);margin-left:6px;">${partNodes.length} 台节点</span></div>
+            </div>
+            <div class="cc-matrix-grid">
+                ${partNodes.map(node => {
+                    const checked = selectedNodes.has(node.name);
+                    const stateKind = classifyNodeState(node.state);
+                    const stateCls = stateKind === 'IDLE' ? 'state-idle' : stateKind === 'OFFLINE' ? 'state-down' : stateKind === 'BUSY' ? 'state-alloc' : '';
+                    const gres = node.config?.gres || node.gres || '-';
+                    return `
+                        <div class="cc-node-tile ${stateCls}${checked ? ' is-selected' : ''}">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+                                <label style="display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13px;cursor:pointer;" class="cc-mono">
+                                    <input class="node-selector" type="checkbox" value="${escapeNodeText(node.name)}" ${checked ? 'checked' : ''} aria-label="选择节点 ${escapeNodeText(node.name)}">
+                                    ${escapeNodeText(node.name)}
+                                </label>
+                                ${getStateBadge(node.state)}
+                            </div>
+                            <div class="cc-mono" style="font-size:12px;color:var(--cc-text-secondary);display:flex;justify-content:space-between;">
+                                <span>CPU ${escapeNodeText(node.cpus || node.config?.cpus || '-')}</span>
+                                <span>MEM ${escapeNodeText(node.memory || node.config?.real_memory || '-')} MB</span>
+                            </div>
+                            <div class="cc-mono" style="margin-top:6px;font-size:11px;color:var(--cc-text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                                Gres: ${escapeNodeText(gres)}
+                            </div>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        </div>
+    `).join('');
+
+    container.querySelectorAll('.node-selector').forEach(input => {
+        input.addEventListener('change', () => selectNode(input.value, input.checked));
+    });
+    updateNodeSelection();
 }
 
 // 合并节点运行时状态和配置信息
@@ -193,12 +339,12 @@ function renderNodesTable(nodes) {
         return `
             <tr>
                 <td><input class="node-selector" type="checkbox" value="${escapeNodeText(node.name)}" aria-label="选择节点 ${escapeNodeText(node.name)}"></td>
-                <td><strong>${escapeNodeText(node.name)}</strong></td>
+                <td><strong class="cc-cell-primary cc-mono">${escapeNodeText(node.name)}</strong></td>
                 <td class="col-status">${stateBadge}</td>
-                <td class="col-number">${escapeNodeText(node.cpus || node.config?.cpus || '-')}</td>
-                <td class="col-number">${escapeNodeText(node.memory || node.config?.real_memory || '-')}</td>
+                <td class="col-number cc-mono">${escapeNodeText(node.cpus || node.config?.cpus || '-')}</td>
+                <td class="col-number cc-mono">${escapeNodeText(node.memory || node.config?.real_memory || '-')}</td>
                 <td>${escapeNodeText(node.partition || '-')}</td>
-                <td><code style="font-size: 11px;">${escapeNodeText(gres)}</code></td>
+                <td>${gres && gres !== '-' ? `<span class="cc-code-tag" title="${escapeNodeText(gres)}">${escapeNodeText(gres)}</span>` : '<span style="color:var(--cc-text-faint);">—</span>'}</td>
             </tr>
         `;
     }).join('');
@@ -229,19 +375,23 @@ function getStateBadge(state) {
 // 添加和编辑使用相同的节点配置字段。
 function nodeConfigFields() {
     return `
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">NodeAddr (可选)</label>
-            <input type="text" name="node_addr" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="172.90.50.6">
-        </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">Parameters (可选)</label>
-            <input type="text" name="parameters" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="numa_node_as_socket">
-            <p class="text-sm text-gray-500">多个参数用逗号分隔，需与节点 Slurm 版本及 CPU 拓扑匹配。</p>
-        </div>
-        <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">State (配置状态，可选)</label>
-            <input type="text" name="state" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="UNKNOWN">
-            <p class="text-sm text-gray-500">设置配置文件中的状态；节点上线或下线请使用列表操作。</p>
+        <div class="cc-dyn-section">
+            <div class="cc-dyn-section-title"><span>网络与高级配置（可选）</span></div>
+            <div class="cc-dyn-grid-2" style="margin-bottom:12px;">
+                <div class="cc-dyn-field">
+                    <label>NodeAddr</label>
+                    <input type="text" name="node_addr" placeholder="如 172.90.50.6">
+                </div>
+                <div class="cc-dyn-field">
+                    <label>State（配置状态）</label>
+                    <input type="text" name="state" placeholder="如 UNKNOWN">
+                </div>
+            </div>
+            <div class="cc-dyn-field">
+                <label>Parameters</label>
+                <input type="text" name="parameters" placeholder="如 numa_node_as_socket">
+                <p class="cc-form-note">多个参数用逗号分隔，需与节点 Slurm 版本及 CPU 拓扑匹配；节点上线或下线请使用列表批量操作。</p>
+            </div>
         </div>
     `;
 }
@@ -249,70 +399,73 @@ function nodeConfigFields() {
 // 显示添加节点模态框
 function showAddNodeModal() {
     const backdrop = document.createElement('div');
-    backdrop.className = 'fixed inset-0 bg-opacity-50 flex items-center justify-center z-50';
+    backdrop.className = 'fixed inset-0 flex items-center justify-center cc-modal-backdrop';
     backdrop.id = 'addNodeModal';
+    backdrop.style.zIndex = 1050;
 
     const modal = document.createElement('div');
-    modal.className = 'bg-white rounded-lg p-6 max-w-2xl w-full mx-4 shadow-xl max-h-90vh overflow-y-auto';
+    modal.className = 'cc-dyn-modal cc-dyn-modal--lg';
 
     modal.innerHTML = `
-        <div class="modal-scroll-header">
-            <h3>添加新节点</h3>
+        <div class="cc-dyn-header">
+            <div class="cc-dyn-header-main">
+                <h3>添加计算节点</h3>
+                <p class="cc-dyn-subtitle">配置写入 /etc/slurm/node.conf 并自动执行 scontrol reconfigure</p>
+            </div>
             <button type="button" onclick="closeAddNodeModal()" class="modal-close" aria-label="关闭添加节点弹窗">&times;</button>
         </div>
-        <form id="addNodeForm" class="space-y-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">节点名称 *</label>
-                <input type="text" name="name" required class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="node01 或 node[01-08]">
+        <form id="addNodeForm" class="cc-dyn-form">
+            <div class="cc-dyn-body">
+                <div class="cc-dyn-section">
+                    <div class="cc-dyn-section-title"><span>基础标识与算力</span></div>
+                    <div class="cc-dyn-field">
+                        <label>节点名称 *</label>
+                        <input type="text" name="name" required placeholder="如 node01 或 node[01-08]" autocomplete="off">
+                    </div>
+                    <div class="cc-dyn-grid-2" style="margin-bottom:12px;">
+                        <div class="cc-dyn-field">
+                            <label>CPUs *</label>
+                            <input type="number" name="cpus" required min="1" placeholder="如 256">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>RealMemory (MB)</label>
+                            <input type="number" name="real_memory" min="1" placeholder="如 385000">
+                        </div>
+                    </div>
+                    <div class="cc-dyn-field">
+                        <label>Gres（GPU / 异构资源，可选）</label>
+                        <input type="text" name="gres" placeholder="如 gpu:nvidia_geforce_rtx_4090:1">
+                    </div>
+                </div>
+
+                <div class="cc-dyn-section">
+                    <div class="cc-dyn-section-title"><span>CPU 硬件拓扑（可选）</span></div>
+                    <div class="cc-dyn-grid-2">
+                        <div class="cc-dyn-field">
+                            <label>Boards</label>
+                            <input type="number" name="boards" min="1" placeholder="1">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>SocketsPerBoard</label>
+                            <input type="number" name="sockets_per_board" min="1" placeholder="2">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>CoresPerSocket</label>
+                            <input type="number" name="cores_per_socket" min="1" placeholder="128">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>ThreadsPerCore</label>
+                            <input type="number" name="threads_per_core" min="1" placeholder="1">
+                        </div>
+                    </div>
+                </div>
+
+                ${nodeConfigFields()}
             </div>
 
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">CPUs *</label>
-                    <input type="number" name="cpus" required min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="256">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Boards</label>
-                    <input type="number" name="boards" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="1">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">SocketsPerBoard</label>
-                    <input type="number" name="sockets_per_board" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="2">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">CoresPerSocket</label>
-                    <input type="number" name="cores_per_socket" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="128">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">ThreadsPerCore</label>
-                    <input type="number" name="threads_per_core" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="1">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">RealMemory (MB)</label>
-                    <input type="number" name="real_memory" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="385000">
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Gres (可选)</label>
-                <input type="text" name="gres" class="w-full px-3 py-2 border border-gray-300 rounded-md" placeholder="gpu:nvidia_geforce_rtx_4090:1">
-            </div>
-
-            ${nodeConfigFields()}
-
-            <div class="flex gap-3 justify-end mt-6 pt-4 border-t">
-                <button type="button" onclick="closeAddNodeModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition">
-                    取消
-                </button>
-                <button type="submit" class="px-4 py-2 text-white rounded-md transition" style="background-color: #dc3023;">
-                    添加节点
-                </button>
+            <div class="cc-dyn-footer">
+                <button type="button" onclick="closeAddNodeModal()" class="btn btn-secondary">取消</button>
+                <button type="submit" class="btn btn-primary">添加节点</button>
             </div>
         </form>
     `;
@@ -373,65 +526,69 @@ function editNode(nodeName) {
     }
 
     const backdrop = document.createElement('div');
-    backdrop.className = 'fixed inset-0 bg-opacity-50 flex items-center justify-center z-50';
+    backdrop.className = 'fixed inset-0 flex items-center justify-center cc-modal-backdrop';
     backdrop.id = 'editNodeModal';
+    backdrop.style.zIndex = 1050;
 
     const modal = document.createElement('div');
-    modal.className = 'bg-white rounded-lg p-6 max-w-2xl w-full mx-4 shadow-xl max-h-90vh overflow-y-auto';
+    modal.className = 'cc-dyn-modal cc-dyn-modal--lg';
 
     modal.innerHTML = `
-        <div class="modal-scroll-header">
-            <h3>编辑节点: ${escapeNodeText(nodeName)}</h3>
+        <div class="cc-dyn-header">
+            <div class="cc-dyn-header-main">
+                <h3>编辑节点：${escapeNodeText(nodeName)}</h3>
+                <p class="cc-dyn-subtitle">更新 /etc/slurm/node.conf 配置并自动重载 Slurm</p>
+            </div>
             <button type="button" onclick="closeEditNodeModal()" class="modal-close" aria-label="关闭编辑节点弹窗">&times;</button>
         </div>
-        <form id="editNodeForm" class="space-y-4">
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">CPUs</label>
-                    <input type="number" name="cpus" value="${escapeNodeText(nodeConfig.cpus || '')}" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+        <form id="editNodeForm" class="cc-dyn-form">
+            <div class="cc-dyn-body">
+                <div class="cc-dyn-section">
+                    <div class="cc-dyn-section-title"><span>基础算力与异构资源</span></div>
+                    <div class="cc-dyn-grid-2" style="margin-bottom:12px;">
+                        <div class="cc-dyn-field">
+                            <label>CPUs</label>
+                            <input type="number" name="cpus" value="${escapeNodeText(nodeConfig.cpus || '')}" min="1">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>RealMemory (MB)</label>
+                            <input type="number" name="real_memory" value="${escapeNodeText(nodeConfig.real_memory || '')}" min="1">
+                        </div>
+                    </div>
+                    <div class="cc-dyn-field">
+                        <label>Gres</label>
+                        <input type="text" name="gres" value="${escapeNodeText(nodeConfig.gres || '')}">
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">Boards</label>
-                    <input type="number" name="boards" value="${escapeNodeText(nodeConfig.boards || '')}" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md">
+
+                <div class="cc-dyn-section">
+                    <div class="cc-dyn-section-title"><span>CPU 硬件拓扑（可选）</span></div>
+                    <div class="cc-dyn-grid-2">
+                        <div class="cc-dyn-field">
+                            <label>Boards</label>
+                            <input type="number" name="boards" value="${escapeNodeText(nodeConfig.boards || '')}" min="1">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>SocketsPerBoard</label>
+                            <input type="number" name="sockets_per_board" value="${escapeNodeText(nodeConfig.sockets_per_board || '')}" min="1">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>CoresPerSocket</label>
+                            <input type="number" name="cores_per_socket" value="${escapeNodeText(nodeConfig.cores_per_socket || '')}" min="1">
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label>ThreadsPerCore</label>
+                            <input type="number" name="threads_per_core" value="${escapeNodeText(nodeConfig.threads_per_core || '')}" min="1">
+                        </div>
+                    </div>
                 </div>
+
+                ${nodeConfigFields()}
             </div>
 
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">SocketsPerBoard</label>
-                    <input type="number" name="sockets_per_board" value="${escapeNodeText(nodeConfig.sockets_per_board || '')}" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">CoresPerSocket</label>
-                    <input type="number" name="cores_per_socket" value="${escapeNodeText(nodeConfig.cores_per_socket || '')}" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md">
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">ThreadsPerCore</label>
-                    <input type="number" name="threads_per_core" value="${escapeNodeText(nodeConfig.threads_per_core || '')}" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md">
-                </div>
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">RealMemory (MB)</label>
-                    <input type="number" name="real_memory" value="${escapeNodeText(nodeConfig.real_memory || '')}" min="1" class="w-full px-3 py-2 border border-gray-300 rounded-md">
-                </div>
-            </div>
-
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Gres</label>
-                <input type="text" name="gres" value="${escapeNodeText(nodeConfig.gres || '')}" class="w-full px-3 py-2 border border-gray-300 rounded-md">
-            </div>
-
-            ${nodeConfigFields()}
-
-            <div class="flex gap-3 justify-end mt-6 pt-4 border-t">
-                <button type="button" onclick="closeEditNodeModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 transition">
-                    取消
-                </button>
-                <button type="submit" class="px-4 py-2 text-white rounded-md transition" style="background-color: #dc3023;">
-                    更新
-                </button>
+            <div class="cc-dyn-footer">
+                <button type="button" onclick="closeEditNodeModal()" class="btn btn-secondary">取消</button>
+                <button type="submit" class="btn btn-primary">保存配置</button>
             </div>
         </form>
     `;

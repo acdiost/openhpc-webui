@@ -13,6 +13,12 @@
         el(id).textContent = message;
         el(id).hidden = !message;
     }
+    async function confirmSlurmDialog(title, message, danger = true) {
+        if (typeof window !== 'undefined' && typeof window.confirmActionModal === 'function') {
+            return await window.confirmActionModal(title, message, { confirmText: danger ? '确认删除' : '继续添加', danger });
+        }
+        return confirm(message);
+    }
     async function request(url, options = {}) {
         const response = await fetch(url, options);
         let data;
@@ -49,7 +55,7 @@
                     label.textContent = value;
                     const button = document.createElement('button');
                     button.type = 'button';
-                    button.className = 'btn btn-secondary slurm-partition-edit';
+                    button.className = 'btn btn-secondary btn-sm slurm-partition-edit';
                     button.textContent = '修改';
                     button.setAttribute('aria-label', `修改 ${user.username} 允许的分区`);
                     button.disabled = busy;
@@ -57,6 +63,9 @@
                     content.append(label, button);
                     cell.append(content);
                 } else {
+                    if (index === 0) cell.className = 'cc-cell-primary';
+                    else if (index === 6) cell.className = 'col-number cc-mono';
+                    else if (index === 1 || index === 3 || index === 4) cell.title = String(value);
                     cell.textContent = value;
                 }
                 row.append(cell);
@@ -65,9 +74,12 @@
             cell.className = 'col-actions';
             const actions = document.createElement('div');
             actions.className = 'data-table-actions';
-            for (const [label, handler] of [['修改默认账户', () => openForm(user)], ['删除', () => removeUser(user)]]) {
+            for (const [label, handler, cls] of [
+                ['修改默认账户', () => openForm(user), 'btn btn-secondary btn-sm'],
+                ['删除', () => removeUser(user), 'btn btn-danger-soft btn-sm'],
+            ]) {
                 const button = document.createElement('button');
-                button.className = 'btn btn-secondary';
+                button.className = cls;
                 button.textContent = label;
                 button.disabled = busy;
                 button.addEventListener('click', handler);
@@ -133,7 +145,7 @@
             const label = document.createElement('span');
             label.textContent = assoc.partition || '全局关联（不限制分区）';
             const button = document.createElement('button');
-            button.type = 'button'; button.className = 'btn btn-secondary';
+            button.type = 'button'; button.className = 'btn btn-danger-soft btn-sm';
             button.textContent = '移除'; button.disabled = busy;
             button.addEventListener('click', () => removePartitionAssociation(account, assoc.partition || ''));
             item.append(label, button); list.append(item);
@@ -190,7 +202,7 @@
     async function removePartitionAssociation(account, partition) {
         if (busy || !partitionUsername) return;
         const label = partition || '全局关联';
-        if (!confirm(`确定移除 ${partitionUsername}/${account} 的“${label}”关联？该关联上的 QoS 和额度也会被删除，可能影响作业。`)) return;
+        if (!(await confirmSlurmDialog('移除分区关联', `确定移除 ${partitionUsername}/${account} 的“${label}”关联？该关联上的 QoS 和额度也会被删除，可能影响作业。`, true))) return;
         const username = partitionUsername;
         errorAt('slurmPartitionError');
         setBusy(true);
@@ -229,7 +241,7 @@
         el('createSlurmUser').focus();
     }
     async function removeUser(user) {
-        if (busy || !confirm(`删除 Slurm 用户“${user.username}”在集群“${user.cluster}”中的全部账户和分区关联？可能影响排队或运行中的作业。LDAP / 系统登录用户不会删除。`)) return;
+        if (busy || !(await confirmSlurmDialog('删除 Slurm 用户关联', `删除 Slurm 用户“${user.username}”在集群“${user.cluster}”中的全部账户和分区关联？可能影响排队或运行中的作业。LDAP / 系统登录用户不会删除。`, true))) return;
         setBusy(true);
         try {
             await request(`/api/slurm/users/${encodeURIComponent(user.username)}`, {method: 'DELETE'});
@@ -271,8 +283,8 @@
         if (!account || !choice) return;
         const user = users.find((item) => item.username === partitionUsername);
         const hasGlobal = user?.associations.some((item) => item.account === account && !item.partition);
-        if (choice !== '*' && hasGlobal && !confirm('该账户已有全局关联，新增分区关联不会收紧权限。仍要添加吗？')) return;
-        if (choice === '*' && user?.associations.some((item) => item.account === account && item.partition) && !confirm('新增全局关联后，该账户现有的分区限制将不再生效。仍要添加吗？')) return;
+        if (choice !== '*' && hasGlobal && !(await confirmSlurmDialog('添加分区关联提示', '该账户已有全局关联，新增分区关联不会收紧权限。仍要添加吗？', false))) return;
+        if (choice === '*' && user?.associations.some((item) => item.account === account && item.partition) && !(await confirmSlurmDialog('添加全局关联提示', '新增全局关联后，该账户现有的分区限制将不再生效。仍要添加吗？', false))) return;
         errorAt('slurmPartitionError');
         setBusy(true);
         try {

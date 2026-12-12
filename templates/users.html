@@ -12,52 +12,404 @@ endblock %} {% block head_extra %}
     #createUserModal .modal-content::-webkit-scrollbar { display: none; }
 
     /* 用户报表弹窗 */
-    .report-modal-content { width: min(1180px, 96vw); max-width: none; }
-    .report-modal-header { align-items: flex-start; padding: 20px 24px 16px; }
-    .report-modal-heading { min-width: 0; }
-    .report-modal-heading h3 { font-size: 20px; line-height: 1.3; }
-    .report-modal-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; color: #6b7280; font-size: 12px; }
-    .report-period { padding: 3px 8px; border-radius: 999px; background: #fef2f2; color: #b91c1c; font-weight: 600; }
-    .report-filter { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 0 24px 20px; padding: 14px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f8fafc; }
-    .report-filter-group { display: flex; flex-direction: column; gap: 5px; }
-    .report-filter-label { color: #4b5563; font-size: 12px; font-weight: 600; }
-    .report-filter select, .report-filter input { height: 36px; padding: 0 10px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: #1f2937; }
-    .report-filter select { min-width: 108px; }
-    .report-filter input { min-width: 142px; }
-    .report-filter-separator { align-self: center; padding-top: 19px; color: #9ca3af; }
-    .report-filter-actions { display: flex; gap: 8px; margin-left: auto; }
-    .report-filter .btn { height: 36px; padding: 0 12px; }
-    .report-date-note { flex-basis: 100%; color: #6b7280; font-size: 12px; }
-    .report-summary { margin: 0 24px 20px; }
-    .report-summary-title { margin: 0 0 10px; color: #6b7280; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
-    .report-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-    .report-kpi { min-height: 70px; padding: 12px 14px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; }
-    .report-kpi-label { color: #6b7280; font-size: 12px; }
-    .report-kpi-value { margin-top: 6px; color: #111827; font-size: 22px; font-weight: 700; line-height: 1; }
-    .report-kpi.success .report-kpi-value { color: #047857; }
-    .report-kpi.warning .report-kpi-value { color: #b45309; }
-    .report-kpi.danger .report-kpi-value { color: #b91c1c; }
-    .report-kpi.resource { background: #f8fafc; }
-    .report-table-wrap { margin: 0 24px 24px; overflow: auto; max-height: min(48vh, 460px); border: 1px solid #e5e7eb; border-radius: 8px; }
-    #userReportTable { min-width: 980px; }
-    #userReportTable th { background: #f8fafc; font-size: 11px; letter-spacing: .02em; text-transform: none; }
-    #userReportTable td { font-size: 12px; }
-    .report-empty { padding: 42px 16px !important; color: #6b7280; text-align: center; }
-    .report-state { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
-    .report-state.success { color: #047857; background: #d1fae5; }
-    .report-state.warning { color: #b45309; background: #fef3c7; }
-    .report-state.danger { color: #b91c1c; background: #fee2e2; }
-    .report-state.info { color: #374151; background: #e5e7eb; }
-    @media (max-width: 720px) {
-        .report-modal-content { width: 100%; max-height: 95vh; border-radius: 8px 8px 0 0; }
-        .report-modal-header, .report-filter, .report-summary, .report-table-wrap { margin-left: 14px; margin-right: 14px; }
-        .report-modal-header { padding-left: 0; padding-right: 0; }
-        .report-filter { align-items: stretch; }
-        .report-filter-group, .report-filter select, .report-filter input { width: 100%; }
-        .report-filter-separator { display: none; }
-        .report-filter-actions { width: 100%; margin-left: 0; }
-        .report-filter-actions .btn { flex: 1; }
+    .report-modal-content {
+        width: min(1160px, 95vw);
+        max-width: none;
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .report-modal-header {
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 16px 22px;
+        border-bottom: 1px solid var(--cc-border-subtle);
+        background: var(--cc-bg-surface);
+        flex-shrink: 0;
+    }
+    .report-modal-heading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+    }
+    .report-user-avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--cc-brand-tint);
+        border: 1px solid var(--cc-brand-border);
+        color: var(--cc-brand);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    .report-modal-heading-text { min-width: 0; }
+    .report-modal-heading h3 {
+        margin: 0;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.3;
+        color: var(--cc-text-primary);
+    }
+    .report-modal-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-top: 3px;
+        color: var(--cc-text-muted);
+        font-size: 12px;
+    }
+    .report-period {
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: var(--cc-brand-tint);
+        border: 1px solid var(--cc-brand-border);
+        color: var(--cc-brand);
+        font-weight: 600;
+        font-size: 11.5px;
+    }
+    .report-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+    .report-modal-body {
+        padding: 16px 22px 20px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .report-filter {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px 14px;
+        padding: 10px 14px;
+        border: 1px solid var(--cc-border-subtle);
+        border-radius: var(--cc-radius-md);
+        background: var(--cc-bg-subtle);
+    }
+    .report-filter-left {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+    }
+    .report-custom-dates {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+    .report-custom-dates input[type="date"] {
+        height: 32px;
+        width: 140px;
+        padding: 0 8px;
+        font-size: 12.5px;
+    }
+    .report-filter-separator {
+        color: var(--cc-text-muted);
+        font-size: 12px;
+    }
+    .report-date-note {
+        color: var(--cc-text-muted);
+        font-size: 12px;
+        font-family: var(--cc-font-mono);
+        margin-left: auto;
+    }
+    .report-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .report-kpi {
+        padding: 13px 15px;
+        border: 1px solid var(--cc-border-subtle);
+        border-radius: var(--cc-radius-md);
+        background: #fff;
+        box-shadow: var(--cc-shadow-xs);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .report-kpi-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+    .report-kpi-label {
+        color: var(--cc-text-muted);
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .report-kpi-badge {
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: var(--cc-bg-subtle);
+        color: var(--cc-text-secondary);
+        font-family: var(--cc-font-mono);
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .report-kpi-badge.is-good { background: var(--cc-success-bg); color: var(--cc-success); }
+    .report-kpi-badge.is-warn { background: var(--cc-warning-bg); color: var(--cc-warning); }
+    .report-kpi-badge.is-bad { background: var(--cc-danger-bg); color: var(--cc-danger); }
+    .report-kpi-value {
+        color: var(--cc-text-primary);
+        font-family: var(--cc-font-mono);
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+    }
+    .report-kpi-value .unit {
+        margin-left: 3px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--cc-text-muted);
+    }
+    .report-kpi-sub {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 11.5px;
+        color: var(--cc-text-muted);
+        font-variant-numeric: tabular-nums;
+    }
+    .report-kpi-sub strong { font-family: var(--cc-font-mono); font-weight: 600; color: var(--cc-text-secondary); }
+    .report-kpi-sub .tone-success { color: var(--cc-success); }
+    .report-kpi-sub .tone-danger { color: var(--cc-danger); }
+    .report-kpi-sub .tone-warning { color: var(--cc-warning); }
+    .report-insights {
+        display: grid;
+        grid-template-columns: 1fr 1.15fr;
+        gap: 12px;
+    }
+    .report-insight-card {
+        padding: 12px 15px;
+        border: 1px solid var(--cc-border-subtle);
+        border-radius: var(--cc-radius-md);
+        background: #fff;
+    }
+    .report-insight-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--cc-text-secondary);
+    }
+    .report-insight-head span:last-child {
+        font-weight: 400;
+        color: var(--cc-text-muted);
+        font-size: 11.5px;
+    }
+    .report-status-bar {
+        display: flex;
+        height: 8px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: #eef0f3;
+        gap: 1px;
+    }
+    .report-status-seg {
+        height: 100%;
+        transition: width 0.25s ease;
+    }
+    .report-status-seg.is-success { background: #10b981; }
+    .report-status-seg.is-warning { background: #f59e0b; }
+    .report-status-seg.is-danger { background: #ef4444; }
+    .report-status-seg.is-info { background: #64748b; }
+    .report-status-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--cc-text-secondary);
+    }
+    .report-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        background: none;
+        border: 0;
+        padding: 2px 4px;
+        border-radius: 4px;
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+    }
+    .report-legend-item:hover { background: var(--cc-bg-subtle); }
+    .report-legend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+    .report-part-list {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+    .report-part-row {
+        display: grid;
+        grid-template-columns: minmax(76px, 110px) 1fr auto;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        cursor: pointer;
+        padding: 2px 4px;
+        border-radius: 5px;
+        transition: background 0.14s;
+    }
+    .report-part-row:hover { background: var(--cc-bg-subtle); }
+    .report-part-row.is-active { background: var(--cc-brand-tint); }
+    .report-part-name {
+        font-family: var(--cc-font-mono);
+        font-weight: 600;
+        color: var(--cc-text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .report-part-track {
+        height: 6px;
+        border-radius: 999px;
+        background: #eef0f3;
+        overflow: hidden;
+    }
+    .report-part-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: #2563eb;
+    }
+    .report-part-stat {
+        font-family: var(--cc-font-mono);
+        font-size: 11.5px;
+        color: var(--cc-text-muted);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .report-table-section {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .report-table-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+    }
+    .report-table-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+    .report-table-controls select {
+        height: 32px;
+        font-size: 12.5px;
+        padding: 0 28px 0 10px;
+    }
+    .report-table-controls .cc-search-box input {
+        height: 32px;
+        width: 210px;
+        font-size: 12.5px;
+    }
+    .report-table-wrap {
+        overflow: auto;
+        max-height: min(44vh, 420px);
+        border: 1px solid var(--cc-border-subtle);
+        border-radius: var(--cc-radius-md);
+        background: #fff;
+    }
+    #userReportTable {
+        width: 100%;
+        min-width: 820px;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    #userReportTable thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        height: 36px;
+        padding: 0 12px;
+        background: var(--cc-bg-subtle);
+        color: var(--cc-text-muted);
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: .01em;
+        text-transform: none;
+        box-shadow: inset 0 -1px 0 var(--cc-border-subtle);
+        white-space: nowrap;
+    }
+    #userReportTable tbody td {
+        padding: 9px 12px;
+        font-size: 12.5px;
+        border-bottom: 1px solid #f1f3f5;
+        vertical-align: middle;
+        font-variant-numeric: tabular-nums;
+    }
+    #userReportTable tbody tr:last-child td { border-bottom: 0; }
+    #userReportTable tbody tr:hover td { background: var(--cc-bg-subtle); }
+    .report-empty { padding: 40px 16px !important; color: var(--cc-text-muted); text-align: center; font-size: 13px; }
+    .report-state {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .report-state::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+    .report-state.success { color: #047857; background: #ecfdf5; }
+    .report-state.warning { color: #b45309; background: #fffbeb; }
+    .report-state.danger { color: #b91c1c; background: #fef2f2; }
+    .report-state.info { color: #475569; background: #f1f5f9; }
+    .report-time-stack {
+        font-family: var(--cc-font-mono);
+        font-size: 11.5px;
+        line-height: 1.4;
+        color: var(--cc-text-secondary);
+        white-space: nowrap;
+    }
+    .report-time-stack .end {
+        color: var(--cc-text-muted);
+    }
+    @media (max-width: 860px) {
         .report-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .report-insights { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+        .report-modal-content { width: 100%; max-height: 96vh; border-radius: 10px 10px 0 0; }
+        .report-modal-header { padding: 14px 16px; }
+        .report-modal-body { padding: 14px 16px 18px; }
+        .report-date-note { margin-left: 0; flex-basis: 100%; }
     }
     .user-actions-cell { display: flex; align-items: center; gap: 6px; min-width: 174px; }
     .user-action-primary,
@@ -107,68 +459,180 @@ endblock %} {% block head_extra %}
         .user-detail-item:last-child { border-bottom: 0; }
     }
     #usersTable {
-        min-width: 1960px;
+        width: 100%;
+        min-width: 960px;
         table-layout: fixed;
         border-collapse: separate;
         border-spacing: 0;
     }
     #usersTable th,
     #usersTable td {
-        height: 42px;
-        padding: 8px 10px;
+        padding: 10px 12px;
         overflow: hidden;
         font-size: 13px;
         text-overflow: ellipsis;
         white-space: nowrap;
+        vertical-align: middle;
+        font-variant-numeric: tabular-nums;
     }
     #usersTable thead th {
         position: sticky;
         top: 0;
         z-index: 3;
-        height: 44px;
-        background: #f3f4f6;
-        box-shadow: inset 0 -1px 0 #d1d5db;
+        height: 38px;
+        padding: 0 12px;
+        background: #f8fafc;
+        box-shadow: inset 0 -1px 0 #e5e7eb;
         vertical-align: middle;
     }
-    #usersTable tbody td { background: #fff; }
-    #usersTable tbody tr:nth-child(even) td { background: #fafafa; }
-    #usersTable tbody tr:hover td { background: #f3f4f6; }
-    #usersTable th:first-child,
-    #usersTable td:first-child {
-        position: sticky;
-        left: 0;
-        z-index: 2;
-        box-shadow: inset -1px 0 0 #e5e7eb;
+    #usersTable tbody td {
+        height: 64px;
+        background: #fff;
+        border-bottom: 1px solid #f1f3f5;
     }
+    #usersTable tbody tr:nth-child(even) td { background: #fff; }
+    #usersTable tbody tr:hover td { background: #f8fafc; }
+    #usersTable tbody tr:last-child td { border-bottom: 0; }
     #usersTable th:last-child,
     #usersTable td:last-child {
         position: sticky;
         right: 0;
         z-index: 2;
-        box-shadow: inset 1px 0 0 #e5e7eb;
+        box-shadow: inset 1px 0 0 #e5e7eb, -6px 0 10px -8px rgba(15, 23, 42, 0.12);
     }
-    #usersTable thead th:first-child,
-    #usersTable thead th:last-child { z-index: 5; }
-    #usersTable th:nth-child(1) { width: 150px; }
-    #usersTable th:nth-child(2) { width: 130px; }
-    #usersTable th:nth-child(3),
-    #usersTable td:nth-child(3),
-    #usersTable th:nth-child(4),
-    #usersTable td:nth-child(4) { width: 78px; }
-    #usersTable th:nth-child(5) { width: 190px; }
-    #usersTable th:nth-child(6) { width: 105px; }
-    #usersTable th:nth-child(n+7):nth-child(-n+12) { width: 105px; }
-    #usersTable th:nth-child(13) { width: 150px; }
-    #usersTable th:nth-child(14) { width: 180px; }
-    #usersTable th:nth-child(15) { width: 82px; }
-    #usersTable th:nth-child(16) { width: 184px; }
-    #usersTable th:nth-child(3),
-    #usersTable td:nth-child(3),
-    #usersTable th:nth-child(4),
-    #usersTable td:nth-child(4),
-    #usersTable th:nth-child(n+6):nth-child(-n+12),
-    #usersTable td:nth-child(n+6):nth-child(-n+12) { text-align: right; }
-    .user-list-toolbar { gap: 16px; flex-wrap: wrap; }
+    #usersTable thead th:last-child { z-index: 5; background: #f8fafc; }
+    #usersTable th:nth-child(1) { width: 22%; }
+    #usersTable th:nth-child(2) { width: 19%; }
+    #usersTable th:nth-child(3) { width: 9%; text-align: right; }
+    #usersTable td:nth-child(3) { text-align: right; }
+    #usersTable th:nth-child(4) { width: 17%; }
+    #usersTable th:nth-child(5) { width: 17%; }
+    #usersTable th:nth-child(6) { width: 8%; text-align: center; }
+    #usersTable th:nth-child(7) { width: 158px; min-width: 158px; }
+    .user-cell-identity {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+    .user-cell-avatar {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+        background: #f1f5f9;
+        color: #334155;
+        font-size: 12px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+    .user-cell-avatar.is-admin {
+        background: #fef2f2;
+        color: #dc3023;
+    }
+    .user-cell-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+        flex: 1;
+    }
+    .user-cell-primary {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+    .user-name-link {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: #0f172a;
+        font-family: var(--cc-font-mono);
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: color 0.14s;
+    }
+    .user-name-link:hover {
+        color: #dc3023;
+        text-decoration: underline;
+    }
+    .user-cell-sub {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        font-size: 11.5px;
+        color: #64748b;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .user-env-path {
+        font-family: var(--cc-font-mono);
+        font-size: 11.5px;
+        color: #64748b;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .user-quota-cell {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 0;
+    }
+    .user-quota-top {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 6px;
+        font-size: 12px;
+        line-height: 1.2;
+    }
+    .user-quota-remain {
+        font-family: var(--cc-font-mono);
+        font-weight: 600;
+        color: #0f172a;
+    }
+    .user-quota-remain.is-warn { color: #d97706; }
+    .user-quota-remain.is-danger { color: #dc2626; }
+    .user-quota-remain.is-muted { color: #94a3b8; font-weight: 500; }
+    .user-quota-pct {
+        font-family: var(--cc-font-mono);
+        font-size: 11px;
+        color: #64748b;
+        flex-shrink: 0;
+    }
+    .user-quota-bar {
+        width: 100%;
+        height: 4px;
+        border-radius: 99px;
+        background: #f1f5f9;
+        overflow: hidden;
+    }
+    .user-quota-bar > span {
+        display: block;
+        height: 100%;
+        border-radius: 99px;
+        background: #2563eb;
+    }
+    .user-quota-bar > span.is-gpu { background: #059669; }
+    .user-quota-bar > span.is-warn { background: #d97706; }
+    .user-quota-bar > span.is-danger { background: #dc2626; }
+    .user-quota-sub {
+        font-family: var(--cc-font-mono);
+        font-size: 11px;
+        color: #94a3b8;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .user-list-toolbar { gap: 12px; flex-wrap: wrap; }
     .user-pagination {
         display: flex;
         align-items: center;
@@ -203,33 +667,73 @@ endblock %} {% block head_extra %}
 主体内容 ══════════════════════════════════════════════════════════ #} {% block
 content %}
 
-<!-- 页面标题行 -->
-<div class="flex justify-between items-center" style="margin-bottom: 24px">
-    <h2 style="font-size: 28px; font-weight: 700">用户管理</h2>
-    <button class="btn btn-primary" onclick="showCreateUserModal()">
-        + 创建用户
+<!-- 页面标题行（含页头前置的身份服务状态徽章） -->
+<div class="cc-page-header">
+    <div>
+        <div class="cc-page-title-row">
+            <h2 class="cc-page-title">用户管理</h2>
+            <div class="flex items-center gap-2" id="ldapStatusRow" style="font-size: 12.5px;">
+                <span class="badge badge-success">检测中…</span>
+                <span style="color: var(--cc-text-muted); font-size: 12.5px;">正在检查身份服务…</span>
+            </div>
+        </div>
+        <p class="cc-page-subtitle">统一管理系统登录身份、POSIX 归属与存储 / 核时 / 卡时配额。</p>
+    </div>
+    <div class="cc-page-actions">
+        <button class="btn btn-primary" onclick="showCreateUserModal()">
+            + 创建用户
+        </button>
+    </div>
+</div>
+
+<!-- 快捷状态与配额筛选芯片栏 -->
+<div class="cc-chips-bar" id="userQuickChips" role="group" aria-label="快捷用户筛选">
+    <button type="button" class="cc-stat-chip is-active" data-user-filter="all" onclick="setUserQuickFilter('all')">
+        <span class="cc-stat-chip-dot" style="background: #64748b;"></span>
+        <span>全部用户</span>
+        <span class="cc-stat-chip-val" id="userChipAll">0</span>
+    </button>
+    <button type="button" class="cc-stat-chip" data-user-filter="admin" onclick="setUserQuickFilter('admin')">
+        <span class="cc-stat-chip-dot" style="background: #dc3023;"></span>
+        <span>管理员</span>
+        <span class="cc-stat-chip-val" id="userChipAdmin">0</span>
+    </button>
+    <button type="button" class="cc-stat-chip" data-user-filter="quota_warn" onclick="setUserQuickFilter('quota_warn')">
+        <span class="cc-stat-chip-dot" style="background: #d97706;"></span>
+        <span>配额紧张</span>
+        <span class="cc-stat-chip-val" id="userChipQuotaWarn">0</span>
+    </button>
+    <button type="button" class="cc-stat-chip" data-user-filter="disabled" onclick="setUserQuickFilter('disabled')">
+        <span class="cc-stat-chip-dot" style="background: #dc2626;"></span>
+        <span>已禁用</span>
+        <span class="cc-stat-chip-val" id="userChipDisabled">0</span>
     </button>
 </div>
 
 <!-- 用户列表卡片 -->
 <div class="card" style="margin-bottom: 20px">
-    <div class="flex justify-between items-center user-list-toolbar" style="margin-bottom: 16px">
-        <div>
-            <input
-                type="text"
-                id="userSearch"
-                placeholder="搜索用户名、姓名、UID、家目录…"
-                style="
-                    padding: 8px 12px;
-                    border: 1px solid #e5e7eb;
-                    border-radius: 6px;
-                    width: 300px;
-                "
-            />
+    <div class="flex justify-between items-center user-list-toolbar" style="margin-bottom: 14px">
+        <div class="flex items-center gap-2" style="flex-wrap: wrap;">
+            <div class="cc-search-box">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" stroke-width="2" />
+                    <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                    type="text"
+                    id="userSearch"
+                    placeholder="搜索用户名、姓名、UID、家目录…"
+                    style="width: 280px"
+                />
+            </div>
+            <button type="button" id="userClearQuickFilterBtn" class="btn btn-ghost btn-sm" onclick="setUserQuickFilter('all')" hidden>
+                清除筛选
+            </button>
         </div>
-        <span style="color: #6b7280; font-size: 14px">
-            总计: <strong id="userCount">—</strong> 个用户
-        </span>
+        <div style="display: flex; align-items: center; gap: 10px; color: #64748b; font-size: 12.5px;">
+            <span id="userPageFilterMeta" hidden></span>
+            <span>总计 <strong id="userCount" style="color: #0f172a;">—</strong> 个用户</span>
+        </div>
     </div>
 
     <div
@@ -241,27 +745,18 @@ content %}
         <table class="table data-table has-actions" id="usersTable">
             <thead>
                 <tr>
-                    <th>用户名</th>
-                    <th>姓名</th>
-                    <th class="col-number">UID</th>
-                    <th class="col-number">GID</th>
-                    <th>家目录</th>
-                    <th>存储配额</th>
-                    <th>核时限额 (h)</th>
-                    <th>核时已用 (h)</th>
-                    <th>核时剩余 (h)</th>
-                    <th>卡时限额 (h)</th>
-                    <th>卡时已用 (h)</th>
-                    <th>卡时剩余 (h)</th>
-                    <th>Shell</th>
-                    <th>所属组</th>
+                    <th>用户与身份</th>
+                    <th>所属组与环境</th>
+                    <th class="col-number">存储配额</th>
+                    <th>CPU 核时 (h)</th>
+                    <th>GPU 卡时 (h)</th>
                     <th class="col-status">状态</th>
                     <th class="col-actions">操作</th>
                 </tr>
             </thead>
             <tbody id="usersTableBody">
                 <tr>
-                    <td colspan="16" class="text-center py-8 text-gray-500">
+                    <td colspan="7" class="text-center py-8 text-gray-500">
                         加载中…
                     </td>
                 </tr>
@@ -286,29 +781,16 @@ content %}
     </div>
 </div>
 
-<!-- 操作说明卡片 -->
-<div class="card" style="margin-bottom: 20px; background-color: #eff6ff; border-left: 4px solid #3b82f6">
-    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #1e40af">
-        <span aria-hidden="true" style="margin-right: 8px">ⓘ</span>用户管理说明
-    </h3>
-    <ul style="list-style: disc; margin-left: 24px; color: #1e40af; font-size: 14px; line-height: 1.8">
+<!-- 精简折叠说明卡片 -->
+<details class="card cc-help-details">
+    <summary>用户管理操作说明（点击展开）</summary>
+    <ul>
         <li>点击“创建用户”新增身份用户，用户名和 UID 创建后不建议随意修改</li>
         <li>可在操作菜单中编辑资料、调整存储/核时/卡时配额或重置密码</li>
         <li>勾选管理员权限后立即生效；撤销自己的管理员权限会被系统阻止</li>
         <li>删除用户前请确认其作业和数据已处理，删除操作无法撤销</li>
     </ul>
-</div>
-
-<!-- 身份后端状态卡片 -->
-<div class="card">
-    <h3 class="card-title">身份服务状态</h3>
-    <div class="flex items-center gap-2" id="ldapStatusRow">
-        <span class="badge badge-success">检测中…</span>
-        <span style="color: #6b7280; font-size: 14px"
-            >正在检查身份服务…</span
-        >
-    </div>
-</div>
+</details>
 
 {% endblock %} {# ══════════════════════════════════════════════════════════
 弹窗层 ══════════════════════════════════════════════════════════ #} {% block
@@ -341,182 +823,88 @@ modals %}
 
 <!-- 创建用户弹窗 -->
 <div id="createUserModal" class="modal" style="display: none">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 600px">
         <div class="modal-header">
             <h3>创建新用户</h3>
-            <button class="modal-close" onclick="closeCreateUserModal()">
-                &times;
-            </button>
+            <button type="button" class="modal-close" onclick="closeCreateUserModal()">&times;</button>
         </div>
         <form id="createUserForm" onsubmit="handleCreateUser(event)">
-            <div class="form-group">
-                <label for="create_username">用户名</label>
-                <input
-                    type="text"
-                    id="create_username"
-                    name="username"
-                    required
-                    autocomplete="off"
-                />
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="create_username">用户名 *</label>
+                    <input type="text" id="create_username" name="username" required autocomplete="off" placeholder="如 alice" />
+                </div>
+                <div class="form-group">
+                    <label for="create_sn">姓名</label>
+                    <input type="text" id="create_sn" name="sn" maxlength="128" placeholder="如：张三；留空则使用用户名" autocomplete="name" />
+                </div>
             </div>
-            <div class="form-group">
-                <label for="create_sn">姓名</label>
-                <input
-                    type="text"
-                    id="create_sn"
-                    name="sn"
-                    maxlength="128"
-                    placeholder="如：张三；留空则使用用户名"
-                    autocomplete="name"
-                />
+            <div class="cc-form-grid-2">
+                <div class="form-group">
+                    <label for="create_phone">联系方式（可选）</label>
+                    <input type="tel" id="create_phone" name="phone" maxlength="64" autocomplete="tel" placeholder="如：13800000000" />
+                </div>
+                <div class="form-group">
+                    <label for="create_email">邮箱（可选）</label>
+                    <input type="email" id="create_email" name="email" maxlength="254" autocomplete="email" placeholder="如：user@example.com" />
+                </div>
             </div>
-            <div class="form-group">
-                <label for="create_phone">联系方式（可选）</label>
-                <input type="tel" id="create_phone" name="phone" maxlength="64" autocomplete="tel" placeholder="如：13800000000" />
+            <div class="cc-form-section-title"><span>系统身份与环境</span></div>
+            <div class="cc-form-grid-2">
+                <div class="form-group">
+                    <label for="create_uid">UID *</label>
+                    <input type="number" id="create_uid" name="uid" required min="1000" />
+                </div>
+                <div class="form-group">
+                    <label for="create_gid">主组 *</label>
+                    <select id="create_gid" name="gid" required>
+                        <option value="">选择组…</option>
+                    </select>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="create_email">邮箱（可选）</label>
-                <input type="email" id="create_email" name="email" maxlength="254" autocomplete="email" placeholder="如：user@example.com" />
-            </div>
-            <div class="form-group">
-                <label for="create_uid">UID</label>
-                <input
-                    type="number"
-                    id="create_uid"
-                    name="uid"
-                    required
-                    min="1000"
-                />
-            </div>
-            <div class="form-group">
-                <label for="create_gid">主组</label>
-                <select id="create_gid" name="gid" required>
-                    <option value="">选择组…</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="create_home">家目录</label>
-                <input
-                    type="text"
-                    id="create_home"
-                    name="home"
-                    required
-                    placeholder="/home/username"
-                />
+            <div class="cc-form-grid-2">
+                <div class="form-group">
+                    <label for="create_home">家目录 *</label>
+                    <input type="text" id="create_home" name="home" required placeholder="/home/username" />
+                </div>
+                <div class="form-group">
+                    <label for="create_shell">Shell</label>
+                    <select id="create_shell" name="shell">
+                        <option value="/bin/bash">/bin/bash</option>
+                        <option value="/bin/sh">/bin/sh</option>
+                        <option value="/bin/zsh">/bin/zsh</option>
+                        <option value="/bin/fish">/bin/fish</option>
+                        <option value="/sbin/nologin">/sbin/nologin</option>
+                    </select>
+                </div>
             </div>
             <div class="form-group">
                 <label for="create_quota">存储配额 (GB)</label>
-                <div style="display: flex; gap: 10px; align-items: center">
-                    <input
-                        type="number"
-                        id="create_quota"
-                        name="storage_quota_gb"
-                        min="1"
-                        step="0.1"
-                        placeholder="如 500"
-                        style="flex: 1"
-                    />
-                    <label
-                        for="create_quota_unlimited"
-                        style="
-                            display: flex;
-                            align-items: center;
-                            gap: 6px;
-                            font-weight: normal;
-                            cursor: pointer;
-                            margin-bottom: 0;
-                        "
-                    >
-                        <input
-                            type="checkbox"
-                            id="create_quota_unlimited"
-                            name="quota_unlimited"
-                            checked
-                            style="width: 16px; height: 16px; margin-top: 0"
-                        />
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <input type="number" id="create_quota" name="storage_quota_gb" min="1" step="0.1" placeholder="如 500" style="flex: 1" />
+                    <label for="create_quota_unlimited" style="display: flex; align-items: center; gap: 6px; font-weight: normal; cursor: pointer; margin-bottom: 0; white-space: nowrap;">
+                        <input type="checkbox" id="create_quota_unlimited" name="quota_unlimited" checked style="width: 16px; height: 16px; margin-top: 0" />
                         不限制
                     </label>
                 </div>
-                <div style="font-size: 12px; color: #9ca3af; margin-top: 6px">
-                    取消「不限制」后可填写配额；重新勾选会清空已填数值
-                </div>
+                <p class="cc-form-note">取消「不限制」后可填写配额；重新勾选会清空已填数值</p>
             </div>
             <div class="form-group">
-                <label for="create_shell">Shell</label>
-                <select id="create_shell" name="shell">
-                    <option value="/bin/bash">/bin/bash</option>
-                    <option value="/bin/sh">/bin/sh</option>
-                    <option value="/bin/zsh">/bin/zsh</option>
-                    <option value="/bin/fish">/bin/fish</option>
-                    <option value="/sbin/nologin">/sbin/nologin</option>
-                </select>
+                <label for="create_password">初始密码</label>
+                <input type="password" id="create_password" name="password" placeholder="留空则不设置密码" autocomplete="new-password" />
             </div>
             <div class="form-group">
-                <label for="create_password">密码</label>
-                <input
-                    type="password"
-                    id="create_password"
-                    name="password"
-                    placeholder="留空则不设置密码"
-                    autocomplete="new-password"
-                />
-            </div>
-            <div class="form-group">
-                <label
-                    for="create_is_admin"
-                    style="
-                        display: flex;
-                        align-items: flex-start;
-                        gap: 10px;
-                        cursor: pointer;
-                        margin-bottom: 0;
-                        font-weight: normal;
-                    "
-                >
-                    <input
-                        type="checkbox"
-                        id="create_is_admin"
-                        name="is_admin"
-                        style="
-                            width: 16px;
-                            height: 16px;
-                            margin-top: 2px;
-                            accent-color: #dc3023;
-                            cursor: pointer;
-                            flex-shrink: 0;
-                        "
-                    />
+                <label for="create_is_admin" style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; margin-bottom: 0; font-weight: normal;">
+                    <input type="checkbox" id="create_is_admin" name="is_admin" style="width: 16px; height: 16px; margin-top: 2px; accent-color: #dc3023; cursor: pointer; flex-shrink: 0;" />
                     <div>
-                        <span
-                            style="
-                                font-size: 14px;
-                                font-weight: 500;
-                                color: #374151;
-                            "
-                            >授予管理员权限</span
-                        >
-                        <div
-                            style="
-                                font-size: 12px;
-                                color: #9ca3af;
-                                margin-top: 2px;
-                                line-height: 1.4;
-                            "
-                        >
-                            管理员可访问所有管理页面并操作任意用户的作业
-                        </div>
+                        <span style="font-size: 13.5px; font-weight: 600; color: var(--cc-text-primary);">授予管理员权限</span>
+                        <div class="cc-form-note" style="margin-top: 2px;">管理员可访问所有管理页面并操作任意用户的作业</div>
                     </div>
                 </label>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeCreateUserModal()"
-                >
-                    取消
-                </button>
-                <button type="submit" class="btn btn-primary">创建</button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreateUserModal()">取消</button>
+                <button type="submit" class="btn btn-primary">创建用户</button>
             </div>
         </form>
     </div>
@@ -524,119 +912,67 @@ modals %}
 
 <!-- 编辑用户弹窗 -->
 <div id="editUserModal" class="modal" style="display: none">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 600px">
         <div class="modal-header">
             <h3>编辑用户</h3>
-            <button class="modal-close" onclick="closeEditUserModal()">
-                &times;
-            </button>
+            <button type="button" class="modal-close" onclick="closeEditUserModal()">&times;</button>
         </div>
         <form id="editUserForm" onsubmit="handleEditUser(event)">
             <input type="hidden" id="edit_username" name="username" />
-            <div class="form-group">
-                <label for="edit_sn">姓名</label>
-                <input type="text" id="edit_sn" name="sn" maxlength="128" autocomplete="off" />
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="edit_sn">姓名</label>
+                    <input type="text" id="edit_sn" name="sn" maxlength="128" autocomplete="off" />
+                </div>
+                <div class="form-group">
+                    <label for="edit_phone">联系方式（可选）</label>
+                    <input type="tel" id="edit_phone" name="phone" maxlength="64" autocomplete="tel" />
+                </div>
             </div>
-            <div class="form-group">
-                <label for="edit_phone">联系方式（可选）</label>
-                <input type="tel" id="edit_phone" name="phone" maxlength="64" autocomplete="tel" />
+            <div class="cc-form-grid-2">
+                <div class="form-group">
+                    <label for="edit_email">邮箱（可选）</label>
+                    <input type="email" id="edit_email" name="email" maxlength="254" autocomplete="email" />
+                </div>
+                <div class="form-group">
+                    <label for="edit_gid">主组</label>
+                    <select id="edit_gid" name="gid">
+                        <option value="">选择组…</option>
+                    </select>
+                </div>
             </div>
-            <div class="form-group">
-                <label for="edit_email">邮箱（可选）</label>
-                <input type="email" id="edit_email" name="email" maxlength="254" autocomplete="email" />
-            </div>
-            <div class="form-group">
-                <label for="edit_gid">主组</label>
-                <select id="edit_gid" name="gid">
-                    <option value="">选择组…</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="edit_home">家目录</label>
-                <input type="text" id="edit_home" name="home" />
-            </div>
-            <div class="form-group">
-                <label for="edit_shell">Shell</label>
-                <select id="edit_shell" name="shell">
-                    <option value="/bin/bash">/bin/bash</option>
-                    <option value="/bin/sh">/bin/sh</option>
-                    <option value="/sbin/nologin">/sbin/nologin</option>
-                </select>
+            <div class="cc-form-grid-2">
+                <div class="form-group">
+                    <label for="edit_home">家目录</label>
+                    <input type="text" id="edit_home" name="home" />
+                </div>
+                <div class="form-group">
+                    <label for="edit_shell">Shell</label>
+                    <select id="edit_shell" name="shell">
+                        <option value="/bin/bash">/bin/bash</option>
+                        <option value="/bin/sh">/bin/sh</option>
+                        <option value="/sbin/nologin">/sbin/nologin</option>
+                    </select>
+                </div>
             </div>
             <div class="form-group">
                 <label for="edit_password">新密码</label>
-                <input
-                    type="password"
-                    id="edit_password"
-                    name="password"
-                    placeholder="留空则不修改密码"
-                    autocomplete="new-password"
-                />
+                <input type="password" id="edit_password" name="password" placeholder="留空则不修改密码" autocomplete="new-password" />
             </div>
             <div class="form-group">
-                <label
-                    for="edit_is_admin"
-                    style="
-                        display: flex;
-                        align-items: flex-start;
-                        gap: 10px;
-                        cursor: pointer;
-                        margin-bottom: 0;
-                        font-weight: normal;
-                    "
-                >
-                    <input
-                        type="checkbox"
-                        id="edit_is_admin"
-                        name="is_admin"
-                        style="
-                            width: 16px;
-                            height: 16px;
-                            margin-top: 2px;
-                            accent-color: #dc3023;
-                            cursor: pointer;
-                            flex-shrink: 0;
-                        "
-                    />
+                <label for="edit_is_admin" style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer; margin-bottom: 0; font-weight: normal;">
+                    <input type="checkbox" id="edit_is_admin" name="is_admin" style="width: 16px; height: 16px; margin-top: 2px; accent-color: #dc3023; cursor: pointer; flex-shrink: 0;" />
                     <div>
-                        <span
-                            style="
-                                font-size: 14px;
-                                font-weight: 500;
-                                color: #374151;
-                            "
-                            >管理员权限</span
-                        >
-                        <div
-                            style="
-                                font-size: 12px;
-                                color: #9ca3af;
-                                margin-top: 2px;
-                                line-height: 1.4;
-                            "
-                        >
+                        <span style="font-size: 13.5px; font-weight: 600; color: var(--cc-text-primary);">管理员权限</span>
+                        <div class="cc-form-note" style="margin-top: 2px;">
                             勾选授予 / 取消勾选撤销管理员权限（立即生效）
-                            <span
-                                id="edit_is_admin_self_note"
-                                style="
-                                    display: none;
-                                    color: #f59e0b;
-                                    font-weight: 600;
-                                "
-                                >—&nbsp;不能修改自己的权限</span
-                            >
+                            <span id="edit_is_admin_self_note" style="display: none; color: #d97706; font-weight: 600;">—&nbsp;不能修改自己的权限</span>
                         </div>
                     </div>
                 </label>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeEditUserModal()"
-                >
-                    取消
-                </button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditUserModal()">取消</button>
                 <button type="submit" class="btn btn-primary">保存</button>
             </div>
         </form>
@@ -672,129 +1008,203 @@ modals %}
 </div>
 
 <!-- 用户报表弹窗 -->
-<div id="userReportModal" class="modal" style="display: none">
+<div id="userReportModal" class="modal" style="display: none" onclick="if (event.target === this) closeUserReportModal()">
     <div class="modal-content report-modal-content">
         <div class="modal-header report-modal-header">
             <div class="report-modal-heading">
-                <h3 id="userReportTitle">用户报表</h3>
-                <div class="report-modal-meta">
-                    <span>Slurm 作业与资源使用概览</span>
-                    <span id="userReportPeriod" class="report-period">今日</span>
+                <span id="userReportAvatar" class="report-user-avatar" aria-hidden="true">U</span>
+                <div class="report-modal-heading-text">
+                    <h3 id="userReportTitle">用户报表</h3>
+                    <div class="report-modal-meta">
+                        <span id="userReportSubtitle">Slurm 作业与机时使用分析</span>
+                        <span id="userReportPeriod" class="report-period">今日</span>
+                    </div>
                 </div>
             </div>
-            <button class="modal-close" onclick="closeUserReportModal()">
-                <span aria-hidden="true">&times;</span><span class="sr-only">关闭</span>
-            </button>
-        </div>
-        <div class="report-filter" aria-label="报表筛选">
-            <div class="report-filter-group">
-                <label class="report-filter-label" for="userReportRange">统计周期</label>
-                <select id="userReportRange">
-                <option value="day">今日</option>
-                <option value="week">本周</option>
-                <option value="month">本月</option>
-                <option value="custom">自定义</option>
-                </select>
+            <div class="report-header-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="userReportRefreshBtn" onclick="refreshCurrentUserReport()">
+                    <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    刷新
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="exportUserReportCsv()">
+                    <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4" />
+                    </svg>
+                    导出 CSV
+                </button>
+                <button type="button" class="modal-close" onclick="closeUserReportModal()" aria-label="关闭报表">
+                    <span aria-hidden="true">&times;</span>
+                </button>
             </div>
-            <div class="report-filter-group">
-                <label class="report-filter-label" for="userReportStart">开始日期</label>
-                <input type="date" id="userReportStart" />
-            </div>
-            <span class="report-filter-separator">至</span>
-            <div class="report-filter-group">
-                <label class="report-filter-label" for="userReportEnd">结束日期</label>
-                <input type="date" id="userReportEnd" />
-            </div>
-            <div class="report-filter-actions">
-                <button class="btn btn-secondary" onclick="applyCustomReportRange()">应用筛选</button>
-                <button class="btn btn-secondary" onclick="exportUserReportCsv()">导出 CSV</button>
-            </div>
-            <span id="userReportStartDate" class="report-date-note"></span>
         </div>
 
-        <div class="report-summary">
-            <div class="report-summary-title">作业状态</div>
-            <div class="report-kpis">
-                <div class="report-kpi"><div class="report-kpi-label">作业总数</div><div id="report_total_jobs" class="report-kpi-value">—</div></div>
-                <div class="report-kpi success"><div class="report-kpi-label">已完成</div><div id="report_completed_jobs" class="report-kpi-value">—</div></div>
-                <div class="report-kpi danger"><div class="report-kpi-label">失败 / 异常</div><div id="report_failed_jobs" class="report-kpi-value">—</div></div>
-                <div class="report-kpi warning"><div class="report-kpi-label">已取消</div><div id="report_cancelled_jobs" class="report-kpi-value">—</div></div>
+        <div class="report-modal-body">
+            <!-- 统计周期与自定义区间工具栏 -->
+            <div class="report-filter" aria-label="报表周期筛选">
+                <div class="report-filter-left">
+                    <div class="cc-tabs" id="userReportRangeTabs" role="tablist" aria-label="快捷周期">
+                        <button type="button" class="cc-tab is-active" data-report-range="day" onclick="setReportRange('day')">今日</button>
+                        <button type="button" class="cc-tab" data-report-range="week" onclick="setReportRange('week')">本周</button>
+                        <button type="button" class="cc-tab" data-report-range="month" onclick="setReportRange('month')">本月</button>
+                        <button type="button" class="cc-tab" data-report-range="custom" onclick="setReportRange('custom')">自定义</button>
+                    </div>
+                    <select id="userReportRange" aria-label="统计周期" style="display:none;">
+                        <option value="day">今日</option>
+                        <option value="week">本周</option>
+                        <option value="month">本月</option>
+                        <option value="custom">自定义</option>
+                    </select>
+                    <div id="userReportCustomDates" class="report-custom-dates" style="display:none;">
+                        <input type="date" id="userReportStart" aria-label="开始日期" />
+                        <span class="report-filter-separator">至</span>
+                        <input type="date" id="userReportEnd" aria-label="结束日期" />
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="applyCustomReportRange()">查询</button>
+                    </div>
+                </div>
+                <span id="userReportStartDate" class="report-date-note"></span>
             </div>
-            <div class="report-summary-title" style="margin-top: 18px">资源消耗</div>
+
+            <!-- 4 格均衡核心 KPI -->
             <div class="report-kpis">
-                <div class="report-kpi resource"><div class="report-kpi-label">CPU 核时</div><div id="report_cpu_hours" class="report-kpi-value">—</div></div>
-                <div class="report-kpi resource"><div class="report-kpi-label">GPU 卡时</div><div id="report_gpu_hours" class="report-kpi-value">—</div></div>
-                <div class="report-kpi resource"><div class="report-kpi-label">运行时长 (h)</div><div id="report_elapsed_hours" class="report-kpi-value">—</div></div>
+                <div class="report-kpi">
+                    <div class="report-kpi-top">
+                        <span class="report-kpi-label">作业总数</span>
+                        <span id="report_success_rate" class="report-kpi-badge">—</span>
+                    </div>
+                    <div id="report_total_jobs" class="report-kpi-value">—</div>
+                    <div class="report-kpi-sub">
+                        <span>完成 <strong id="report_completed_jobs" class="tone-success">—</strong></span>
+                        <span>异常 <strong id="report_failed_jobs" class="tone-danger">—</strong></span>
+                        <span>取消 <strong id="report_cancelled_jobs" class="tone-warning">—</strong></span>
+                    </div>
+                </div>
+                <div class="report-kpi">
+                    <div class="report-kpi-top">
+                        <span class="report-kpi-label">CPU 核时消耗</span>
+                        <span class="report-kpi-badge">sreport</span>
+                    </div>
+                    <div class="report-kpi-value"><span id="report_cpu_hours">—</span><span class="unit">h</span></div>
+                    <div id="report_cpu_sub" class="report-kpi-sub">加载中…</div>
+                </div>
+                <div class="report-kpi">
+                    <div class="report-kpi-top">
+                        <span class="report-kpi-label">GPU 卡时消耗</span>
+                        <span class="report-kpi-badge">TRES</span>
+                    </div>
+                    <div class="report-kpi-value"><span id="report_gpu_hours">—</span><span class="unit">h</span></div>
+                    <div id="report_gpu_sub" class="report-kpi-sub">加载中…</div>
+                </div>
+                <div class="report-kpi">
+                    <div class="report-kpi-top">
+                        <span class="report-kpi-label">累计运行时长</span>
+                        <span id="report_avg_elapsed_badge" class="report-kpi-badge">—</span>
+                    </div>
+                    <div class="report-kpi-value"><span id="report_elapsed_hours">—</span><span class="unit">h</span></div>
+                    <div id="report_elapsed_sub" class="report-kpi-sub">单作业平均耗时</div>
+                </div>
             </div>
-        </div>
-        <div class="report-table-wrap">
-            <table class="table" id="userReportTable">
-                <thead>
-                    <tr>
-                        <th>作业ID</th>
-                        <th>名称</th>
-                        <th>状态</th>
-                        <th>分区</th>
-                        <th>CPU</th>
-                        <th>GPU</th>
-                        <th>核时</th>
-                        <th>卡时</th>
-                        <th>运行(h)</th>
-                        <th>开始时间</th>
-                        <th>结束时间</th>
-                    </tr>
-                </thead>
-                <tbody id="userReportTableBody">
-                    <tr>
-                        <td colspan="11" class="text-center py-8 text-gray-500">
-                            正在加载作业明细…
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+
+            <!-- 状态分布 + 分区机时分布洞察 -->
+            <div class="report-insights">
+                <div class="report-insight-card">
+                    <div class="report-insight-head">
+                        <span>作业状态分布</span>
+                        <span>点击图例可筛选下方明细</span>
+                    </div>
+                    <div id="reportStatusBar" class="report-status-bar" aria-label="作业状态分布条"></div>
+                    <div id="reportStatusLegend" class="report-status-legend"></div>
+                </div>
+                <div class="report-insight-card">
+                    <div class="report-insight-head">
+                        <span>分区消耗分布（按明细核时）</span>
+                        <span>点击分区可联动筛选</span>
+                    </div>
+                    <div id="reportPartitionBreakdown" class="report-part-list">
+                        <span style="font-size:12px;color:var(--cc-text-muted);">加载中…</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 作业明细表与筛选 -->
+            <div class="report-table-section">
+                <div class="report-table-toolbar">
+                    <div class="report-table-controls">
+                        <div class="cc-search-box">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="11" cy="11" r="7" stroke-width="2" />
+                                <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+                            </svg>
+                            <input type="search" id="reportJobSearch" placeholder="搜索作业 ID、名称或分区…" oninput="renderReportJobsTable()" />
+                        </div>
+                        <select id="reportStateFilter" aria-label="按作业状态筛选" onchange="renderReportJobsTable()">
+                            <option value="ALL">全部状态</option>
+                            <option value="success">已完成</option>
+                            <option value="danger">失败 / 异常</option>
+                            <option value="warning">已取消 / 抢占</option>
+                            <option value="info">其他状态</option>
+                        </select>
+                        <select id="reportPartitionFilter" aria-label="按分区筛选" onchange="renderReportJobsTable()">
+                            <option value="">全部分区</option>
+                        </select>
+                        <select id="reportSortBy" aria-label="明细排序方式" onchange="renderReportJobsTable()">
+                            <option value="default">默认排序</option>
+                            <option value="cpu_desc">按 CPU 核时降序</option>
+                            <option value="gpu_desc">按 GPU 卡时降序</option>
+                            <option value="elapsed_desc">按运行时长降序</option>
+                        </select>
+                    </div>
+                    <span id="reportJobsMeta" class="cc-table-toolbar-meta">加载中…</span>
+                </div>
+
+                <div class="report-table-wrap" role="region" aria-label="用户作业明细列表" tabindex="0">
+                    <table class="table" id="userReportTable">
+                        <thead>
+                            <tr>
+                                <th style="width:11%;">作业 ID</th>
+                                <th style="width:23%;">作业名称与分区</th>
+                                <th style="width:12%;">状态</th>
+                                <th style="width:12%;">分配资源</th>
+                                <th style="width:15%;">核时 / 卡时 (h)</th>
+                                <th class="col-number" style="width:9%;">运行 (h)</th>
+                                <th style="width:18%;">起止时间</th>
+                            </tr>
+                        </thead>
+                        <tbody id="userReportTableBody">
+                            <tr>
+                                <td colspan="7" class="report-empty">正在加载作业明细…</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
 <!-- 核时/卡时拨付弹窗 -->
 <div id="creditModal" class="modal" style="display: none">
-    <div class="modal-content" style="max-width: 520px">
+    <div class="modal-content" style="max-width: 540px">
         <div class="modal-header">
             <h3 id="creditModalTitle">核时/卡时拨付</h3>
-            <button class="modal-close" onclick="closeCreditModal()">
-                &times;
-            </button>
+            <button type="button" class="modal-close" onclick="closeCreditModal()">&times;</button>
         </div>
         <form id="creditForm" onsubmit="handleCreditSubmit(event)">
             <input type="hidden" id="credit_username" name="username" />
-            <div class="form-group">
-                <label for="credit_cpu_hours">调整 CPU 核时（负数表示扣除）</label>
-                <input
-                    type="number"
-                    id="credit_cpu_hours"
-                    name="cpu_hours"
-                    min="-1000000"
-                    max="1000000"
-                    step="0.1"
-                    placeholder="如 120"
-                />
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="credit_cpu_hours">调整 CPU 核时（负数表示扣除）</label>
+                    <input type="number" id="credit_cpu_hours" name="cpu_hours" min="-1000000" max="1000000" step="0.1" placeholder="如 120" />
+                </div>
+                <div class="form-group">
+                    <label for="credit_gpu_hours">调整 GPU 卡时（负数表示扣除）</label>
+                    <input type="number" id="credit_gpu_hours" name="gpu_hours" min="-1000000" max="1000000" step="0.1" placeholder="如 24" />
+                </div>
             </div>
-            <div class="form-group">
-                <label for="credit_gpu_hours">调整 GPU 卡时（负数表示扣除）</label>
-                <input
-                    type="number"
-                    id="credit_gpu_hours"
-                    name="gpu_hours"
-                    min="-1000000"
-                    max="1000000"
-                    step="0.1"
-                    placeholder="如 24"
-                />
-            </div>
-            <div class="form-group">
-                <div style="font-size: 12px; color: #6b7280;">正数拨付，负数表示扣除；扣除后不会低于历史已用量。</div>
-            </div>
-            <div id="creditCurrentSummary" style="margin-bottom: 16px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 6px; color: #475569; font-size: 13px;"></div>
+            <div id="creditCurrentSummary" class="cc-form-info-box"></div>
             <div class="form-group">
                 <label for="credit_reason">拨付原因</label>
                 <select id="credit_reason" name="reason">
@@ -818,17 +1228,11 @@ modals %}
                     placeholder="填写拨付原因、项目或工单号，便于追溯"
                 ></textarea>
                 <div class="credit-comment-hint">
-                    最多 478 个字符，长内容会自动换行显示；请勿输入换行。
+                    正数拨付，负数表示扣除（不会低于历史已用量）；最多 478 个字符，请勿输入换行。
                 </div>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeCreditModal()"
-                >
-                    取消
-                </button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreditModal()">取消</button>
                 <button type="submit" class="btn btn-primary">确认拨付</button>
             </div>
         </form>
@@ -961,74 +1365,163 @@ page_scripts %}
         document.getElementById("userNextPage").disabled = userPage >= totalPages;
     }
 
-    async function loadUsers(page = userPage) {
-        const tbody = document.getElementById("usersTableBody");
-        const requestId = ++userLoadRequest;
-        closeUserActionsMenu();
-        tbody.innerHTML =
-            '<tr><td colspan="16" class="text-center py-8 text-gray-500">加载中…</td></tr>';
-        const result = await fetchUsers({
-            page,
-            page_size: userPageSize,
-            search: userSearch,
+    let userQuickFilter = "all";
+
+    function isUserQuotaTight(user) {
+        if (!user || !user.has_tres_association) return false;
+        const cpuTight = user.cpu_minutes != null && user.cpu_minutes > 0 &&
+            user.cpu_remaining_minutes != null &&
+            (user.cpu_remaining_minutes <= 0 || user.cpu_remaining_minutes / user.cpu_minutes <= 0.15);
+        const gpuTight = user.gpu_minutes != null && user.gpu_minutes > 0 &&
+            user.gpu_remaining_minutes != null &&
+            (user.gpu_remaining_minutes <= 0 || user.gpu_remaining_minutes / user.gpu_minutes <= 0.15);
+        return cpuTight || gpuTight;
+    }
+
+    function updateUserQuickChips(users) {
+        const list = Array.isArray(users) ? users : [];
+        const setChip = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = String(val);
+        };
+        setChip("userChipAll", list.length);
+        setChip("userChipAdmin", list.filter((u) => u.is_admin).length);
+        setChip("userChipQuotaWarn", list.filter((u) => isUserQuotaTight(u)).length);
+        setChip("userChipDisabled", list.filter((u) => isDisabledShell(u.shell)).length);
+    }
+
+    function setUserQuickFilter(filterKey) {
+        userQuickFilter = filterKey || "all";
+        document.querySelectorAll("#userQuickChips [data-user-filter]").forEach((btn) => {
+            btn.classList.toggle("is-active", btn.dataset.userFilter === userQuickFilter);
         });
-        if (requestId !== userLoadRequest) return;
+        const clearBtn = document.getElementById("userClearQuickFilterBtn");
+        if (clearBtn) clearBtn.hidden = userQuickFilter === "all";
+        renderUserTableRows();
+    }
 
-        const users = result.users || [];
-        renderUserPagination(result);
-        document.getElementById("userCount").textContent = result.total ?? result.count ?? 0;
+    function renderCompositeQuotaCell(hasAssoc, limitMinutes, usedMinutes, remainMinutes, kind) {
+        if (!hasAssoc) {
+            return `<div class="user-quota-cell">
+                <div class="user-quota-top"><span class="user-quota-remain is-muted">未关联</span></div>
+                <div class="user-quota-sub">尚未建立 Slurm 关联</div>
+            </div>`;
+        }
+        const usedStr = usedMinutes == null ? "0.00" : (usedMinutes / 60).toFixed(2);
+        if (limitMinutes == null) {
+            return `<div class="user-quota-cell">
+                <div class="user-quota-top">
+                    <span class="user-quota-remain is-muted">不限额</span>
+                </div>
+                <div class="user-quota-sub">已用 ${usedStr} h · 限额 无限</div>
+            </div>`;
+        }
+        const limitStr = (limitMinutes / 60).toFixed(2);
+        const remainStr = remainMinutes == null ? "—" : (remainMinutes / 60).toFixed(2);
+        const ratio = limitMinutes > 0 && usedMinutes != null
+            ? Math.min(100, Math.max(0, Math.round((usedMinutes / limitMinutes) * 100)))
+            : 0;
+        const isDanger = remainMinutes != null && remainMinutes <= 0 || ratio >= 90;
+        const isWarn = !isDanger && ((limitMinutes > 0 && remainMinutes != null && remainMinutes / limitMinutes <= 0.15) || ratio >= 80);
+        const remainTone = isDanger ? "is-danger" : isWarn ? "is-warn" : "";
+        const barTone = isDanger ? "is-danger" : isWarn ? "is-warn" : (kind === "gpu" ? "is-gpu" : "");
 
-        if (!users || users.length === 0) {
-            tbody.innerHTML =
-                `<tr><td colspan="16" class="text-center py-8 text-gray-500">${userSearch ? "没有匹配的用户" : "暂无用户数据"}</td></tr>`;
-            loadedUsers = [];
+        return `<div class="user-quota-cell" title="剩余 ${remainStr} h / 已用 ${usedStr} h / 限额 ${limitStr} h">
+            <div class="user-quota-top">
+                <span class="user-quota-remain ${remainTone}">余 ${remainStr} h</span>
+                <span class="user-quota-pct">${ratio}%</span>
+            </div>
+            <div class="user-quota-bar"><span class="${barTone}" style="width:${ratio}%"></span></div>
+            <div class="user-quota-sub">已用 ${usedStr} / 限额 ${limitStr} h</div>
+        </div>`;
+    }
+
+    function renderUserTableRows() {
+        const tbody = document.getElementById("usersTableBody");
+        if (!tbody) return;
+        closeUserActionsMenu();
+
+        const indexed = loadedUsers
+            .map((user, userIndex) => ({ user, userIndex }))
+            .filter(({ user }) => {
+                if (userQuickFilter === "admin") return Boolean(user.is_admin);
+                if (userQuickFilter === "quota_warn") return isUserQuotaTight(user);
+                if (userQuickFilter === "disabled") return isDisabledShell(user.shell);
+                return true;
+            });
+
+        const filterMeta = document.getElementById("userPageFilterMeta");
+        if (filterMeta) {
+            if (userQuickFilter !== "all") {
+                filterMeta.hidden = false;
+                filterMeta.textContent = `当前页筛选 ${indexed.length} / ${loadedUsers.length}`;
+            } else {
+                filterMeta.hidden = true;
+            }
+        }
+
+        if (indexed.length === 0) {
+            const msg = loadedUsers.length === 0
+                ? (userSearch ? "没有匹配的用户" : "暂无用户数据")
+                : "当前页没有符合该快捷筛选的用户";
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-gray-500">${msg}</td></tr>`;
             return;
         }
 
-        loadedUsers = users;
+        tbody.innerHTML = indexed
+            .map(({ user, userIndex }) => {
+                const initial = String(user.username || "?").charAt(0).toUpperCase();
+                const usernameSafe = escapeHtml(user.username);
+                const snSafe = escapeHtml(user.sn || "—");
+                const homeText = escapeHtml(user.home);
+                const shellText = escapeHtml(user.shell);
+                const groupsText = user.groups && user.groups.length > 0
+                    ? escapeHtml(user.groups.join(", "))
+                    : "";
+                const storageHtml = user.storage_quota_gb && user.storage_quota_gb > 0
+                    ? `<span class="cc-mono" style="font-weight:600;color:#0f172a;">${user.storage_quota_gb} GB</span>`
+                    : '<span class="cc-muted-dash">不限制</span>';
 
-        tbody.innerHTML = users
-            .map(
-                (user, userIndex) => `
+                return `
             <tr>
                 <td>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <strong>${escapeHtml(user.username)}</strong>
-                        ${
-                            user.is_admin
-                                ? `<span class="badge badge-error" style="font-size:10px; padding:1px 6px;">管理员</span>`
-                                : ""
-                        }
+                    <div class="user-cell-identity">
+                        <span class="user-cell-avatar${user.is_admin ? " is-admin" : ""}">${escapeHtml(initial)}</span>
+                        <div class="user-cell-stack">
+                            <div class="user-cell-primary">
+                                <button type="button" class="user-name-link" title="点击查看 ${usernameSafe} 详情" onclick="showUserDetailModal(loadedUsers[${userIndex}])">${usernameSafe}</button>
+                                ${user.is_admin ? '<span class="cc-role-pill is-admin" style="flex-shrink:0;">管理员</span>' : ""}
+                            </div>
+                            <div class="user-cell-sub" title="${snSafe} · UID ${escapeHtml(user.uid)} / GID ${escapeHtml(user.gid)}">
+                                <span>${snSafe}</span>
+                                <span style="color:#cbd5e1;">·</span>
+                                <span class="cc-mono">UID ${escapeHtml(user.uid)} / ${escapeHtml(user.gid)}</span>
+                            </div>
+                        </div>
                     </div>
                 </td>
-                <td>${escapeHtml(user.sn || "—")}</td>
-                <td>${escapeHtml(user.uid)}</td>
-                <td>${escapeHtml(user.gid)}</td>
-                <td style="font-family: monospace; font-size: 12px;">${escapeHtml(user.home)}</td>
                 <td>
-                    ${
-                        user.storage_quota_gb && user.storage_quota_gb > 0
-                            ? `${user.storage_quota_gb} GB`
-                            : "不限制"
-                    }
+                    <div class="user-cell-stack">
+                        <div title="${groupsText || "未分组"}">
+                            ${groupsText ? `<span class="cc-table-chip">${groupsText}</span>` : '<span class="cc-muted-dash">未分组</span>'}
+                        </div>
+                        <div class="user-env-path" title="${homeText} · ${shellText}">
+                            ${homeText} · ${shellText}
+                        </div>
+                    </div>
                 </td>
-                <td>${!user.has_tres_association ? "—" : user.cpu_minutes == null ? "无限" : `${(user.cpu_minutes / 60).toFixed(2)} h`}</td>
-                <td>${user.cpu_used_minutes == null ? "—" : `${(user.cpu_used_minutes / 60).toFixed(2)} h`}</td>
-                <td>${!user.has_tres_association ? "—" : user.cpu_remaining_minutes == null ? "无限" : `${(user.cpu_remaining_minutes / 60).toFixed(2)} h`}</td>
-                <td>${!user.has_tres_association ? "—" : user.gpu_minutes == null ? "无限" : `${(user.gpu_minutes / 60).toFixed(2)} h`}</td>
-                <td>${user.gpu_used_minutes == null ? "—" : `${(user.gpu_used_minutes / 60).toFixed(2)} h`}</td>
-                <td>${!user.has_tres_association ? "—" : user.gpu_remaining_minutes == null ? "无限" : `${(user.gpu_remaining_minutes / 60).toFixed(2)} h`}</td>
-                <td style="font-family: monospace; font-size: 12px;">${escapeHtml(user.shell)}</td>
-                <td>${user.groups && user.groups.length > 0 ? escapeHtml(user.groups.join(", ")) : "—"}</td>
+                <td>${storageHtml}</td>
+                <td>${renderCompositeQuotaCell(user.has_tres_association, user.cpu_minutes, user.cpu_used_minutes, user.cpu_remaining_minutes, "cpu")}</td>
+                <td>${renderCompositeQuotaCell(user.has_tres_association, user.gpu_minutes, user.gpu_used_minutes, user.gpu_remaining_minutes, "gpu")}</td>
                 <td class="col-status">
                     ${
                         isDisabledShell(user.shell)
-                            ? '<span class="badge badge-error">已禁用</span>'
-                            : '<span class="badge badge-success">活跃</span>'
+                            ? '<span class="badge badge-error"><span class="cc-dot"></span>已禁用</span>'
+                            : '<span class="badge badge-success"><span class="cc-dot"></span>活跃</span>'
                     }
                 </td>
                 <td class="col-actions">
-                    <div class="user-actions-cell">
+                    <div class="user-actions-cell" style="min-width: 138px; justify-content: flex-end;">
                         <button type="button" class="user-action-primary"
                                 onclick="showUserReportModal(loadedUsers[${userIndex}].username)">报表</button>
                         <button type="button" class="user-action-primary"
@@ -1040,9 +1533,31 @@ page_scripts %}
                     </div>
                 </td>
             </tr>
-        `,
-            )
+        `;
+            })
             .join("");
+    }
+
+    async function loadUsers(page = userPage) {
+        const tbody = document.getElementById("usersTableBody");
+        const requestId = ++userLoadRequest;
+        closeUserActionsMenu();
+        tbody.innerHTML =
+            '<tr><td colspan="7" class="text-center py-8 text-gray-500">加载中…</td></tr>';
+        const result = await fetchUsers({
+            page,
+            page_size: userPageSize,
+            search: userSearch,
+        });
+        if (requestId !== userLoadRequest) return;
+
+        const users = result.users || [];
+        renderUserPagination(result);
+        document.getElementById("userCount").textContent = result.total ?? result.count ?? 0;
+
+        loadedUsers = users;
+        updateUserQuickChips(users);
+        renderUserTableRows();
     }
 
     async function loadLDAPStatus() {
@@ -1252,101 +1767,371 @@ page_scripts %}
     /* ── 用户报表 ─────────────────────────────────────────── */
 
     let currentReportUser = "";
+    let currentReportJobs = [];
+    let currentReportTotals = {};
+    let currentReportLoadSeq = 0;
+
+    const REPORT_RANGE_LABELS = {
+        day: "今日",
+        week: "本周",
+        month: "本月",
+        custom: "自定义",
+    };
+
+    function formatReportHours(val) {
+        const num = Number(val);
+        return Number.isFinite(num) ? num.toFixed(2) : "0.00";
+    }
+
+    function syncReportRangeUI(range) {
+        const select = document.getElementById("userReportRange");
+        if (select) select.value = range;
+        document.querySelectorAll("#userReportRangeTabs [data-report-range]").forEach((btn) => {
+            btn.classList.toggle("is-active", btn.dataset.reportRange === range);
+        });
+        const customDates = document.getElementById("userReportCustomDates");
+        if (customDates) customDates.style.display = range === "custom" ? "inline-flex" : "none";
+    }
+
+    function setReportRange(range) {
+        if (!currentReportUser) return;
+        syncReportRangeUI(range);
+        if (range === "custom") {
+            const startEl = document.getElementById("userReportStart");
+            const endEl = document.getElementById("userReportEnd");
+            if (startEl && !startEl.value) {
+                const today = new Date();
+                const weekAgo = new Date(today.getTime() - 6 * 86400000);
+                const iso = (d) => d.toISOString().slice(0, 10);
+                startEl.value = iso(weekAgo);
+                if (endEl && !endEl.value) endEl.value = iso(today);
+            }
+            return;
+        }
+        document.getElementById("userReportPeriod").textContent = REPORT_RANGE_LABELS[range] || range;
+        loadUserReport(currentReportUser, range);
+    }
+
+    function refreshCurrentUserReport() {
+        if (!currentReportUser) return;
+        const range = document.getElementById("userReportRange").value || "day";
+        if (range === "custom") {
+            applyCustomReportRange();
+        } else {
+            loadUserReport(currentReportUser, range);
+        }
+    }
 
     function showUserReportModal(username) {
         currentReportUser = username;
+        currentReportJobs = [];
+        currentReportTotals = {};
+        const userMeta = loadedUsers.find((u) => u.username === username);
+        const avatarEl = document.getElementById("userReportAvatar");
+        if (avatarEl) avatarEl.textContent = (username || "U").charAt(0).toUpperCase();
         document.getElementById("userReportTitle").textContent = `用户报表：${username}`;
-        const rangeSelect = document.getElementById("userReportRange");
-        rangeSelect.value = "day";
+        const subEl = document.getElementById("userReportSubtitle");
+        if (subEl) {
+            const parts = [];
+            if (userMeta?.sn) parts.push(userMeta.sn);
+            if (userMeta?.groups?.length) parts.push(`组：${userMeta.groups.join(", ")}`);
+            subEl.textContent = parts.length ? parts.join(" · ") : "Slurm 作业与机时使用分析";
+        }
         document.getElementById("userReportPeriod").textContent = "今日";
         document.getElementById("userReportStart").value = "";
         document.getElementById("userReportEnd").value = "";
+        const searchEl = document.getElementById("reportJobSearch");
+        if (searchEl) searchEl.value = "";
+        const stateFilterEl = document.getElementById("reportStateFilter");
+        if (stateFilterEl) stateFilterEl.value = "ALL";
+        const partFilterEl = document.getElementById("reportPartitionFilter");
+        if (partFilterEl) partFilterEl.innerHTML = '<option value="">全部分区</option>';
+        const sortEl = document.getElementById("reportSortBy");
+        if (sortEl) sortEl.value = "default";
+        syncReportRangeUI("day");
         document.getElementById("userReportModal").style.display = "flex";
-        loadUserReport(username, rangeSelect.value);
-        rangeSelect.onchange = () => {
-            if (rangeSelect.value === "custom") return;
-            document.getElementById("userReportPeriod").textContent = rangeSelect.options[rangeSelect.selectedIndex].text;
-            loadUserReport(username, rangeSelect.value);
-        };
+        loadUserReport(username, "day");
     }
 
     function closeUserReportModal() {
         document.getElementById("userReportModal").style.display = "none";
         currentReportUser = "";
+        currentReportLoadSeq += 1;
+    }
+
+    function toggleReportStateFilter(tone) {
+        const el = document.getElementById("reportStateFilter");
+        if (!el) return;
+        el.value = el.value === tone ? "ALL" : tone;
+        renderReportJobsTable();
+    }
+
+    function toggleReportPartitionFilter(partition) {
+        const el = document.getElementById("reportPartitionFilter");
+        if (!el) return;
+        el.value = el.value === partition ? "" : partition;
+        renderReportInsights(currentReportTotals, currentReportJobs);
+        renderReportJobsTable();
+    }
+
+    function renderReportInsights(totals, jobs) {
+        const total = Number(totals.total_jobs || 0);
+        const completed = Number(totals.completed_jobs || 0);
+        const failed = Number(totals.failed_jobs || 0);
+        const cancelled = Number(totals.cancelled_jobs || 0);
+        const other = Math.max(0, total - completed - failed - cancelled);
+
+        const barEl = document.getElementById("reportStatusBar");
+        const legendEl = document.getElementById("reportStatusLegend");
+        if (barEl && legendEl) {
+            if (total <= 0) {
+                barEl.innerHTML = "";
+                legendEl.innerHTML = '<span style="color:var(--cc-text-muted);font-size:12px;">当前周期暂无作业记录</span>';
+            } else {
+                const segs = [
+                    { tone: "success", label: "已完成", count: completed, color: "#10b981" },
+                    { tone: "danger", label: "失败/异常", count: failed, color: "#ef4444" },
+                    { tone: "warning", label: "已取消", count: cancelled, color: "#f59e0b" },
+                    { tone: "info", label: "其他", count: other, color: "#64748b" },
+                ].filter((s) => s.count > 0);
+                barEl.innerHTML = segs
+                    .map((s) => `<div class="report-status-seg is-${s.tone}" style="width:${((s.count / total) * 100).toFixed(2)}%" title="${s.label} ${s.count} 个"></div>`)
+                    .join("");
+                legendEl.innerHTML = segs
+                    .map((s) => `<button type="button" class="report-legend-item" onclick="toggleReportStateFilter('${s.tone}')">
+                        <span class="report-legend-dot" style="background:${s.color};"></span>
+                        <span>${s.label}</span>
+                        <strong class="cc-mono">${s.count}</strong>
+                        <span style="color:var(--cc-text-muted);font-size:11px;">(${((s.count / total) * 100).toFixed(0)}%)</span>
+                    </button>`)
+                    .join("");
+            }
+        }
+
+        const partEl = document.getElementById("reportPartitionBreakdown");
+        if (partEl) {
+            if (!jobs.length) {
+                partEl.innerHTML = '<span style="font-size:12px;color:var(--cc-text-muted);">当前周期无分区作业明细</span>';
+                return;
+            }
+            const partMap = new Map();
+            jobs.forEach((job) => {
+                const p = job.partition || "未分区";
+                const cur = partMap.get(p) || { name: p, jobs: 0, cpuHours: 0, gpuHours: 0 };
+                cur.jobs += 1;
+                cur.cpuHours += Number(job.cpu_hours || 0);
+                cur.gpuHours += Number(job.gpu_hours || 0);
+                partMap.set(p, cur);
+            });
+            const sorted = [...partMap.values()].sort((a, b) => b.cpuHours - a.cpuHours || b.jobs - a.jobs).slice(0, 4);
+            const maxVal = Math.max(...sorted.map((item) => item.cpuHours), 0.01);
+            const activePart = document.getElementById("reportPartitionFilter")?.value || "";
+            partEl.innerHTML = sorted
+                .map((item) => {
+                    const width = item.cpuHours > 0 ? Math.max(4, (item.cpuHours / maxVal) * 100) : 0;
+                    const gpuPart = item.gpuHours > 0 ? ` · GPU ${item.gpuHours.toFixed(1)}h` : "";
+                    const isActive = activePart === item.name ? " is-active" : "";
+                    return `<div class="report-part-row${isActive}" data-report-part="${escapeHtml(item.name)}" onclick="toggleReportPartitionFilter(this.dataset.reportPart)" title="点击按分区 ${escapeHtml(item.name)} 筛选">
+                        <span class="report-part-name">${escapeHtml(item.name)}</span>
+                        <div class="report-part-track"><div class="report-part-fill" style="width:${width.toFixed(1)}%"></div></div>
+                        <span class="report-part-stat">${item.cpuHours.toFixed(1)}h${gpuPart} (${item.jobs})</span>
+                    </div>`;
+                })
+                .join("");
+        }
+    }
+
+    function populateReportPartitionOptions(jobs) {
+        const select = document.getElementById("reportPartitionFilter");
+        if (!select) return;
+        const parts = [...new Set(jobs.map((j) => j.partition || "未分区"))].sort();
+        select.innerHTML = '<option value="">全部分区</option>' +
+            parts.map((p) => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
+    }
+
+    function renderReportJobsTable() {
+        const tbody = document.getElementById("userReportTableBody");
+        const metaEl = document.getElementById("reportJobsMeta");
+        const query = String(document.getElementById("reportJobSearch")?.value || "").trim().toLowerCase();
+        const stateFilter = document.getElementById("reportStateFilter")?.value || "ALL";
+        const partFilter = document.getElementById("reportPartitionFilter")?.value || "";
+        const sortBy = document.getElementById("reportSortBy")?.value || "default";
+
+        let list = currentReportJobs.filter((job) => {
+            if (stateFilter !== "ALL" && reportStateTone(job.state) !== stateFilter) return false;
+            const partName = job.partition || "未分区";
+            if (partFilter && partName !== partFilter) return false;
+            if (query) {
+                const hay = `${job.job_id || ""} ${job.name || ""} ${job.partition || ""} ${job.state || ""}`.toLowerCase();
+                if (!hay.includes(query)) return false;
+            }
+            return true;
+        });
+
+        if (sortBy === "cpu_desc") {
+            list = [...list].sort((a, b) => Number(b.cpu_hours || 0) - Number(a.cpu_hours || 0));
+        } else if (sortBy === "gpu_desc") {
+            list = [...list].sort((a, b) => Number(b.gpu_hours || 0) - Number(a.gpu_hours || 0));
+        } else if (sortBy === "elapsed_desc") {
+            list = [...list].sort((a, b) => Number(b.elapsed_hours || 0) - Number(a.elapsed_hours || 0));
+        }
+
+        if (metaEl) {
+            const totalCount = currentReportJobs.length;
+            const capNote = totalCount >= 50 ? "（明细上限前 50 条）" : "";
+            metaEl.textContent = list.length === totalCount
+                ? `共 ${totalCount} 条明细${capNote}`
+                : `筛选命中 ${list.length} / ${totalCount} 条${capNote}`;
+        }
+
+        if (list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="report-empty">${currentReportJobs.length ? "没有符合当前筛选条件的作业" : "当前周期暂无作业数据"}</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = list
+            .map((job) => {
+                const tone = reportStateTone(job.state);
+                const cpus = job.alloc_cpus ? `${job.alloc_cpus}C` : "—";
+                const gpus = Number(job.alloc_gpus || 0) > 0
+                    ? `<span class="cc-chip-tag is-info">${job.alloc_gpus} GPU</span>`
+                    : "";
+                const cpuHours = formatReportHours(job.cpu_hours);
+                const gpuHoursNum = Number(job.gpu_hours || 0);
+                const gpuLine = gpuHoursNum > 0
+                    ? `<div class="cc-cell-sub cc-mono">GPU ${gpuHoursNum.toFixed(2)}</div>`
+                    : `<div class="cc-cell-sub" style="color:var(--cc-text-faint);">GPU 0.00</div>`;
+                return `
+                <tr>
+                    <td class="cc-mono" style="font-weight:600;color:var(--cc-text-primary);">${escapeHtml(job.job_id)}</td>
+                    <td>
+                        <div class="cc-cell-primary cc-cell-ellipsis" style="max-width:220px;" title="${escapeHtml(job.name || "")}">${escapeHtml(job.name || "—")}</div>
+                        <div class="cc-cell-sub"><span class="cc-code-tag">${escapeHtml(job.partition || "—")}</span></div>
+                    </td>
+                    <td><span class="report-state ${tone}">${escapeHtml(job.state || "—")}</span></td>
+                    <td>
+                        <div class="cc-chip-list">
+                            <span class="cc-chip-tag cc-mono">${escapeHtml(cpus)}</span>
+                            ${gpus}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="cc-mono" style="font-weight:600;color:var(--cc-text-primary);">CPU ${cpuHours}</div>
+                        ${gpuLine}
+                    </td>
+                    <td class="col-number cc-mono">${formatReportHours(job.elapsed_hours)}</td>
+                    <td>
+                        <div class="report-time-stack">
+                            <div>${escapeHtml(job.start_time || "—")}</div>
+                            <div class="end">${escapeHtml(job.end_time || "—")}</div>
+                        </div>
+                    </td>
+                </tr>`;
+            })
+            .join("");
     }
 
     async function loadUserReport(username, range, startDate = "", endDate = "") {
+        const seq = ++currentReportLoadSeq;
         const tbody = document.getElementById("userReportTableBody");
-        document.querySelectorAll("#userReportModal .report-kpi-value").forEach((node) => {
-            node.textContent = "—";
+        const refreshBtn = document.getElementById("userReportRefreshBtn");
+        if (refreshBtn) refreshBtn.disabled = true;
+
+        ["report_total_jobs", "report_completed_jobs", "report_failed_jobs", "report_cancelled_jobs", "report_cpu_hours", "report_gpu_hours", "report_elapsed_hours"].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = "—";
         });
-        tbody.innerHTML =
-            '<tr><td colspan="11" class="report-empty">正在加载作业明细…</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="report-empty">正在加载作业明细…</td></tr>';
+        const metaEl = document.getElementById("reportJobsMeta");
+        if (metaEl) metaEl.textContent = "加载中…";
+
         try {
             const query = new URLSearchParams({ range });
             if (startDate) query.set("start", startDate);
             if (endDate) query.set("end", endDate);
-            const res = await fetch(
-                `/api/slurm/users/${username}/report?${query.toString()}`,
-            );
-            const data = await res.json();
+            const res = await fetch(`/api/slurm/users/${encodeURIComponent(username)}/report?${query.toString()}`);
+            const rawText = await res.text();
+            let data = {};
+            try { data = rawText ? JSON.parse(rawText) : {}; } catch (_) {}
+            if (seq !== currentReportLoadSeq) return;
             if (!res.ok) {
-                throw new Error(data.detail || "加载报表失败");
+                throw new Error(data.detail || `加载报表失败 (${res.status})`);
             }
 
             const totals = data.totals || {};
-            document.getElementById("report_total_jobs").textContent =
-                totals.total_jobs ?? 0;
-            document.getElementById("report_completed_jobs").textContent =
-                totals.completed_jobs ?? 0;
-            document.getElementById("report_failed_jobs").textContent =
-                totals.failed_jobs ?? 0;
-            document.getElementById("report_cancelled_jobs").textContent =
-                totals.cancelled_jobs ?? 0;
-            document.getElementById("report_cpu_hours").textContent =
-                totals.cpu_hours ?? 0;
-            document.getElementById("report_gpu_hours").textContent =
-                totals.gpu_hours ?? 0;
-            document.getElementById("report_elapsed_hours").textContent =
-                totals.elapsed_hours ?? 0;
+            const jobs = data.jobs || [];
+            currentReportTotals = totals;
+            currentReportJobs = jobs;
+
+            const totalJobs = Number(totals.total_jobs ?? 0);
+            const completedJobs = Number(totals.completed_jobs ?? 0);
+            const failedJobs = Number(totals.failed_jobs ?? 0);
+            const cancelledJobs = Number(totals.cancelled_jobs ?? 0);
+            const cpuHours = Number(totals.cpu_hours ?? 0);
+            const gpuHours = Number(totals.gpu_hours ?? 0);
+            const elapsedHours = Number(totals.elapsed_hours ?? 0);
+
+            document.getElementById("report_total_jobs").textContent = totalJobs;
+            document.getElementById("report_completed_jobs").textContent = completedJobs;
+            document.getElementById("report_failed_jobs").textContent = failedJobs;
+            document.getElementById("report_cancelled_jobs").textContent = cancelledJobs;
+            document.getElementById("report_cpu_hours").textContent = formatReportHours(cpuHours);
+            document.getElementById("report_gpu_hours").textContent = formatReportHours(gpuHours);
+            document.getElementById("report_elapsed_hours").textContent = formatReportHours(elapsedHours);
+
+            const rateBadge = document.getElementById("report_success_rate");
+            if (rateBadge) {
+                if (totalJobs > 0) {
+                    const pct = (completedJobs / totalJobs) * 100;
+                    rateBadge.textContent = `完成率 ${pct.toFixed(0)}%`;
+                    rateBadge.className = `report-kpi-badge ${pct >= 85 ? "is-good" : pct >= 60 ? "is-warn" : "is-bad"}`;
+                } else {
+                    rateBadge.textContent = "无作业";
+                    rateBadge.className = "report-kpi-badge";
+                }
+            }
+
+            const userMeta = loadedUsers.find((u) => u.username === username);
+            const cpuSub = document.getElementById("report_cpu_sub");
+            if (cpuSub) {
+                const rem = userMeta?.cpu_remaining_minutes != null ? `${(userMeta.cpu_remaining_minutes / 60).toFixed(1)} h` : (userMeta?.cpu_minutes == null ? "不限" : "—");
+                const avgCpu = totalJobs > 0 ? (cpuHours / totalJobs).toFixed(2) : "0.00";
+                cpuSub.innerHTML = `<span>均值 <strong>${avgCpu} h</strong>/作业</span><span>剩余 <strong>${escapeHtml(rem)}</strong></span>`;
+            }
+            const gpuSub = document.getElementById("report_gpu_sub");
+            if (gpuSub) {
+                const rem = userMeta?.gpu_remaining_minutes != null ? `${(userMeta.gpu_remaining_minutes / 60).toFixed(1)} h` : (userMeta?.gpu_minutes == null ? "不限" : "—");
+                const gpuJobCount = jobs.filter((j) => Number(j.alloc_gpus || 0) > 0 || Number(j.gpu_hours || 0) > 0).length;
+                gpuSub.innerHTML = `<span>GPU 作业 <strong>${gpuJobCount}</strong></span><span>剩余 <strong>${escapeHtml(rem)}</strong></span>`;
+            }
+            const avgBadge = document.getElementById("report_avg_elapsed_badge");
+            const elapsedSub = document.getElementById("report_elapsed_sub");
+            const avgElapsed = totalJobs > 0 ? elapsedHours / totalJobs : 0;
+            if (avgBadge) avgBadge.textContent = totalJobs > 0 ? `均值 ${avgElapsed.toFixed(2)}h` : "—";
+            if (elapsedSub) {
+                const maxJobElapsed = jobs.length ? Math.max(...jobs.map((j) => Number(j.elapsed_hours || 0))) : 0;
+                elapsedSub.innerHTML = totalJobs > 0
+                    ? `<span>单作业最长 <strong>${maxJobElapsed.toFixed(2)} h</strong></span>`
+                    : "<span>单作业平均耗时</span>";
+            }
+
             document.getElementById("userReportStartDate").textContent = data.start_date
-                ? `统计起始：${data.start_date}` +
-                  (data.end_date ? `，结束：${data.end_date}` : "")
+                ? `${data.start_date}${data.end_date ? ` → ${data.end_date}` : ""}`
                 : "";
             document.getElementById("userReportPeriod").textContent = range === "custom"
                 ? (startDate ? `${startDate}${endDate ? ` 至 ${endDate}` : ""}` : "自定义")
-                : document.getElementById("userReportRange").options[document.getElementById("userReportRange").selectedIndex].text;
+                : (REPORT_RANGE_LABELS[range] || range);
 
-            const jobs = data.jobs || [];
-            if (jobs.length === 0) {
-                tbody.innerHTML =
-                    '<tr><td colspan="11" class="report-empty">当前周期暂无作业数据</td></tr>';
-                return;
-            }
-
-            tbody.innerHTML = jobs
-                .map(
-                    (job) => `
-                <tr>
-                    <td>${escapeHtml(job.job_id)}</td>
-                    <td>${escapeHtml(job.name || "—")}</td>
-                    <td><span class="report-state ${reportStateTone(job.state)}">${escapeHtml(job.state || "—")}</span></td>
-                    <td>${escapeHtml(job.partition || "—")}</td>
-                    <td>${job.alloc_cpus || "—"}</td>
-                    <td>${job.alloc_gpus || "—"}</td>
-                    <td>${job.cpu_hours ?? 0}</td>
-                    <td>${job.gpu_hours ?? 0}</td>
-                    <td>${job.elapsed_hours ?? 0}</td>
-                    <td>${escapeHtml(job.start_time || "—")}</td>
-                    <td>${escapeHtml(job.end_time || "—")}</td>
-                </tr>
-            `,
-                )
-                .join("");
+            populateReportPartitionOptions(jobs);
+            renderReportInsights(totals, jobs);
+            renderReportJobsTable();
         } catch (e) {
+            if (seq !== currentReportLoadSeq) return;
             showToast(e.message || "加载报表失败", "error");
-            tbody.innerHTML =
-                '<tr><td colspan="11" class="report-empty">报表加载失败，请稍后重试</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" class="report-empty">报表加载失败，请稍后重试</td></tr>';
+            if (metaEl) metaEl.textContent = "加载失败";
+        } finally {
+            if (seq === currentReportLoadSeq && refreshBtn) refreshBtn.disabled = false;
         }
     }
 
@@ -1360,10 +2145,9 @@ page_scripts %}
 
     function applyCustomReportRange() {
         if (!currentReportUser) return;
-        const rangeSelect = document.getElementById("userReportRange");
         const startDate = document.getElementById("userReportStart").value;
         const endDate = document.getElementById("userReportEnd").value;
-        rangeSelect.value = "custom";
+        syncReportRangeUI("custom");
         if (!startDate) {
             showToast("请选择开始日期", "warning");
             return;
@@ -1377,13 +2161,13 @@ page_scripts %}
 
     function exportUserReportCsv() {
         if (!currentReportUser) return;
-        const rangeSelect = document.getElementById("userReportRange");
+        const range = document.getElementById("userReportRange").value || "day";
         const startDate = document.getElementById("userReportStart").value;
         const endDate = document.getElementById("userReportEnd").value;
-        const query = new URLSearchParams({ range: rangeSelect.value });
-        if (startDate) query.set("start", startDate);
-        if (endDate) query.set("end", endDate);
-        const url = `/api/slurm/users/${currentReportUser}/report.csv?${query.toString()}`;
+        const query = new URLSearchParams({ range });
+        if (range === "custom" && startDate) query.set("start", startDate);
+        if (range === "custom" && endDate) query.set("end", endDate);
+        const url = `/api/slurm/users/${encodeURIComponent(currentReportUser)}/report.csv?${query.toString()}`;
         window.open(url, "_blank");
     }
 
@@ -1451,22 +2235,28 @@ page_scripts %}
     /* ── 启用/禁用/删除用户 ─────────────────────────────── */
 
     async function enableUser(username) {
-        if (!confirm(`确定要启用用户 "${username}" 吗？该用户将恢复登录权限。`))
-            return;
+        const ok = typeof confirmActionModal === "function"
+            ? await confirmActionModal("启用用户", `确定要启用用户 "${username}" 吗？该用户将恢复登录权限。`, { confirmText: "确认启用" })
+            : confirm(`确定要启用用户 "${username}" 吗？该用户将恢复登录权限。`);
+        if (!ok) return;
         const success = await enableUserAPI(username);
         if (success) loadUsers();
     }
 
     async function disableUser(username) {
-        if (!confirm(`确定要禁用用户 "${username}" 吗？该用户将无法登录系统。`))
-            return;
+        const ok = typeof confirmActionModal === "function"
+            ? await confirmActionModal("禁用用户", `确定要禁用用户 "${username}" 吗？该用户将无法登录系统。`, { confirmText: "确认禁用", danger: true })
+            : confirm(`确定要禁用用户 "${username}" 吗？该用户将无法登录系统。`);
+        if (!ok) return;
         const success = await disableUserAPI(username);
         if (success) loadUsers();
     }
 
     async function deleteUser(username) {
-        if (!confirm(`确定要删除用户 "${username}" 吗？此操作无法撤销！`))
-            return;
+        const ok = typeof confirmActionModal === "function"
+            ? await confirmActionModal("删除用户", `确定要删除用户 "${username}" 吗？此操作无法撤销！`, { confirmText: "确认删除", danger: true })
+            : confirm(`确定要删除用户 "${username}" 吗？此操作无法撤销！`);
+        if (!ok) return;
         const success = await deleteUserAPI(username);
         if (success) loadUsers();
     }
@@ -1548,7 +2338,12 @@ page_scripts %}
         });
         document.addEventListener("click", closeUserActionsMenu);
         document.addEventListener("keydown", (event) => {
-            if (event.key === "Escape") closeUserActionsMenu();
+            if (event.key === "Escape") {
+                closeUserActionsMenu();
+                if (document.getElementById("userReportModal")?.style.display === "flex") {
+                    closeUserReportModal();
+                }
+            }
         });
         window.addEventListener("resize", closeUserActionsMenu);
     });

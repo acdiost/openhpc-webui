@@ -3,65 +3,97 @@
 {% block breadcrumb_title %}Slurm 用户管理{% endblock %}
 {% block head_extra %}
 <style>
-    #slurmUsersTable { width: 100%; min-width: 1270px; table-layout: fixed; }
-    #slurmUsersTable col:nth-child(1) { width: 130px; }
-    #slurmUsersTable col:nth-child(2) { width: 110px; }
-    #slurmUsersTable col:nth-child(3) { width: 250px; }
-    #slurmUsersTable col:nth-child(4) { width: 140px; }
-    #slurmUsersTable col:nth-child(5) { width: 170px; }
-    #slurmUsersTable col:nth-child(6) { width: 160px; }
-    #slurmUsersTable col:nth-child(7) { width: 90px; }
-    #slurmUsersTable col:nth-child(8) { width: 220px; }
-    #slurmUsersTable .col-actions { width: 220px; min-width: 220px; }
-    #slurmUsersTable.has-actions th:last-child,
-    #slurmUsersTable.has-actions td:last-child { position: static; box-shadow: none; }
+    #slurmUsersTable { width: 100%; min-width: 980px; table-layout: fixed; }
+    #slurmUsersTable col:nth-child(1) { width: 12%; }
+    #slurmUsersTable col:nth-child(2) { width: 9%; }
+    #slurmUsersTable col:nth-child(3) { width: 22%; }
+    #slurmUsersTable col:nth-child(4) { width: 11%; }
+    #slurmUsersTable col:nth-child(5) { width: 14%; }
+    #slurmUsersTable col:nth-child(6) { width: 11%; }
+    #slurmUsersTable col:nth-child(7) { width: 7%; }
+    #slurmUsersTable col:nth-child(8) { width: 186px; }
+    #slurmUsersTable .col-actions { width: 186px; min-width: 186px; }
     .slurm-partition-cell { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .slurm-partition-value { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
-    .slurm-partition-edit { flex: none; padding: 5px 8px; font-size: 12px; }
-    .slurm-partition-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 20px 18px; }
-    .slurm-partition-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px; border: 1px solid #e5e7eb; border-radius: 6px; }
-    .slurm-partition-note { margin: 0 20px 12px; color: #6b7280; font-size: 13px; line-height: 1.5; }
-    #slurmPartitionError { margin: 0 20px; }
-    .slurm-table-scroll-hint { display: none; margin: 8px 0 0; color: #6b7280; font-size: 12px; }
-    @media (max-width: 1600px) { .slurm-table-scroll-hint { display: block; } }
+    .slurm-partition-value { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--cc-font-mono); font-size: 12px; color: var(--cc-text-secondary); }
+    .slurm-partition-edit { flex: none; padding: 0 9px; height: 26px; font-size: 12px; }
+    .slurm-partition-list { display: flex; flex-direction: column; gap: 8px; margin: 12px 20px 16px; }
+    .slurm-partition-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border: 1px solid var(--cc-border-subtle); border-radius: var(--cc-radius-sm); background: var(--cc-bg-subtle); font-size: 13px; }
+    .slurm-partition-note { margin: 0 20px 12px; color: var(--cc-text-muted); font-size: 12.5px; line-height: 1.55; }
+    #slurmPartitionError, #slurmUserFormError { margin: 6px 20px 0; font-size: 12.5px; }
 </style>
 {% endblock %}
 {% block content %}
-<div class="flex justify-between items-center flex-wrap gap-3" style="margin-bottom:24px">
-    <div><h2 style="font-size:28px;font-weight:700">Slurm 用户管理</h2>
-        <p style="color:#6b7280;margin-top:6px">按用户名查看当前集群的 Slurm 用户及其账户。</p></div>
-    <button id="createSlurmUser" class="btn btn-primary">+ 创建 Slurm 用户</button>
-</div>
-<div class="card">
-    <div class="flex items-center flex-wrap gap-3" style="margin-bottom:16px">
-        <label for="slurmUserSearch">搜索用户名</label>
-        <input id="slurmUserSearch" type="search" placeholder="输入用户名" style="max-width:100%">
-        <button id="refreshSlurmUsers" class="btn btn-secondary">刷新</button>
-        <span id="slurmUserCount" role="status">加载中…</span>
+<div class="cc-page-header">
+    <div>
+        <h2 class="cc-page-title">Slurm 用户管理</h2>
+        <p class="cc-page-subtitle">按用户名查看当前集群的 Slurm 用户、默认账户及允许提交的分区范围。</p>
     </div>
-    <p id="slurmUserError" role="alert" style="color:#b91c1c" hidden></p>
+    <div class="cc-page-actions">
+        <button id="refreshSlurmUsers" class="btn btn-secondary" type="button">
+            <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            刷新
+        </button>
+        <button id="createSlurmUser" class="btn btn-primary" type="button">
+            <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            创建 Slurm 用户
+        </button>
+    </div>
+</div>
+
+<div class="card">
+    <div class="cc-table-toolbar">
+        <div class="cc-table-toolbar-left">
+            <div class="cc-search-box">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" stroke-width="2" />
+                    <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+                </svg>
+                <input id="slurmUserSearch" type="search" placeholder="搜索用户名…" aria-label="搜索用户名" style="width:240px;max-width:100%">
+            </div>
+        </div>
+        <span id="slurmUserCount" role="status" class="cc-table-toolbar-meta">加载中…</span>
+    </div>
+    <p id="slurmUserError" role="alert" style="color:#b91c1c;margin-bottom:12px;font-size:13px;" hidden></p>
     <div class="data-table-scroll" role="region" aria-label="Slurm 用户列表" tabindex="0">
-        <table class="table data-table data-table--medium has-actions" id="slurmUsersTable" data-paginate="true">
+        <table class="table data-table has-actions" id="slurmUsersTable" data-paginate="true">
             <colgroup><col><col><col><col><col><col><col><col></colgroup>
-            <thead><tr><th>用户名</th><th>集群</th><th>允许的分区</th><th>默认账户</th><th>关联账户</th><th>Slurm 管理级别</th><th>关联数</th><th class="col-actions">操作</th></tr></thead>
+            <thead>
+                <tr>
+                    <th>用户名</th>
+                    <th>集群</th>
+                    <th>允许的分区</th>
+                    <th>默认账户</th>
+                    <th>关联账户</th>
+                    <th>管理级别</th>
+                    <th class="col-number">关联数</th>
+                    <th class="col-actions">操作</th>
+                </tr>
+            </thead>
             <tbody id="slurmUsersBody"></tbody>
         </table>
     </div>
-    <p class="slurm-table-scroll-hint">可左右滚动表格，查看其他列和操作。</p>
 </div>
-<div class="card" style="margin-top:20px">
-    <h3 class="card-title">用户与关联</h3>
-    <p>创建时会将用户加入所选账户。可在“允许的分区”列点击“修改”，按账户增删分区关联；QOS 和额度请到 <a href="/cluster-users">Slurm 用户关联</a> 中管理。</p>
-    <p>修改默认账户：找到用户，在表格最右侧“操作”列点击“修改默认账户”，选择已关联账户后保存。</p>
-    <p>默认账户是 Slurm 用户属性；同一计费数据库服务多个集群时，修改可能影响该用户在其他集群的默认账户选择。</p>
-    <p>删除会移除该用户在当前集群中的全部账户和分区关联，可能影响排队或运行中的作业。此处操作不会创建或删除系统登录用户。</p>
-</div>
+
+<details class="card cc-help-details">
+    <summary>用户与关联说明（点击展开）</summary>
+    <ul>
+        <li>创建时会将用户加入所选账户；可在“允许的分区”列点击“修改”，按账户增删分区关联；QoS 和额度请到 <a href="/cluster-users" style="color:var(--cc-brand);text-decoration:underline;">Slurm 用户关联</a> 中管理。</li>
+        <li>修改默认账户：在表格最右侧“操作”列点击“修改默认账户”，选择已关联账户后保存；默认账户是 Slurm 用户属性，多集群共享计费库时可能同步影响其他集群。</li>
+        <li>删除会移除该用户在当前集群中的全部账户和分区关联，可能影响排队或运行中的作业；此处不会创建或删除系统登录用户。</li>
+    </ul>
+</details>
 {% endblock %}
+
 {% block modals %}
 <div id="slurmPartitionModal" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="slurmPartitionTitle">
-    <div class="modal-content" style="max-width:600px">
+    <div class="modal-content" style="max-width:580px">
         <div class="modal-header"><h3 id="slurmPartitionTitle">修改允许的分区</h3><button type="button" class="modal-close" id="closeSlurmPartition" aria-label="关闭">&times;</button></div>
-        <div class="form-group"><label for="slurmPartitionAccount">关联账户</label><select id="slurmPartitionAccount"></select></div>
+        <div class="form-group" style="margin-top:16px;"><label for="slurmPartitionAccount">关联账户</label><select id="slurmPartitionAccount"></select></div>
         <p class="slurm-partition-note">此处显示 Slurm 用户关联的分区范围，分区自身的访问限制仍然生效。全局关联表示该账户未限定分区；同一账户有全局关联时，分区关联不会收紧权限。新增关联的 QoS 和额度可在“Slurm 用户关联”中调整。</p>
         <div id="slurmPartitionList" class="slurm-partition-list" aria-live="polite"></div>
         <form id="slurmPartitionForm">
@@ -72,16 +104,18 @@
     </div>
 </div>
 <div id="slurmUserModal" class="modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="slurmUserModalTitle">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width:520px">
         <div class="modal-header"><h3 id="slurmUserModalTitle">创建 Slurm 用户</h3><button type="button" class="modal-close" id="closeSlurmUser" aria-label="关闭">&times;</button></div>
         <form id="slurmUserForm">
-            <div class="form-group"><label for="slurmUsername">用户名</label><input id="slurmUsername" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}" autocomplete="off"></div>
-            <div class="form-group"><label for="slurmDefaultAccount">默认账户</label><select id="slurmDefaultAccount" required></select></div>
-            <p>修改默认账户可能影响共享计费数据库的其他集群。新增账户关联请使用“Slurm 用户关联”。</p>
+            <div class="cc-form-grid-2" style="margin-top:16px;">
+                <div class="form-group"><label for="slurmUsername">用户名 *</label><input id="slurmUsername" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9_.\-]{0,63}" autocomplete="off" placeholder="输入用户名"></div>
+                <div class="form-group"><label for="slurmDefaultAccount">默认账户 *</label><select id="slurmDefaultAccount" required></select></div>
+            </div>
+            <div class="cc-form-info-box">修改默认账户可能影响共享计费数据库的其他集群。新增账户关联请使用“Slurm 用户关联”。</div>
             <p id="slurmUserFormError" role="alert" style="color:#b91c1c" hidden></p>
             <div class="modal-footer"><button type="button" id="cancelSlurmUser" class="btn btn-secondary">取消</button><button type="submit" id="saveSlurmUser" class="btn btn-primary">保存</button></div>
         </form>
     </div>
 </div>
 {% endblock %}
-{% block page_scripts %}<script src="/static/slurm_users.js?v={{ app_version }}-partition-layout-2"></script>{% endblock %}
+{% block page_scripts %}<script src="/static/slurm_users.js?v={{ app_version }}-partition-layout-3"></script>{% endblock %}

@@ -5,97 +5,388 @@
 
 {% block head_extra %}
 <style>
-    .settings-page { max-width: 1180px; margin: 0 auto; }
-    .settings-header { display: flex; margin-bottom: 24px; align-items: flex-end; justify-content: space-between; gap: 20px; }
-    .settings-header h2 { margin: 0; color: #111827; font-size: 28px; font-weight: 700; }
-    .settings-header p { margin: 7px 0 0; color: #6b7280; font-size: 14px; }
-    .settings-scope { display: inline-flex; padding: 7px 10px; align-items: center; gap: 7px; border: 1px solid #fecaca; border-radius: 999px; background: #fff7f7; color: #991b1b; font-size: 12px; font-weight: 600; white-space: nowrap; }
-    .settings-scope::before { width: 7px; height: 7px; border-radius: 50%; background: #dc3023; content: ""; }
-    .settings-notice { display: flex; margin-bottom: 20px; padding: 13px 15px; align-items: flex-start; gap: 10px; border: 1px solid #dbeafe; border-radius: 8px; background: #eff6ff; color: #1e40af; font-size: 13px; line-height: 1.55; }
-    .settings-notice svg { width: 18px; height: 18px; margin-top: 1px; flex: none; }
-    .settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
-    .settings-card { margin: 0; padding: 0; overflow: hidden; border: 1px solid #e5e7eb; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
-    .settings-card-header { display: flex; min-height: 88px; padding: 22px 24px; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #e5e7eb; background: #fafafa; }
-    .settings-card-heading { display: flex; min-width: 0; align-items: center; gap: 12px; }
-    .settings-card-icon { display: flex; width: 40px; height: 40px; flex: none; align-items: center; justify-content: center; border-radius: 10px; background: #fef2f2; color: #dc3023; }
-    .settings-card-icon svg { width: 21px; height: 21px; }
-    .settings-card-heading h3 { margin: 0 0 3px; color: #111827; font-size: 17px; font-weight: 700; }
-    .settings-card-heading p { margin: 0; color: #6b7280; font-size: 12px; line-height: 1.45; }
-    .settings-card-body { padding: 22px 24px 24px; }
-    .settings-form .form-group { margin: 0 0 17px; padding: 0; }
-    .settings-form input:not([type="checkbox"]):not([type="color"]), .settings-form select, .settings-form textarea { width: 100%; min-height: 42px; padding: 9px 11px; box-sizing: border-box; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: #111827; font: inherit; font-size: 14px; }
-    .settings-form textarea { min-height: 116px; line-height: 1.55; resize: vertical; }
-    .settings-form input:focus, .settings-form select:focus, .settings-form textarea:focus { outline: none; border-color: #dc3023; box-shadow: 0 0 0 3px rgba(220, 48, 35, 0.1); }
-    .settings-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .settings-help { display: block; margin-top: 6px; color: #6b7280; font-size: 12px; line-height: 1.5; }
-    .settings-key-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .settings-check { display: inline-flex !important; margin: 8px 0 0 !important; align-items: center; gap: 7px; color: #4b5563 !important; font-size: 12px !important; font-weight: 400 !important; cursor: pointer; }
+    .settings-page { width: 100%; }
+    .settings-scope { display: inline-flex; padding: 5px 10px; align-items: center; gap: 7px; border: 1px solid var(--cc-brand-border); border-radius: 999px; background: var(--cc-brand-tint); color: var(--cc-brand); font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .settings-scope::before { width: 7px; height: 7px; border-radius: 50%; background: var(--cc-brand); content: ""; }
+    .settings-notice { display: flex; margin-bottom: 16px; padding: 10px 14px; align-items: flex-start; gap: 10px; border: 1px solid var(--cc-border-subtle); border-radius: var(--cc-radius-md); background: var(--cc-bg-surface); color: var(--cc-text-secondary); font-size: 12.5px; line-height: 1.55; box-shadow: var(--cc-shadow-xs); }
+    .settings-notice svg { width: 16px; height: 16px; margin-top: 2px; flex: none; color: var(--cc-info); }
+
+    /* 页签导航栏 */
+    .settings-tabs-shell {
+        background: var(--cc-bg-surface);
+        border: 1px solid var(--cc-border-subtle);
+        border-radius: var(--cc-radius-lg);
+        box-shadow: var(--cc-shadow-xs);
+        overflow: hidden;
+    }
+    .settings-tabs-bar {
+        display: flex;
+        align-items: stretch;
+        gap: 4px;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--cc-border-subtle);
+        background: var(--cc-bg-subtle);
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+    .settings-tabs-bar::-webkit-scrollbar { display: none; }
+    .settings-tab-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 48px;
+        padding: 0 14px;
+        border: 0;
+        background: transparent;
+        color: var(--cc-text-secondary);
+        font-size: 13.5px;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: color 0.15s ease;
+    }
+    .settings-tab-btn svg { width: 16px; height: 16px; color: var(--cc-text-muted); flex: none; transition: color 0.15s ease; }
+    .settings-tab-btn:hover { color: var(--cc-text-primary); }
+    .settings-tab-btn:hover svg { color: var(--cc-text-secondary); }
+    .settings-tab-btn.is-active {
+        color: var(--cc-brand);
+        font-weight: 600;
+    }
+    .settings-tab-btn.is-active svg { color: var(--cc-brand); }
+    .settings-tab-btn.is-active::after {
+        content: "";
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 0;
+        height: 2px;
+        border-radius: 2px 2px 0 0;
+        background: var(--cc-brand);
+    }
+    .settings-tab-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #cbd5e1;
+        flex: none;
+    }
+    .settings-tab-dot.is-on { background: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18); }
+    .settings-tab-count {
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        color: var(--cc-text-secondary);
+        font-family: var(--cc-font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+    .settings-tab-btn.is-active .settings-tab-count {
+        background: var(--cc-brand-tint);
+        color: var(--cc-brand);
+    }
+
+    /* 页签内容面板 */
+    .settings-panel { padding: 22px 24px 24px; }
+    .settings-panel[hidden] { display: none !important; }
+    .settings-panel-intro {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid var(--cc-border-subtle);
+    }
+    .settings-panel-intro h3 { margin: 0 0 3px; font-size: 16px; font-weight: 700; color: var(--cc-text-primary); }
+    .settings-panel-intro p { margin: 0; font-size: 12.5px; color: var(--cc-text-muted); }
+
+    /* 表单通用样式 */
+    .settings-form .form-group { margin: 0 0 14px; padding: 0; }
+    .settings-form .form-group:last-child { margin-bottom: 0; }
+    .settings-form input:not([type="checkbox"]):not([type="color"]), .settings-form select, .settings-form textarea { width: 100%; box-sizing: border-box; font-size: 13px; }
+    .settings-form input:not([type="checkbox"]):not([type="color"]), .settings-form select { height: 36px; }
+    .settings-form textarea { min-height: 112px; line-height: 1.55; resize: vertical; }
+    .settings-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+    .settings-help { display: block; margin-top: 5px; color: var(--cc-text-muted); font-size: 12px; line-height: 1.5; }
+    .settings-check { display: inline-flex !important; margin: 8px 16px 0 0 !important; align-items: center; gap: 7px; color: var(--cc-text-secondary) !important; font-size: 12.5px !important; font-weight: 400 !important; cursor: pointer; }
     .settings-check input { width: auto; margin: 0; }
+
+    /* Tab 1: 基础系统配置子分区网格 */
+    .settings-subgrid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+    }
+    .settings-subcard {
+        padding: 16px 18px 18px;
+        border: 1px solid var(--cc-border-subtle);
+        border-radius: var(--cc-radius-md);
+        background: var(--cc-bg-surface);
+    }
+    .settings-subcard-title {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 0 0 14px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--cc-border-subtle);
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--cc-text-primary);
+    }
+    .settings-subcard-tag {
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--cc-bg-subtle);
+        border: 1px solid var(--cc-border-subtle);
+        color: var(--cc-text-muted);
+        font-size: 11px;
+        font-weight: 500;
+    }
+    .settings-subcard-tag.is-restart {
+        background: var(--cc-warning-bg);
+        border-color: #fde68a;
+        color: #92400e;
+    }
+
+    /* 开关控件 */
+    .settings-toggle-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 13px 16px;
+        margin-bottom: 18px;
+        border: 1px solid var(--cc-border-subtle);
+        border-radius: var(--cc-radius-md);
+        background: var(--cc-bg-subtle);
+    }
+    .settings-toggle-banner strong { display: block; font-size: 13.5px; color: var(--cc-text-primary); }
+    .settings-toggle-banner span { display: block; margin-top: 2px; font-size: 12px; color: var(--cc-text-muted); }
     .settings-toggle { position: relative; display: inline-flex; width: 42px; height: 24px; flex: none; cursor: pointer; }
     .settings-toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-    .settings-toggle-track { width: 100%; border-radius: 999px; background: #d1d5db; transition: background 0.18s; }
-    .settings-toggle-track::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28); content: ""; transition: transform 0.18s; }
-    .settings-toggle input:checked + .settings-toggle-track { background: #dc3023; }
+    .settings-toggle-track { width: 100%; border-radius: 999px; background: #d0d5dd; transition: background 0.18s; }
+    .settings-toggle-track::after { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25); content: ""; transition: transform 0.18s; }
+    .settings-toggle input:checked + .settings-toggle-track { background: var(--cc-brand); }
     .settings-toggle input:checked + .settings-toggle-track::after { transform: translateX(18px); }
     .settings-toggle input:focus-visible + .settings-toggle-track { outline: 3px solid rgba(220, 48, 35, 0.2); outline-offset: 2px; }
-    .settings-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-    .settings-color { display: flex; min-height: 42px; padding: 5px 8px; align-items: center; gap: 8px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; }
-    .settings-color input { width: 28px; height: 28px; flex: none; padding: 0; border: 0; background: transparent; cursor: pointer; }
-    .settings-color span { color: #4b5563; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
-    .settings-preview-label { display: block; margin: 0 0 7px; color: #374151; font-size: 12px; font-weight: 600; }
-    .settings-preview { min-height: 44px; margin-bottom: 17px; padding: 11px 12px; box-sizing: border-box; border: 1px dashed #d1d5db; border-radius: 6px; color: #9ca3af; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .settings-card-actions { display: flex; padding-top: 3px; justify-content: flex-end; }
-    .settings-endpoint-list { display: grid; margin-top: 18px; gap: 10px; }
-    .settings-endpoint-item { display: flex; padding: 11px 12px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid #e5e7eb; border-radius: 7px; }
-    .settings-endpoint-item strong, .settings-endpoint-item small { display: block; overflow-wrap: anywhere; }
-    .settings-endpoint-item small { margin-top: 3px; color: #6b7280; }
-    .settings-endpoint-actions { display: flex; flex: none; gap: 7px; }
-    .settings-system-card { margin-bottom: 20px; }
-    .settings-system-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
-    .settings-system-group { min-width: 0; }
-    .settings-system-group h4 { margin: 0 0 15px; padding-bottom: 9px; border-bottom: 1px solid #e5e7eb; color: #374151; font-size: 14px; }
-    @media (max-width: 980px) { .settings-grid, .settings-system-groups { grid-template-columns: 1fr; } }
+
+    /* Tab 3: 模型服务端点双栏布局 */
+    .settings-split-endpoints {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
+        gap: 18px;
+        align-items: start;
+    }
+    .settings-endpoint-list { display: grid; gap: 10px; }
+    .settings-endpoint-item {
+        display: flex;
+        padding: 12px 14px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border: 1px solid var(--cc-border-subtle);
+        border-radius: var(--cc-radius-md);
+        background: var(--cc-bg-subtle);
+        transition: border-color 0.15s, background-color 0.15s;
+    }
+    .settings-endpoint-item.is-editing {
+        border-color: var(--cc-brand-border);
+        background: var(--cc-brand-tint);
+    }
+    .settings-endpoint-info { min-width: 0; flex: 1; }
+    .settings-endpoint-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .settings-endpoint-item strong { font-size: 13.5px; color: var(--cc-text-primary); overflow-wrap: anywhere; }
+    .settings-endpoint-item small { display: block; margin-top: 4px; color: var(--cc-text-muted); font-family: var(--cc-font-mono); font-size: 11.5px; overflow-wrap: anywhere; }
+    .settings-endpoint-actions { display: flex; flex: none; gap: 6px; }
+    .settings-endpoint-empty {
+        padding: 36px 18px;
+        text-align: center;
+        border: 1px dashed var(--cc-border-default);
+        border-radius: var(--cc-radius-md);
+        color: var(--cc-text-muted);
+        font-size: 13px;
+    }
+
+    /* Tab 4: Web 终端公告双栏 + 拟真终端预览 */
+    .settings-split-announcement {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+        gap: 20px;
+        align-items: start;
+    }
+    .settings-label-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+    .settings-label-row label { margin-bottom: 0 !important; }
+    .settings-char-count { font-family: var(--cc-font-mono); font-size: 11.5px; color: var(--cc-text-muted); }
+    .settings-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .settings-preset-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 28px;
+        padding: 0 10px;
+        border: 1px solid var(--cc-border-default);
+        border-radius: 999px;
+        background: #fff;
+        color: var(--cc-text-secondary);
+        font-size: 12px;
+        cursor: pointer;
+        transition: border-color 0.14s, background 0.14s;
+    }
+    .settings-preset-btn:hover { border-color: var(--cc-brand-border); background: var(--cc-bg-subtle); color: var(--cc-text-primary); }
+    .settings-preset-swatch { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(15, 23, 42, 0.15); }
+    .settings-colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .settings-color { display: flex; height: 36px; padding: 4px 10px; align-items: center; gap: 8px; border: 1px solid var(--cc-border-default); border-radius: var(--cc-radius-sm); background: #fff; box-shadow: var(--cc-shadow-xs); }
+    .settings-color input { width: 24px; height: 24px; flex: none; padding: 0; border: 0; background: transparent; cursor: pointer; }
+    .settings-color span { color: var(--cc-text-secondary); font-family: var(--cc-font-mono); font-size: 12px; }
+    .settings-terminal-mock {
+        border: 1px solid #1e293b;
+        border-radius: var(--cc-radius-md);
+        overflow: hidden;
+        background: #0f172a;
+        box-shadow: var(--cc-shadow-sm);
+    }
+    .settings-terminal-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 13px;
+        background: #1e293b;
+        color: #94a3b8;
+        font-family: var(--cc-font-mono);
+        font-size: 11.5px;
+    }
+    .settings-terminal-dots { display: inline-flex; gap: 6px; }
+    .settings-terminal-dots i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+    .settings-preview-stage { padding: 14px; }
+    .settings-preview {
+        min-height: 44px;
+        padding: 10px 13px;
+        box-sizing: border-box;
+        border: 1px dashed #334155;
+        border-radius: var(--cc-radius-sm);
+        color: #94a3b8;
+        font-size: 13px;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+    .settings-terminal-lines {
+        padding: 4px 14px 18px;
+        font-family: var(--cc-font-mono);
+        font-size: 12px;
+        line-height: 1.75;
+        color: #94a3b8;
+    }
+    .settings-terminal-lines .prompt { color: #34d399; }
+
+    /* 底部保存条 */
+    .settings-footer-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--cc-border-subtle);
+    }
+    .settings-footer-hint { font-size: 12px; color: var(--cc-text-muted); }
+    .settings-footer-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+    @media (max-width: 960px) {
+        .settings-subgrid,
+        .settings-split-endpoints,
+        .settings-split-announcement { grid-template-columns: 1fr; }
+    }
     @media (max-width: 620px) {
-        .settings-header { align-items: flex-start; flex-direction: column; gap: 12px; }
-        .settings-card-header, .settings-card-body { padding-left: 18px; padding-right: 18px; }
+        .settings-panel { padding: 16px; }
         .settings-fields, .settings-colors { grid-template-columns: 1fr; }
-        .settings-card-actions .btn { width: 100%; }
+        .settings-footer-actions { width: 100%; }
+        .settings-footer-actions .btn { flex: 1; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
 <div class="settings-page">
-    <header class="settings-header">
+    <div class="cc-page-header">
         <div>
-            <h2>系统设置</h2>
-            <p>管理对所有用户生效的门户功能与终端服务配置。</p>
+            <h2 class="cc-page-title">系统设置</h2>
+            <p class="cc-page-subtitle">分模块管理全局基础环境变量、终端 AI 服务、端点白名单与 Web 终端公告。</p>
         </div>
-        <span class="settings-scope">仅管理员可见</span>
-    </header>
+        <div class="cc-page-actions">
+            <span class="settings-scope">仅管理员可见</span>
+        </div>
+    </div>
 
     <div class="settings-notice" role="note">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="9" stroke-width="2" />
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11v5m0-8h.01" />
         </svg>
-        <span>此处修改的是全局配置，保存后会立即应用到当前 WebUI 进程；请在变更前确认服务地址、模型与公告内容。</span>
+        <span>以下各页签独立保存并立即应用到当前 WebUI 进程；认证模式、Session 密钥与 HTTPS Cookie 变更后需重启服务生效。</span>
     </div>
 
-    <section class="card settings-card settings-system-card" aria-labelledby="system-config-title">
-        <div class="settings-card-header">
-            <div class="settings-card-heading">
-                <span class="settings-card-icon" aria-hidden="true">
-                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15.5A3.5 3.5 0 1012 8a3.5 3.5 0 000 7.5zM19.4 15a1.7 1.7 0 00.34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0015 19.4a1.7 1.7 0 00-1 .6l-.04.08H10l-.04-.08a1.7 1.7 0 00-1-.6 1.7 1.7 0 00-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-.6-1l-.08-.04V10l.08-.04a1.7 1.7 0 00.6-1 1.7 1.7 0 00-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 009 4.6a1.7 1.7 0 001-.6l.04-.08H14l.04.08a1.7 1.7 0 001 .6 1.7 1.7 0 001.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0019.4 9c.1.4.32.75.6 1l.08.04V14l-.08.04c-.28.25-.5.6-.6.96z" /></svg>
-                </span>
-                <div><h3 id="system-config-title">基础系统配置</h3><p>替代日常手工编辑 .env；敏感值不会回显</p></div>
-            </div>
+    <div class="settings-tabs-shell">
+        <div class="settings-tabs-bar" role="tablist" aria-label="系统设置模块">
+            <button type="button" class="settings-tab-btn is-active" id="tab-system" role="tab" aria-selected="true" aria-controls="panel-system" data-settings-tab="system">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 15.5A3.5 3.5 0 1012 8a3.5 3.5 0 000 7.5zM19.4 15a1.7 1.7 0 00.34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0015 19.4a1.7 1.7 0 00-1 .6l-.04.08H10l-.04-.08a1.7 1.7 0 00-1-.6 1.7 1.7 0 00-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-.6-1l-.08-.04V10l.08-.04a1.7 1.7 0 00.6-1 1.7 1.7 0 00-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 009 4.6a1.7 1.7 0 001-.6l.04-.08H14l.04.08a1.7 1.7 0 001 .6 1.7 1.7 0 001.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0019.4 9c.1.4.32.75.6 1l.08.04V14l-.08.04c-.28.25-.5.6-.6.96z" />
+                </svg>
+                <span>基础系统配置</span>
+            </button>
+            <button type="button" class="settings-tab-btn" id="tab-ai" role="tab" aria-selected="false" aria-controls="panel-ai" data-settings-tab="ai" tabindex="-1">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 3h6v3H9zM8 6h8a3 3 0 013 3v8a3 3 0 01-3 3H8a3 3 0 01-3-3V9a3 3 0 013-3zM8 12h.01M16 12h.01M9 16h6" />
+                </svg>
+                <span>终端 AI 模型</span>
+                <span id="tabAiDot" class="settings-tab-dot" title="未启用"></span>
+            </button>
+            <button type="button" class="settings-tab-btn" id="tab-endpoints" role="tab" aria-selected="false" aria-controls="panel-endpoints" data-settings-tab="endpoints" tabindex="-1">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 12h8m-4-4v8M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
+                </svg>
+                <span>模型服务端点</span>
+                <span id="tabEndpointsCount" class="settings-tab-count">0</span>
+            </button>
+            <button type="button" class="settings-tab-btn" id="tab-announcement" role="tab" aria-selected="false" aria-controls="panel-announcement" data-settings-tab="announcement" tabindex="-1">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 13V9a2 2 0 012-2h3l7-3v14l-7-3H6a2 2 0 01-2-2zm5 2v5H6l-1-7m14-5a5 5 0 010 6" />
+                </svg>
+                <span>Web 终端公告</span>
+                <span id="tabAnnouncementDot" class="settings-tab-dot" title="未启用"></span>
+            </button>
         </div>
-        <div class="settings-card-body">
+
+        <!-- Tab 1: 基础系统配置 -->
+        <section id="panel-system" class="settings-panel" role="tabpanel" aria-labelledby="tab-system">
+            <div class="settings-panel-intro">
+                <div>
+                    <h3 id="system-config-title">基础系统配置</h3>
+                    <p>替代日常手工编辑 <code>.env</code>；敏感密码与密钥不会回显，留空即保留现有值。</p>
+                </div>
+                <span class="cc-chip-tag">身份后端：{{ '本机系统账户' if identity_backend == 'system' else 'LDAP 目录' }}</span>
+            </div>
+
             <form id="systemSettingsForm" class="settings-form" onsubmit="saveSystemSettings(event)">
-                <div class="settings-system-groups">
-                    <div class="settings-system-group"{% if identity_backend == 'system' %} style="display:none"{% endif %}>
-                        <h4>LDAP 目录服务</h4>
+                <div class="settings-subgrid">
+                    <div class="settings-subcard"{% if identity_backend == 'system' %} style="display:none"{% endif %}>
+                        <div class="settings-subcard-title">
+                            <span>LDAP 目录服务</span>
+                            <span class="settings-subcard-tag">身份目录</span>
+                        </div>
                         <div class="form-group"><label for="ldap_uri">LDAP 地址</label><input id="ldap_uri" maxlength="2048" placeholder="ldap://localhost"></div>
                         <div class="settings-fields">
                             <div class="form-group"><label for="ldap_base_dn">Base DN</label><input id="ldap_base_dn" maxlength="1024"></div>
@@ -105,23 +396,32 @@
                         <div class="form-group"><label for="ldap_bind_password">Bind 密码</label><input id="ldap_bind_password" type="password" maxlength="4096" autocomplete="new-password" placeholder="留空则保留现有密码"><small id="ldapPasswordStatus" class="settings-help"></small></div>
                         <label class="settings-check"><input id="ldap_use_ssl" type="checkbox"> 使用 LDAPS</label>
                     </div>
-                    <div class="settings-system-group">
-                        <h4>Slurm 集群</h4>
+
+                    <div class="settings-subcard">
+                        <div class="settings-subcard-title">
+                            <span>Slurm 集群与日志认证</span>
+                            <span class="settings-subcard-tag is-restart">部分需重启</span>
+                        </div>
                         <div class="settings-fields">
                             <div class="form-group"><label for="slurm_cluster_name">ClusterName</label><input id="slurm_cluster_name" maxlength="64"></div>
                             <div class="form-group"><label for="slurm_default_account">默认账户</label><input id="slurm_default_account" maxlength="64"></div>
                         </div>
                         <div class="form-group"><label for="slurm_config_dir">配置目录</label><input id="slurm_config_dir" maxlength="4096"></div>
-                        <h4>日志与认证</h4>
                         <div class="settings-fields">
                             <div class="form-group"><label for="log_level">日志级别</label><select id="log_level"><option>DEBUG</option><option>INFO</option><option>WARNING</option><option>ERROR</option><option>CRITICAL</option></select></div>
                             <div class="form-group"><label for="secret_key">Session 密钥</label><input id="secret_key" type="password" minlength="32" maxlength="4096" autocomplete="new-password" placeholder="留空则保留现有密钥"><small id="secretKeyStatus" class="settings-help"></small></div>
                         </div>
-                        <label class="settings-check"><input id="authorized" type="checkbox"> 启用登录认证</label>
-                        <label class="settings-check"><input id="session_https_only" type="checkbox"> Session Cookie 仅限 HTTPS</label>
+                        <div>
+                            <label class="settings-check"><input id="authorized" type="checkbox"> 启用登录认证</label>
+                            <label class="settings-check"><input id="session_https_only" type="checkbox"> Session Cookie 仅限 HTTPS</label>
+                        </div>
                     </div>
-                    <div class="settings-system-group">
-                        <h4>登录保护与文件</h4>
+
+                    <div class="settings-subcard">
+                        <div class="settings-subcard-title">
+                            <span>登录保护与文件限制</span>
+                            <span class="settings-subcard-tag">安全与存储</span>
+                        </div>
                         <div class="settings-fields">
                             <div class="form-group"><label for="login_max_failed_attempts">同源同账户失败次数</label><input id="login_max_failed_attempts" type="number" min="1" max="100"></div>
                             <div class="form-group"><label for="login_lockout_minutes">限制分钟数</label><input id="login_lockout_minutes" type="number" min="1" max="10080"></div>
@@ -131,60 +431,72 @@
                         <div class="form-group"><label for="job_output_allowed_roots">作业输出额外目录</label><input id="job_output_allowed_roots" maxlength="16384" placeholder="/data:/scratch"></div>
                         <div class="form-group"><label for="nfs_quota_fs">NFS Quota 文件系统</label><input id="nfs_quota_fs" maxlength="4096" placeholder="/home"></div>
                     </div>
-                    <div class="settings-system-group">
-                        <h4>Web 终端</h4>
+
+                    <div class="settings-subcard">
+                        <div class="settings-subcard-title">
+                            <span>Web 终端基础参数</span>
+                            <span class="settings-subcard-tag">会话控制</span>
+                        </div>
                         <div class="settings-fields">
                             <div class="form-group"><label for="terminal_idle_minutes">空闲超时（分钟）</label><input id="terminal_idle_minutes" type="number" min="1" max="10080"></div>
                             <div class="form-group"><label for="terminal_max_sessions">每用户会话数</label><input id="terminal_max_sessions" type="number" min="1" max="100"></div>
                         </div>
                         <label class="settings-check"><input id="terminal_enabled" type="checkbox"> 启用 Web 终端</label>
-                        <small class="settings-help">认证模式、Session 密钥与 HTTPS Cookie 的变更保存后需要重启服务。</small>
+                        <small class="settings-help" style="margin-top:10px;">如需配置终端 AI 对话助手或发布终端通知，请切换至上方对应页签。</small>
                     </div>
                 </div>
-                <div class="settings-card-actions"><button class="btn btn-primary" type="submit">保存系统配置</button></div>
-            </form>
-        </div>
-    </section>
 
-    <div class="settings-grid">
-        <section class="card settings-card" aria-labelledby="terminal-ai-title">
-            <div class="settings-card-header">
-                <div class="settings-card-heading">
-                    <span class="settings-card-icon" aria-hidden="true">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3h6v3H9zM8 6h8a3 3 0 013 3v8a3 3 0 01-3 3H8a3 3 0 01-3-3V9a3 3 0 013-3zM8 12h.01M16 12h.01M9 16h6" />
-                        </svg>
-                    </span>
-                    <div>
-                        <h3 id="terminal-ai-title">终端 AI 模型</h3>
-                        <p>OpenAI 兼容及 Anthropic 模型服务</p>
+                <div class="settings-footer-bar">
+                    <span class="settings-footer-hint">认证模式、Session 密钥与 HTTPS Cookie 的变更保存后需要重启服务。</span>
+                    <div class="settings-footer-actions">
+                        <button class="btn btn-secondary" type="button" onclick="loadSystemSettings()">重置</button>
+                        <button class="btn btn-primary" type="submit">保存系统配置</button>
                     </div>
                 </div>
-                <label class="settings-toggle" title="启用终端 AI 对话">
-                    <input id="terminal_ai_enabled" type="checkbox" aria-label="启用终端 AI 对话">
-                    <span class="settings-toggle-track"></span>
-                </label>
+            </form>
+        </section>
+
+        <!-- Tab 2: 终端 AI 模型 -->
+        <section id="panel-ai" class="settings-panel" role="tabpanel" aria-labelledby="tab-ai" hidden>
+            <div class="settings-panel-intro">
+                <div>
+                    <h3 id="terminal-ai-title">终端 AI 模型</h3>
+                    <p>配置全局默认 OpenAI 兼容及 Anthropic 模型服务，供 Web 终端 AI 助手调用。</p>
+                </div>
+                <span id="terminalAISummaryChip" class="cc-chip-tag">加载中…</span>
             </div>
-            <div class="settings-card-body">
-                <form id="terminalAIForm" class="settings-form" onsubmit="saveTerminalAI(event)">
-                    <div class="settings-fields">
-                        <div class="form-group">
-                            <label for="terminal_ai_provider">服务类型</label>
-                            <select id="terminal_ai_provider">
-                                <option value="deepseek">DeepSeek</option>
-                                <option value="openai">OpenAI</option>
-                                <option value="claude">Claude</option>
-                                <option value="glm">GLM（智谱）</option>
-                                <option value="vllm">vLLM</option>
-                                <option value="sglang">SGLang</option>
-                                <option value="openai-compatible">其他兼容服务</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label for="terminal_ai_timeout">请求超时（秒）</label>
-                            <input id="terminal_ai_timeout" type="number" min="5" max="300" value="60">
-                        </div>
+
+            <form id="terminalAIForm" class="settings-form" onsubmit="saveTerminalAI(event)">
+                <div class="settings-toggle-banner">
+                    <div>
+                        <strong>启用终端 AI 对话</strong>
+                        <span>开启后，用户在 Web 终端中可使用 AI 命令辅助与故障排查。</span>
                     </div>
+                    <label class="settings-toggle" title="启用终端 AI 对话">
+                        <input id="terminal_ai_enabled" type="checkbox" aria-label="启用终端 AI 对话">
+                        <span class="settings-toggle-track"></span>
+                    </label>
+                </div>
+
+                <div class="settings-fields">
+                    <div class="form-group">
+                        <label for="terminal_ai_provider">服务类型</label>
+                        <select id="terminal_ai_provider">
+                            <option value="deepseek">DeepSeek</option>
+                            <option value="openai">OpenAI</option>
+                            <option value="claude">Claude</option>
+                            <option value="glm">GLM（智谱）</option>
+                            <option value="vllm">vLLM</option>
+                            <option value="sglang">SGLang</option>
+                            <option value="openai-compatible">其他兼容服务</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="terminal_ai_timeout">请求超时（秒）</label>
+                        <input id="terminal_ai_timeout" type="number" min="5" max="300" value="60">
+                    </div>
+                </div>
+                <div class="settings-fields">
                     <div class="form-group">
                         <label for="terminal_ai_model">模型名称</label>
                         <input id="terminal_ai_model" maxlength="256" placeholder="deepseek-v4-flash 或已部署模型名">
@@ -193,43 +505,52 @@
                         <label for="terminal_ai_base_url">API Base URL</label>
                         <input id="terminal_ai_base_url" type="url" maxlength="2048" placeholder="https://api.deepseek.com">
                     </div>
-                    <div class="form-group">
-                        <label for="terminal_ai_api_key">API Key</label>
-                        <input id="terminal_ai_api_key" type="password" maxlength="4096" autocomplete="new-password" placeholder="留空则保留现有密钥">
-                        <small id="terminalAIKeyStatus" class="settings-help"></small>
-                        <label class="settings-check">
-                            <input id="terminal_ai_clear_key" type="checkbox"> 清除已保存的 API Key
-                        </label>
-                    </div>
-                    <div class="settings-card-actions">
+                </div>
+                <div class="form-group">
+                    <label for="terminal_ai_api_key">API Key</label>
+                    <input id="terminal_ai_api_key" type="password" maxlength="4096" autocomplete="new-password" placeholder="留空则保留现有密钥">
+                    <small id="terminalAIKeyStatus" class="settings-help"></small>
+                    <label class="settings-check">
+                        <input id="terminal_ai_clear_key" type="checkbox"> 清除已保存的 API Key
+                    </label>
+                </div>
+
+                <div class="settings-footer-bar">
+                    <span class="settings-footer-hint">本地 vLLM / SGLang 若未开启鉴权可将 API Key 留空。</span>
+                    <div class="settings-footer-actions">
+                        <button class="btn btn-secondary" type="button" onclick="loadTerminalAI()">重置</button>
                         <button class="btn btn-primary" type="submit">保存 AI 配置</button>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
         </section>
 
-        <section class="card settings-card" aria-labelledby="terminal-ai-endpoints-title">
-            <div class="settings-card-header">
-                <div class="settings-card-heading">
-                    <span class="settings-card-icon" aria-hidden="true">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h8m-4-4v8M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" />
-                        </svg>
-                    </span>
-                    <div>
-                        <h3 id="terminal-ai-endpoints-title">模型服务端点</h3>
-                        <p>维护普通用户可选择的服务地址白名单</p>
-                    </div>
+        <!-- Tab 3: 模型服务端点 -->
+        <section id="panel-endpoints" class="settings-panel" role="tabpanel" aria-labelledby="tab-endpoints" hidden>
+            <div class="settings-panel-intro">
+                <div>
+                    <h3 id="terminal-ai-endpoints-title">模型服务端点白名单</h3>
+                    <p>维护普通用户在 Web 终端会话中可自行选择的模型服务地址，防止任意外部地址探测。</p>
                 </div>
+                <span class="cc-table-toolbar-meta">已配置 <strong id="endpointTotalCount">0</strong> 个端点</span>
             </div>
-            <div class="settings-card-body">
-                <form id="terminalAIEndpointForm" class="settings-form" onsubmit="saveTerminalAIEndpoint(event)">
-                    <input id="terminal_ai_endpoint_id" type="hidden">
-                    <div class="form-group">
-                        <label for="terminal_ai_endpoint_name">端点名称</label>
-                        <input id="terminal_ai_endpoint_name" maxlength="100" required placeholder="例如：内部 Qwen 集群">
+
+            <div class="settings-split-endpoints">
+                <div>
+                    <div id="terminalAIEndpointList" class="settings-endpoint-list" aria-live="polite"></div>
+                </div>
+
+                <div class="settings-subcard">
+                    <div class="settings-subcard-title">
+                        <span id="endpointFormHeading">新增模型服务端点</span>
+                        <span id="endpointFormModeTag" class="settings-subcard-tag">白名单</span>
                     </div>
-                    <div class="settings-fields">
+                    <form id="terminalAIEndpointForm" class="settings-form" onsubmit="saveTerminalAIEndpoint(event)">
+                        <input id="terminal_ai_endpoint_id" type="hidden">
+                        <div class="form-group">
+                            <label for="terminal_ai_endpoint_name">端点名称 *</label>
+                            <input id="terminal_ai_endpoint_name" maxlength="100" required placeholder="例如：内部 Qwen 集群">
+                        </div>
                         <div class="form-group">
                             <label for="terminal_ai_endpoint_provider">Provider</label>
                             <select id="terminal_ai_endpoint_provider">
@@ -243,67 +564,107 @@
                             </select>
                         </div>
                         <div class="form-group">
-                            <label for="terminal_ai_endpoint_base_url">API Base URL</label>
+                            <label for="terminal_ai_endpoint_base_url">API Base URL *</label>
                             <input id="terminal_ai_endpoint_base_url" type="url" maxlength="2048" required placeholder="https://models.example/v1">
                         </div>
-                    </div>
-                    <div class="settings-card-actions">
-                        <button id="terminalAIEndpointCancel" class="btn btn-secondary" type="button" style="display:none">取消编辑</button>
-                        <button class="btn btn-primary" type="submit">保存端点</button>
-                    </div>
-                </form>
-                <div id="terminalAIEndpointList" class="settings-endpoint-list" aria-live="polite"></div>
+                        <div class="settings-footer-bar" style="margin-top:14px;padding-top:12px;">
+                            <div class="settings-footer-actions">
+                                <button id="terminalAIEndpointCancel" class="btn btn-secondary" type="button" style="display:none">取消编辑</button>
+                                <button class="btn btn-primary" type="submit">保存端点</button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
             </div>
         </section>
 
-        <section class="card settings-card" aria-labelledby="announcement-title">
-            <div class="settings-card-header">
-                <div class="settings-card-heading">
-                    <span class="settings-card-icon" aria-hidden="true">
-                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 13V9a2 2 0 012-2h3l7-3v14l-7-3H6a2 2 0 01-2-2zm5 2v5H6l-1-7m14-5a5 5 0 010 6" />
-                        </svg>
-                    </span>
-                    <div>
-                        <h3 id="announcement-title">Web 终端公告</h3>
-                        <p>向终端用户发布纯文本通知</p>
-                    </div>
+        <!-- Tab 4: Web 终端公告 -->
+        <section id="panel-announcement" class="settings-panel" role="tabpanel" aria-labelledby="tab-announcement" hidden>
+            <div class="settings-panel-intro">
+                <div>
+                    <h3 id="announcement-title">Web 终端公告</h3>
+                    <p>向所有进入 Web 终端的用户展示纯文本维护通告，不支持 HTML 注入。</p>
                 </div>
-                <label class="settings-toggle" title="启用终端公告">
-                    <input id="terminal_announcement_enabled" type="checkbox" aria-label="启用终端公告">
-                    <span class="settings-toggle-track"></span>
-                </label>
             </div>
-            <div class="settings-card-body">
-                <form id="terminalAnnouncementForm" class="settings-form" onsubmit="saveTerminalAnnouncement(event)">
-                    <div class="form-group">
-                        <label for="terminal_announcement_message">公告内容</label>
-                        <textarea id="terminal_announcement_message" rows="4" maxlength="2000" placeholder="例如：今晚 22:00–23:00 将进行集群维护。"></textarea>
-                        <small class="settings-help">最多 2000 个字符，支持换行，不解析 HTML。</small>
+
+            <form id="terminalAnnouncementForm" class="settings-form" onsubmit="saveTerminalAnnouncement(event)">
+                <div class="settings-toggle-banner">
+                    <div>
+                        <strong>启用终端公告横幅</strong>
+                        <span>开启并填写内容后，用户打开或刷新 Web 终端将在顶部看到该公告。</span>
                     </div>
-                    <div class="form-group">
-                        <label>公告样式</label>
-                        <div class="settings-colors">
-                            <label class="settings-color" for="terminal_announcement_text_color">
-                                <input id="terminal_announcement_text_color" type="color" value="#92400e">
-                                <span id="terminalAnnouncementTextColorValue">#92400e</span>
-                            </label>
-                            <label class="settings-color" for="terminal_announcement_background_color">
-                                <input id="terminal_announcement_background_color" type="color" value="#fef3c7">
-                                <span id="terminalAnnouncementBackgroundColorValue">#fef3c7</span>
+                    <label class="settings-toggle" title="启用终端公告">
+                        <input id="terminal_announcement_enabled" type="checkbox" aria-label="启用终端公告">
+                        <span class="settings-toggle-track"></span>
+                    </label>
+                </div>
+
+                <div class="settings-split-announcement">
+                    <div>
+                        <div class="form-group">
+                            <div class="settings-label-row">
+                                <label for="terminal_announcement_message">公告内容</label>
+                                <span id="terminalAnnouncementCharCount" class="settings-char-count">0 / 2000</span>
+                            </div>
+                            <textarea id="terminal_announcement_message" rows="5" maxlength="2000" placeholder="例如：今晚 22:00–23:00 将进行集群维护，请提前保存作业数据。"></textarea>
+                            <small class="settings-help">最多 2000 个字符，支持多行换行，按纯文本渲染。</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label>快捷配色预设</label>
+                            <div class="settings-presets">
+                                <button type="button" class="settings-preset-btn" onclick="applyAnnouncementPreset('#92400e', '#fef3c7')"><span class="settings-preset-swatch" style="background:#fef3c7;border-color:#d97706;"></span>琥珀维护</button>
+                                <button type="button" class="settings-preset-btn" onclick="applyAnnouncementPreset('#991b1b', '#fee2e2')"><span class="settings-preset-swatch" style="background:#fee2e2;border-color:#dc2626;"></span>告警红</button>
+                                <button type="button" class="settings-preset-btn" onclick="applyAnnouncementPreset('#1e40af', '#dbeafe')"><span class="settings-preset-swatch" style="background:#dbeafe;border-color:#2563eb;"></span>通知蓝</button>
+                                <button type="button" class="settings-preset-btn" onclick="applyAnnouncementPreset('#334155', '#f1f5f9')"><span class="settings-preset-swatch" style="background:#f1f5f9;border-color:#64748b;"></span>柔和灰</button>
+                            </div>
+                            <div class="settings-colors">
+                                <label class="settings-color" for="terminal_announcement_text_color">
+                                    <input id="terminal_announcement_text_color" type="color" value="#92400e">
+                                    <span id="terminalAnnouncementTextColorValue">#92400e</span>
+                                </label>
+                                <label class="settings-color" for="terminal_announcement_background_color">
+                                    <input id="terminal_announcement_background_color" type="color" value="#fef3c7">
+                                    <span id="terminalAnnouncementBackgroundColorValue">#fef3c7</span>
+                                </label>
+                            </div>
+                            <label class="settings-check">
+                                <input id="terminal_announcement_bold" type="checkbox" checked> 加粗公告文字
                             </label>
                         </div>
-                        <label class="settings-check">
-                            <input id="terminal_announcement_bold" type="checkbox" checked> 加粗公告文字
-                        </label>
                     </div>
-                    <span class="settings-preview-label">实时预览</span>
-                    <div id="terminalAnnouncementPreview" class="settings-preview">输入公告内容后将在此预览</div>
-                    <div class="settings-card-actions">
+
+                    <div>
+                        <label style="display:block;margin-bottom:8px;font-size:12.5px;font-weight:600;color:var(--cc-text-secondary);">终端顶部实时预览</label>
+                        <div class="settings-terminal-mock">
+                            <div class="settings-terminal-bar">
+                                <span class="settings-terminal-dots">
+                                    <i style="background:#ef4444;"></i>
+                                    <i style="background:#f59e0b;"></i>
+                                    <i style="background:#10b981;"></i>
+                                </span>
+                                <span>Web Terminal · {{ cluster_name | default('cluster') }}</span>
+                            </div>
+                            <div class="settings-preview-stage">
+                                <div id="terminalAnnouncementPreview" class="settings-preview">输入公告内容后将在此预览</div>
+                            </div>
+                            <div class="settings-terminal-lines" aria-hidden="true">
+                                <div><span class="prompt">user@login01:~$</span> squeue --me</div>
+                                <div>JOBID PARTITION NAME ST TIME NODES</div>
+                                <div>10482 gpu train_v2 R 01:14:09 1</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-footer-bar">
+                    <span class="settings-footer-hint">预览区模拟终端深色背景，方便检查公告文字对比度。</span>
+                    <div class="settings-footer-actions">
+                        <button class="btn btn-secondary" type="button" onclick="loadTerminalAnnouncement()">重置</button>
                         <button class="btn btn-primary" type="submit">保存终端公告</button>
                     </div>
-                </form>
-            </div>
+                </div>
+            </form>
         </section>
     </div>
 </div>
@@ -311,8 +672,70 @@
 
 {% block page_scripts %}
 <script>
+    const SETTINGS_TABS = ["system", "ai", "endpoints", "announcement"];
     const providerDefaults = {deepseek: "https://api.deepseek.com", openai: "https://api.openai.com/v1", claude: "https://api.anthropic.com/v1", glm: "https://open.bigmodel.cn/api/paas/v4", vllm: "http://127.0.0.1:8000/v1", sglang: "http://127.0.0.1:30000/v1", "openai-compatible": ""};
     const providerModelDefaults = {deepseek: "deepseek-v4-flash", openai: "gpt-5.1", claude: "claude-sonnet-4-5-20250929", glm: "glm-5.2", vllm: "", sglang: "", "openai-compatible": ""};
+
+    function activateSettingsTab(tabKey, updateHash = true) {
+        const target = SETTINGS_TABS.includes(tabKey) ? tabKey : "system";
+        SETTINGS_TABS.forEach((key) => {
+            const btn = document.getElementById(`tab-${key}`);
+            const panel = document.getElementById(`panel-${key}`);
+            const active = key === target;
+            if (btn) {
+                btn.classList.toggle("is-active", active);
+                btn.setAttribute("aria-selected", String(active));
+                btn.tabIndex = active ? 0 : -1;
+            }
+            if (panel) panel.hidden = !active;
+        });
+        if (updateHash && window.history && typeof window.history.replaceState === "function") {
+            window.history.replaceState(null, "", `#${target}`);
+        }
+    }
+
+    function syncTabStatusIndicators() {
+        const aiOn = Boolean(document.getElementById("terminal_ai_enabled")?.checked);
+        const aiDot = document.getElementById("tabAiDot");
+        if (aiDot) {
+            aiDot.classList.toggle("is-on", aiOn);
+            aiDot.title = aiOn ? "已启用" : "未启用";
+        }
+        const aiChip = document.getElementById("terminalAISummaryChip");
+        if (aiChip) {
+            const provider = document.getElementById("terminal_ai_provider")?.value || "";
+            const model = document.getElementById("terminal_ai_model")?.value.trim() || "";
+            aiChip.textContent = aiOn ? `已启用 · ${provider}${model ? ` / ${model}` : ""}` : "未启用";
+            aiChip.className = `cc-chip-tag${aiOn ? " is-info" : ""}`;
+        }
+
+        const annOn = Boolean(document.getElementById("terminal_announcement_enabled")?.checked);
+        const annDot = document.getElementById("tabAnnouncementDot");
+        if (annDot) {
+            annDot.classList.toggle("is-on", annOn);
+            annDot.title = annOn ? "已启用" : "未启用";
+        }
+    }
+
+    function initSettingsTabs() {
+        const buttons = SETTINGS_TABS.map((k) => document.getElementById(`tab-${k}`)).filter(Boolean);
+        buttons.forEach((btn, idx) => {
+            btn.addEventListener("click", () => activateSettingsTab(btn.dataset.settingsTab, true));
+            btn.addEventListener("keydown", (event) => {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+                event.preventDefault();
+                const nextIdx = (idx + (event.key === "ArrowRight" ? 1 : -1) + buttons.length) % buttons.length;
+                buttons[nextIdx].focus();
+                activateSettingsTab(buttons[nextIdx].dataset.settingsTab, true);
+            });
+        });
+        const initial = String(window.location.hash || "").replace(/^#/, "");
+        activateSettingsTab(SETTINGS_TABS.includes(initial) ? initial : "system", false);
+        window.addEventListener("hashchange", () => {
+            const next = String(window.location.hash || "").replace(/^#/, "");
+            if (SETTINGS_TABS.includes(next)) activateSettingsTab(next, false);
+        });
+    }
 
     async function loadSystemSettings() {
         try {
@@ -375,6 +798,7 @@
             document.getElementById("terminal_ai_base_url").value = data.base_url || "";
             document.getElementById("terminal_ai_timeout").value = data.timeout_seconds || 60;
             document.getElementById("terminalAIKeyStatus").textContent = data.api_key_configured ? "已保存密钥；留空不会覆盖。" : "尚未保存密钥。本地 vLLM / SGLang 可按服务配置留空。";
+            syncTabStatusIndicators();
         } catch (error) {
             showToast(error.message, "error");
         }
@@ -385,7 +809,10 @@
         if (!input.value || Object.values(providerDefaults).includes(input.value)) input.value = providerDefaults[event.target.value] || "";
         const modelInput = document.getElementById("terminal_ai_model");
         if (!modelInput.value || Object.values(providerModelDefaults).includes(modelInput.value)) modelInput.value = providerModelDefaults[event.target.value] || "";
+        syncTabStatusIndicators();
     });
+    document.getElementById("terminal_ai_enabled").addEventListener("change", syncTabStatusIndicators);
+    document.getElementById("terminal_ai_model").addEventListener("input", syncTabStatusIndicators);
 
     async function saveTerminalAI(event) {
         event.preventDefault();
@@ -427,37 +854,54 @@
         document.getElementById("terminal_ai_endpoint_provider").value = "openai-compatible";
         document.getElementById("terminal_ai_endpoint_base_url").value = "";
         document.getElementById("terminalAIEndpointCancel").style.display = "none";
+        document.getElementById("endpointFormHeading").textContent = "新增模型服务端点";
+        document.getElementById("endpointFormModeTag").textContent = "白名单";
+        renderTerminalAIEndpoints();
     }
 
     function renderTerminalAIEndpoints() {
         const list = document.getElementById("terminalAIEndpointList");
+        const activeEditId = document.getElementById("terminal_ai_endpoint_id").value;
+        const countStr = String(terminalAIEndpoints.length);
+        const tabBadge = document.getElementById("tabEndpointsCount");
+        if (tabBadge) tabBadge.textContent = countStr;
+        const totalEl = document.getElementById("endpointTotalCount");
+        if (totalEl) totalEl.textContent = countStr;
+
         list.replaceChildren();
         if (!terminalAIEndpoints.length) {
-            const empty = document.createElement("small");
-            empty.className = "settings-help";
-            empty.textContent = "尚未配置可用端点。";
+            const empty = document.createElement("div");
+            empty.className = "settings-endpoint-empty";
+            empty.textContent = "尚未配置可用模型服务端点，可在右侧表单添加。";
             list.appendChild(empty);
             return;
         }
         for (const endpoint of terminalAIEndpoints) {
             const item = document.createElement("div");
-            item.className = "settings-endpoint-item";
+            item.className = `settings-endpoint-item${activeEditId && String(endpoint.id) === String(activeEditId) ? " is-editing" : ""}`;
             const description = document.createElement("div");
+            description.className = "settings-endpoint-info";
+            const head = document.createElement("div");
+            head.className = "settings-endpoint-head";
             const name = document.createElement("strong");
             name.textContent = endpoint.name;
+            const badge = document.createElement("span");
+            badge.className = "cc-chip-tag";
+            badge.textContent = endpoint.provider;
+            head.append(name, badge);
             const target = document.createElement("small");
-            target.textContent = `${endpoint.provider} · ${endpoint.base_url}`;
-            description.append(name, target);
+            target.textContent = endpoint.base_url;
+            description.append(head, target);
             const actions = document.createElement("div");
             actions.className = "settings-endpoint-actions";
             const edit = document.createElement("button");
             edit.type = "button";
-            edit.className = "btn btn-secondary";
+            edit.className = "btn btn-secondary btn-sm";
             edit.textContent = "编辑";
             edit.addEventListener("click", () => editTerminalAIEndpoint(endpoint.id));
             const remove = document.createElement("button");
             remove.type = "button";
-            remove.className = "btn btn-secondary";
+            remove.className = "btn btn-danger-soft btn-sm";
             remove.textContent = "删除";
             remove.addEventListener("click", () => deleteTerminalAIEndpoint(endpoint.id));
             actions.append(edit, remove);
@@ -486,6 +930,9 @@
         document.getElementById("terminal_ai_endpoint_provider").value = endpoint.provider;
         document.getElementById("terminal_ai_endpoint_base_url").value = endpoint.base_url;
         document.getElementById("terminalAIEndpointCancel").style.display = "inline-flex";
+        document.getElementById("endpointFormHeading").textContent = "编辑模型服务端点";
+        document.getElementById("endpointFormModeTag").textContent = "编辑中";
+        renderTerminalAIEndpoints();
         document.getElementById("terminal_ai_endpoint_name").focus();
     }
 
@@ -517,7 +964,11 @@
     }
 
     async function deleteTerminalAIEndpoint(endpointId) {
-        if (!window.confirm("确定删除此模型服务端点？普通用户将无法再选择它。")) return;
+        const msg = "确定删除此模型服务端点？普通用户将无法再选择它。";
+        const ok = typeof confirmActionModal === "function"
+            ? await confirmActionModal("删除模型服务端点", msg, { confirmText: "确认删除", danger: true })
+            : window.confirm(msg);
+        if (!ok) return;
         try {
             const res = await fetch(`/api/terminal/ai/endpoints/${encodeURIComponent(endpointId)}`, {method: "DELETE"});
             const data = await res.json();
@@ -530,18 +981,27 @@
         }
     }
 
+    function applyAnnouncementPreset(textColor, bgColor) {
+        document.getElementById("terminal_announcement_text_color").value = textColor;
+        document.getElementById("terminal_announcement_background_color").value = bgColor;
+        updateTerminalAnnouncementPreview();
+    }
+
     function updateTerminalAnnouncementPreview() {
         const preview = document.getElementById("terminalAnnouncementPreview");
-        const message = document.getElementById("terminal_announcement_message").value.trim();
+        const raw = document.getElementById("terminal_announcement_message").value;
+        const message = raw.trim();
         const textColor = document.getElementById("terminal_announcement_text_color").value;
         const backgroundColor = document.getElementById("terminal_announcement_background_color").value;
+        const charEl = document.getElementById("terminalAnnouncementCharCount");
+        if (charEl) charEl.textContent = `${raw.length} / 2000`;
         document.getElementById("terminalAnnouncementTextColorValue").textContent = textColor;
         document.getElementById("terminalAnnouncementBackgroundColorValue").textContent = backgroundColor;
         preview.textContent = message || "输入公告内容后将在此预览";
-        preview.style.color = message ? textColor : "#9ca3af";
-        preview.style.backgroundColor = message ? backgroundColor : "#fafafa";
+        preview.style.color = message ? textColor : "#94a3b8";
+        preview.style.backgroundColor = message ? backgroundColor : "rgba(15, 23, 42, 0.5)";
         preview.style.borderStyle = message ? "solid" : "dashed";
-        preview.style.borderColor = message ? textColor : "#d1d5db";
+        preview.style.borderColor = message ? textColor : "#334155";
         preview.style.fontWeight = message && document.getElementById("terminal_announcement_bold").checked ? "700" : "400";
     }
 
@@ -556,6 +1016,7 @@
             document.getElementById("terminal_announcement_background_color").value = data.background_color || "#fef3c7";
             document.getElementById("terminal_announcement_bold").checked = Boolean(data.bold);
             updateTerminalAnnouncementPreview();
+            syncTabStatusIndicators();
         } catch (error) {
             showToast(error.message, "error");
         }
@@ -591,8 +1052,10 @@
     for (const id of ["terminal_announcement_message", "terminal_announcement_text_color", "terminal_announcement_background_color", "terminal_announcement_bold"]) {
         document.getElementById(id).addEventListener("input", updateTerminalAnnouncementPreview);
     }
+    document.getElementById("terminal_announcement_enabled").addEventListener("change", syncTabStatusIndicators);
     document.getElementById("terminalAIEndpointCancel").addEventListener("click", resetTerminalAIEndpointForm);
 
+    initSettingsTabs();
     loadSystemSettings();
     loadTerminalAI();
     loadTerminalAIEndpoints();

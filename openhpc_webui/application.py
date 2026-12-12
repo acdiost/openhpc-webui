@@ -247,6 +247,7 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.globals["app_version"] = __version__
 templates.env.globals["terminal_enabled"] = settings.terminal_enabled and AUTH_ENABLED
 templates.env.globals["identity_backend"] = identity_backend()
+templates.env.globals["cluster_name"] = os.getenv("SLURM_CLUSTER_NAME", "").strip() or "cluster"
 templates.env.globals["terminal_script_version"] = str(
     (STATIC_DIR / "terminal.js").stat().st_mtime_ns
 )
@@ -307,6 +308,7 @@ def _reload_runtime_configuration() -> None:
         settings.terminal_enabled and AUTH_ENABLED
     )
     templates.env.globals["identity_backend"] = identity_backend()
+    templates.env.globals["cluster_name"] = os.getenv("SLURM_CLUSTER_NAME", "").strip() or "cluster"
 
 
 def _pick_fields(value: Optional[dict], fields: tuple[str, ...]) -> Optional[dict]:

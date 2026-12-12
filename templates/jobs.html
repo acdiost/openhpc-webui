@@ -6,193 +6,247 @@ endblock %} {% block head_extra %}
 <style>
     .job-monitor-modal { width:min(1180px,calc(100vw - 32px)); max-width:none; max-height:92vh; }
     .job-monitor-root { min-height:520px; }
-    .job-monitor-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; color:#64748b; font-size:12px; }
-    .job-monitor-toolbar-actions { display:flex; align-items:center; gap:8px; }
-    .job-monitor-toolbar select,.job-monitor-tool-button { border:1px solid #dbe2ea; border-radius:6px; background:#fff; padding:5px 9px; color:#475569; font-size:12px; }
-    .job-monitor-tool-button { cursor:pointer; }
-    .job-monitor-tool-button:hover { background:#f1f5f9; }
+    .job-monitor-headerbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:10px 14px; margin-bottom:14px; border:1px solid var(--cc-border-subtle, #e5e7eb); border-radius:8px; background:var(--cc-bg-subtle, #f8fafc); }
+    .job-monitor-status-group { display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:12px; color:#475569; }
+    .job-monitor-live { display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border-radius:999px; font-size:11.5px; font-weight:600; background:#ecfdf5; color:#059669; }
+    .job-monitor-live.is-paused { background:#f1f5f9; color:#64748b; }
+    .job-monitor-live-dot { width:7px; height:7px; border-radius:50%; background:currentColor; box-shadow:0 0 0 3px rgba(5,150,105,.18); }
+    .job-monitor-live.is-paused .job-monitor-live-dot { box-shadow:none; }
+    .job-monitor-alloc-chips { display:inline-flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    .job-monitor-alloc-chip { padding:2px 7px; border-radius:4px; border:1px solid #e2e8f0; background:#fff; color:#334155; font:600 11.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .job-monitor-toolbar-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+    .job-monitor-window-tabs { display:inline-flex; align-items:center; gap:2px; padding:2px; border:1px solid #dbe2ea; border-radius:6px; background:#fff; }
+    .job-monitor-window-tab { height:24px; padding:0 9px; border:0; border-radius:4px; background:transparent; color:#64748b; font-size:12px; font-weight:500; cursor:pointer; transition:all .14s; }
+    .job-monitor-window-tab:hover { color:#0f172a; }
+    .job-monitor-window-tab.is-active { background:#fef2f2; color:#dc3023; font-weight:600; }
+    .job-monitor-submeta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin:-6px 2px 12px; font-size:11.5px; color:#64748b; font-variant-numeric:tabular-nums; }
     .btn-monitor { background:#ff9830; color:#111217; }
     .btn-monitor:hover { background:#e88b2d; }
-    .job-monitor-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:14px 0; }
-    .job-monitor-card { min-width:0; padding:14px; border:1px solid #e2e8f0; border-radius:9px; background:linear-gradient(145deg,#fff,#f8fafc); box-shadow:0 1px 2px rgba(15,23,42,.04); }
-    .job-monitor-label { color:#64748b; font-size:12px; margin-bottom:5px; }
-    .job-monitor-value { overflow:hidden; color:#0f172a; font-size:21px; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
-    .job-monitor-meta { overflow:hidden; color:#64748b; font-size:12px; margin-top:3px; text-overflow:ellipsis; white-space:nowrap; }
-    .job-monitor-bar { height:6px; margin-top:8px; overflow:hidden; border-radius:99px; background:#e2e8f0; }
-    .job-monitor-bar > span { display:block; height:100%; border-radius:99px; background:#2563eb; transition:width .25s ease; }
+    .job-monitor-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-bottom:14px; }
+    .job-monitor-card { min-width:0; padding:14px 16px; border:1px solid #e5e7eb; border-radius:10px; background:#fff; box-shadow:0 1px 2px rgba(15,23,42,.04); }
+    .job-monitor-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px; }
+    .job-monitor-label { color:#64748b; font-size:12px; font-weight:500; }
+    .job-monitor-accent-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .job-monitor-value { overflow:hidden; color:#0f172a; font-size:22px; font-weight:700; letter-spacing:-0.02em; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
+    .job-monitor-meta { overflow:hidden; color:#64748b; font-size:11.5px; margin-top:4px; font-variant-numeric:tabular-nums; text-overflow:ellipsis; white-space:nowrap; }
+    .job-monitor-bar { height:6px; margin-top:10px; overflow:hidden; border-radius:99px; background:#f1f5f9; }
+    .job-monitor-bar > span { display:block; height:100%; border-radius:99px; background:#2563eb; transition:width .25s ease, background-color .2s ease; }
+    .job-monitor-bar > span.is-warn { background:#d97706 !important; }
+    .job-monitor-bar > span.is-danger { background:#dc2626 !important; }
     .job-monitor-charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px; }
-    .job-monitor-chart-card { min-width:0; padding:14px 14px 8px; border:1px solid #e2e8f0; border-radius:9px; background:#fff; }
+    .job-monitor-chart-card { min-width:0; padding:14px 16px 10px; border:1px solid #e5e7eb; border-radius:10px; background:#fff; box-shadow:0 1px 2px rgba(15,23,42,.03); }
     .job-monitor-chart-card.is-wide { grid-column:1/-1; }
-    .job-monitor-chart-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:2px; }
-    .job-monitor-chart-title { color:#0f172a; font-size:14px; font-weight:600; }
-    .job-monitor-chart-subtitle { color:#94a3b8; font-size:11px; }
-    .job-monitor-legend { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:10px; color:#64748b; font-size:11px; }
-    .job-monitor-legend i { display:inline-block; width:8px; height:8px; margin-right:4px; border-radius:50%; }
-    .job-monitor-chart { width:100%; height:210px; }
-    .job-monitor-chart-empty { display:flex; height:210px; align-items:center; justify-content:center; color:#94a3b8; font-size:12px; }
-    .job-monitor-details { margin-top:12px; border:1px solid #e2e8f0; border-radius:9px; background:#fff; }
-    .job-monitor-details summary { padding:11px 14px; cursor:pointer; color:#334155; font-size:13px; font-weight:600; }
-    .job-monitor-details > div { overflow-x:auto; border-top:1px solid #e2e8f0; }
-    .job-monitor-table { width:100%; font-size:12px; border-collapse:collapse; }
-    .job-monitor-table th,.job-monitor-table td { padding:8px; border-bottom:1px solid #e5e7eb; text-align:left; white-space:nowrap; }
-    @media (max-width:800px) {
-        .job-monitor-grid,.job-monitor-charts { grid-template-columns:1fr; }
+    .job-monitor-chart-header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:6px; }
+    .job-monitor-chart-title { color:#0f172a; font-size:13.5px; font-weight:600; }
+    .job-monitor-chart-subtitle { color:#94a3b8; font-size:11px; margin-top:1px; }
+    .job-monitor-legend { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; color:#475569; font-size:11.5px; font-variant-numeric:tabular-nums; }
+    .job-monitor-legend-item { display:inline-flex; align-items:center; gap:5px; padding:2px 7px; border-radius:5px; background:#f8fafc; border:1px solid #edf2f7; }
+    .job-monitor-legend-item i { display:inline-block; width:8px; height:8px; border-radius:50%; }
+    .job-monitor-legend-peak { color:#94a3b8; font-size:10.5px; }
+    .job-monitor-chart-wrap { position:relative; width:100%; }
+    .job-monitor-chart { width:100%; height:208px; display:block; cursor:crosshair; }
+    .job-monitor-chart-empty { display:flex; height:186px; align-items:center; justify-content:center; color:#94a3b8; font-size:12.5px; border:1px dashed #e2e8f0; border-radius:8px; background:#fafbfc; margin-top:6px; }
+    .job-monitor-tooltip { position:absolute; top:8px; z-index:8; pointer-events:none; min-width:156px; padding:8px 10px; border-radius:7px; background:rgba(15,23,42,0.94); color:#f8fafc; font-size:11.5px; line-height:1.55; box-shadow:0 8px 20px rgba(15,23,42,.22); font-variant-numeric:tabular-nums; }
+    .job-monitor-tooltip[hidden] { display:none; }
+    .job-monitor-tooltip-time { color:#94a3b8; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:10.5px; margin-bottom:4px; padding-bottom:3px; border-bottom:1px solid rgba(255,255,255,.12); }
+    .job-monitor-tooltip-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .job-monitor-details { margin-top:14px; border:1px solid #e5e7eb; border-radius:10px; background:#fff; overflow:hidden; }
+    .job-monitor-details summary { padding:11px 16px; cursor:pointer; color:#334155; font-size:13px; font-weight:600; background:#f8fafc; user-select:none; }
+    .job-monitor-details > div { overflow-x:auto; border-top:1px solid #e5e7eb; }
+    .job-monitor-table { width:100%; font-size:12.5px; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+    .job-monitor-table th { padding:9px 12px; border-bottom:1px solid #e5e7eb; background:#f8fafc; color:#64748b; font-size:11.5px; font-weight:600; text-align:left; white-space:nowrap; }
+    .job-monitor-table td { padding:9px 12px; border-bottom:1px solid #f1f5f9; color:#0f172a; text-align:left; white-space:nowrap; }
+    .job-monitor-table tr:last-child td { border-bottom:0; }
+    .job-monitor-table .is-num { text-align:right; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .job-monitor-mini-bar { display:inline-block; width:44px; height:5px; border-radius:99px; background:#e2e8f0; vertical-align:middle; margin-right:6px; overflow:hidden; }
+    .job-monitor-mini-bar > span { display:block; height:100%; border-radius:99px; background:#2563eb; }
+    @media (max-width:860px) {
+        .job-monitor-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+        .job-monitor-charts { grid-template-columns:1fr; }
         .job-monitor-chart-card.is-wide { grid-column:auto; }
     }
+    @media (max-width:560px) {
+        .job-monitor-grid { grid-template-columns:1fr; }
+    }
+    /* Jobs Operational Tables Polish */
+    #jobsTable { min-width: 1320px; }
+    #jobsTable th:first-child,
+    #jobsTable td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 2;
+        background: #fff;
+        box-shadow: inset -1px 0 0 #e5e7eb, 6px 0 10px -8px rgba(15, 23, 42, 0.14);
+        width: 94px;
+        min-width: 94px;
+    }
+    #jobsTable thead th:first-child { z-index: 5; background: #f8fafc; }
+    #jobsTable tbody tr:hover td:first-child { background: #f8fafc; }
+    #jobsTable .col-actions { width: 256px; min-width: 256px; }
+    #jobsTable td.jobs-name-cell { max-width: 200px; font-weight: 500; color: #0f172a; }
+    #jobsTable td.jobs-reason-cell { max-width: 150px; color: #64748b; font-size: 12px; }
+    #jobsTable td.jobs-nodes-cell { max-width: 150px; color: #334155; font-size: 12px; }
+    #completedJobsTable td.jobs-name-cell { max-width: 240px; font-weight: 500; color: #0f172a; }
 </style>
 {% endblock %} {# ══════════════════════════════════════════════════════════
 主体内容 ══════════════════════════════════════════════════════════ #} {% block
 content %}
 
 <!-- 页面标题行 -->
-<div class="flex justify-between items-center" style="margin-bottom: 24px">
-    <h2 style="font-size: 28px; font-weight: 700">Slurm 作业管理</h2>
-    <button
-        class="btn btn-secondary"
-        id="refreshBtn"
-        onclick="refreshData('refreshBtn')"
-    >
-        刷新队列
+<div class="cc-page-header">
+    <div>
+        <h2 class="cc-page-title">Slurm 作业管理</h2>
+        <p class="cc-page-subtitle">实时查看并调控活动作业队列与历史完成记录，支持资源趋势监控与优先级调整。</p>
+    </div>
+    <div class="cc-page-actions">
+        <button
+            class="btn btn-secondary"
+            id="refreshBtn"
+            onclick="refreshData('refreshBtn')"
+        >
+            刷新队列
+        </button>
+    </div>
+</div>
+
+<!-- 可点击的紧凑状态汇总芯片（保留 .stat-card .stat-value 供 loadJobStats 同步） -->
+<div class="cc-chips-bar" id="jobsStatChips">
+    <button type="button" class="cc-stat-chip stat-card" onclick="switchJobsTab('active', 'RUNNING')" style="padding: 7px 12px;">
+        <span class="cc-stat-chip-dot" style="background: #059669;"></span>
+        <span class="stat-label" style="margin: 0; font-size: 12.5px;">运行中</span>
+        <span class="cc-stat-chip-val stat-value" style="font-size: 14px; color: #059669;">0</span>
+    </button>
+    <button type="button" class="cc-stat-chip stat-card" onclick="switchJobsTab('active', 'PENDING')" style="padding: 7px 12px;">
+        <span class="cc-stat-chip-dot" style="background: #d97706;"></span>
+        <span class="stat-label" style="margin: 0; font-size: 12.5px;">排队中</span>
+        <span class="cc-stat-chip-val stat-value" style="font-size: 14px; color: #d97706;">0</span>
+    </button>
+    <button type="button" class="cc-stat-chip stat-card" onclick="switchJobsTab('completed')" style="padding: 7px 12px;">
+        <span class="cc-stat-chip-dot" style="background: #2563eb;"></span>
+        <span class="stat-label" style="margin: 0; font-size: 12.5px;">今日完成</span>
+        <span class="cc-stat-chip-val stat-value" style="font-size: 14px; color: #475569;">0</span>
+    </button>
+    <button type="button" class="cc-stat-chip stat-card" onclick="switchJobsTab('completed')" style="padding: 7px 12px;">
+        <span class="cc-stat-chip-dot" style="background: #dc2626;"></span>
+        <span class="stat-label" style="margin: 0; font-size: 12.5px;">今日失败</span>
+        <span class="cc-stat-chip-val stat-value" style="font-size: 14px; color: #dc3023;">0</span>
     </button>
 </div>
 
-<!-- 统计卡片组 -->
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-label">运行中</div>
-        <div class="stat-value" style="color: #10b981">0</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">排队中</div>
-        <div class="stat-value" style="color: #f59e0b">0</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">今日完成</div>
-        <div class="stat-value" style="color: #6b7280">0</div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-label">今日失败</div>
-        <div class="stat-value" style="color: #dc3023">0</div>
-    </div>
-</div>
-
-<!-- 活动作业卡片 -->
+<!-- 作业列表主卡片（Tab 切换活动队列与最近完成） -->
 <div class="card">
-    <div class="flex justify-between items-center" style="margin-bottom: 16px">
-        <h3 class="card-title" style="margin-bottom: 0">活动作业队列</h3>
-        <div class="flex gap-2">
-            <select
-                id="partitionFilter"
-                onchange="applyFilters()"
-                style="
-                    padding: 6px 12px;
-                    border: 1px solid #e5e7eb;
-                    border-radius: 6px;
-                    font-size: 14px;
-                "
-            >
-                <option value="">所有分区</option>
-            </select>
-            <select
-                id="stateFilter"
-                onchange="applyFilters()"
-                style="
-                    padding: 6px 12px;
-                    border: 1px solid #e5e7eb;
-                    border-radius: 6px;
-                    font-size: 14px;
-                "
-            >
-                <option value="">所有状态</option>
-                <option value="RUNNING">运行中</option>
-                <option value="PENDING">排队中</option>
-            </select>
-            <select
-                id="ownerFilter"
-                onchange="applyFilters()"
-                style="
-                    padding: 6px 12px;
-                    border: 1px solid #e5e7eb;
-                    border-radius: 6px;
-                    font-size: 14px;
-                "
-            >
+    <div class="flex justify-between items-center" style="margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
+        <div class="cc-tabs" role="tablist" aria-label="作业列表视图">
+            <button type="button" class="cc-tab is-active" id="jobsTabActiveBtn" role="tab" aria-selected="true" onclick="switchJobsTab('active')">
+                活动作业队列 <span class="cc-tab-count" id="activeJobsTabCount">0</span>
+            </button>
+            <button type="button" class="cc-tab" id="jobsTabCompletedBtn" role="tab" aria-selected="false" onclick="switchJobsTab('completed')">
+                最近完成的作业 <span class="cc-tab-count" id="completedJobsTabCount">0</span>
+            </button>
+        </div>
+
+        <div class="flex gap-2" id="jobsFilterBar" style="flex-wrap: wrap; align-items: center;">
+            <div class="cc-search-box">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" stroke-width="2" />
+                    <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                    type="search"
+                    id="jobSearchInput"
+                    placeholder="搜索作业 ID / 名称 / 用户 / 节点…"
+                    oninput="applyFilters()"
+                    style="width: 230px;"
+                />
+            </div>
+            <div class="flex gap-2" id="activeJobsToolbar" style="flex-wrap: wrap;">
+                <select id="partitionFilter" onchange="applyFilters()" aria-label="按分区筛选">
+                    <option value="">所有分区</option>
+                </select>
+                <select id="stateFilter" onchange="applyFilters()" aria-label="按状态筛选">
+                    <option value="">所有状态</option>
+                    <option value="RUNNING">运行中</option>
+                    <option value="PENDING">排队中</option>
+                </select>
+            </div>
+            <select id="ownerFilter" onchange="applyFilters()" aria-label="按作业归属筛选">
                 <option value="">所有作业</option>
                 <option value="mine">仅我的作业</option>
             </select>
         </div>
     </div>
-    <div class="data-table-scroll" role="region" aria-label="活动作业队列" tabindex="0">
-        <table class="table data-table data-table--wide has-actions" id="jobsTable" data-paginate="true">
-            <thead>
-                <tr>
-                    <th class="col-number">作业ID</th>
-                    <th>作业名称</th>
-                    <th>用户</th>
-                    <th>分区</th>
-                    <th class="col-status">状态</th>
-                    <th>Reason</th>
-                    <th class="col-number" title="数值越大，调度优先级越高；0 表示挂起">优先级</th>
-                    <th>节点</th>
-                    <th class="col-number">节点数</th>
-                    <th class="col-number">核心数</th>
-                    <th>运行时间</th>
-                    <th>提交时间</th>
-                    <th class="col-actions">操作</th>
-                </tr>
-            </thead>
-            <tbody id="activeJobsTableBody">
-                <tr>
-                    <td colspan="13" style="text-align: center; color: #6b7280">
-                        加载中…
-                    </td>
-                </tr>
-            </tbody>
-        </table>
+
+    <div id="activeJobsSection">
+        <div class="data-table-scroll" role="region" aria-label="活动作业队列" tabindex="0">
+            <table class="table data-table data-table--wide has-actions" id="jobsTable" data-paginate="true">
+                <thead>
+                    <tr>
+                        <th class="col-number">作业ID</th>
+                        <th>作业名称</th>
+                        <th>用户</th>
+                        <th>分区</th>
+                        <th class="col-status">状态</th>
+                        <th>Reason</th>
+                        <th class="col-number" title="数值越大，调度优先级越高；0 表示挂起">优先级</th>
+                        <th>节点</th>
+                        <th class="col-number">节点数</th>
+                        <th class="col-number">核心数</th>
+                        <th>运行时间</th>
+                        <th>提交时间</th>
+                        <th class="col-actions">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="activeJobsTableBody">
+                    <tr>
+                        <td colspan="13" style="text-align: center; color: #6b7280">
+                            加载中…
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="completedJobsSection" hidden>
+        <div class="data-table-scroll" role="region" aria-label="最近完成的作业" tabindex="0">
+            <table class="table data-table data-table--medium" id="completedJobsTable" data-paginate="true">
+                <thead>
+                    <tr>
+                        <th class="col-number">作业ID</th>
+                        <th>作业名称</th>
+                        <th>用户</th>
+                        <th class="col-status">状态</th>
+                        <th class="col-number">核心数</th>
+                        <th>运行时间</th>
+                        <th>完成时间</th>
+                        <th class="col-status">退出码</th>
+                    </tr>
+                </thead>
+                <tbody id="completedJobsTableBody">
+                    <tr>
+                        <td colspan="8" style="text-align: center; color: #6b7280">
+                            加载中…
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
-<!-- 最近完成的作业卡片 -->
-<div class="card">
-    <h3 class="card-title">最近完成的作业</h3>
-    <div class="data-table-scroll" role="region" aria-label="最近完成的作业" tabindex="0">
-        <table class="table data-table data-table--medium" data-paginate="true">
-            <thead>
-                <tr>
-                    <th class="col-number">作业ID</th>
-                    <th>作业名称</th>
-                    <th>用户</th>
-                    <th class="col-status">状态</th>
-                    <th class="col-number">核心数</th>
-                    <th>运行时间</th>
-                    <th>完成时间</th>
-                    <th class="col-status">退出码</th>
-                </tr>
-            </thead>
-            <tbody id="completedJobsTableBody">
-                <tr>
-                    <td colspan="8" style="text-align: center; color: #6b7280">
-                        加载中…
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<!-- 操作说明卡片 -->
-<div class="card" style="margin-top: 20px; background-color: #eff6ff; border-left: 4px solid #3b82f6">
-    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #1e40af">
-        <span aria-hidden="true" style="margin-right: 8px">ⓘ</span>作业管理说明
-    </h3>
-    <ul style="list-style: disc; margin-left: 24px; color: #1e40af; font-size: 14px; line-height: 1.8">
+<!-- 精简折叠说明卡片 -->
+<details class="card" style="padding: 14px 18px; background: var(--cc-bg-surface);">
+    <summary style="cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--cc-text-secondary);">
+        作业管理操作说明（点击展开）
+    </summary>
+    <ul style="list-style: disc; margin: 10px 0 0 20px; color: var(--cc-text-muted); font-size: 13px; line-height: 1.8;">
         <li>使用分区、状态和作业归属筛选器快速定位目标作业，点击“刷新队列”获取最新状态</li>
         <li>运行中或排队中的作业可在操作列取消，取消后通常无法恢复</li>
         <li>优先级数值越大，调度优先级越高；管理员可点击“调整优先级”修改，0 表示挂起</li>
         <li>点击“监控”可查看资源趋势图，指标每 5 秒更新并在当前浏览器中保留最近 2 小时</li>
         <li>作业状态由 Slurm 调度器维护，完成记录会保留在“最近完成的作业”中</li>
     </ul>
-</div>
+</details>
 
 {% endblock %} {# ══════════════════════════════════════════════════════════
 页面脚本（logout 已在 base.html 全局定义，此处无需重复）
@@ -224,6 +278,35 @@ page_scripts %}
         TIMEOUT: { text: "超时", cls: "badge-error" },
         OUT_OF_MEMORY: { text: "内存溢出", cls: "badge-error" },
     };
+
+    function switchJobsTab(tab, quickState) {
+        const isActive = tab !== "completed";
+        const activeBtn = document.getElementById("jobsTabActiveBtn");
+        const completedBtn = document.getElementById("jobsTabCompletedBtn");
+        const activeSec = document.getElementById("activeJobsSection");
+        const completedSec = document.getElementById("completedJobsSection");
+        const toolbar = document.getElementById("activeJobsToolbar");
+
+        if (activeBtn) {
+            activeBtn.classList.toggle("is-active", isActive);
+            activeBtn.setAttribute("aria-selected", String(isActive));
+        }
+        if (completedBtn) {
+            completedBtn.classList.toggle("is-active", !isActive);
+            completedBtn.setAttribute("aria-selected", String(!isActive));
+        }
+        if (activeSec) activeSec.hidden = !isActive;
+        if (completedSec) completedSec.hidden = isActive;
+        if (toolbar) toolbar.style.display = isActive ? "flex" : "none";
+
+        if (isActive && typeof quickState === "string") {
+            const stateEl = document.getElementById("stateFilter");
+            if (stateEl) {
+                stateEl.value = stateEl.value === quickState ? "" : quickState;
+                applyFilters();
+            }
+        }
+    }
 
     /* ── 加载作业统计 ──────────────────────────────────────── */
     async function loadJobStats() {
@@ -272,12 +355,20 @@ page_scripts %}
             const data = await (await fetch(url)).json();
             tbody.innerHTML = "";
 
-            const jobs = (data.jobs || []).filter(
-                (job) => !currentOwnerFilter || job.user === __USER__.username,
-            );
+            const searchQuery = String(document.getElementById("jobSearchInput")?.value || "").trim().toLowerCase();
+            const jobs = (data.jobs || []).filter((job) => {
+                if (currentOwnerFilter && job.user !== __USER__.username) return false;
+                if (searchQuery) {
+                    const hay = `${job.job_id || ""} ${job.name || ""} ${job.user || ""} ${job.partition || ""} ${job.nodelist || ""}`.toLowerCase();
+                    if (!hay.includes(searchQuery)) return false;
+                }
+                return true;
+            });
+            const activeCountEl = document.getElementById("activeJobsTabCount");
+            if (activeCountEl) activeCountEl.textContent = String(jobs.length);
             if (jobs.length === 0) {
                 tbody.innerHTML =
-                    '<tr><td colspan="13" style="text-align:center;color:#6b7280;">暂无活动作业</td></tr>';
+                    '<tr><td colspan="13" style="text-align:center;color:#6b7280;padding:32px;">暂无活动作业</td></tr>';
                 return;
             }
 
@@ -291,36 +382,66 @@ page_scripts %}
                     __USER__.isAdmin || job.user === __USER__.username;
                 const row = document.createElement("tr");
                 const jobIdCell = appendTextCell(row, job.job_id, true);
-                jobIdCell.classList.add("col-number");
-                appendTextCell(row, job.name);
+                jobIdCell.classList.add("col-number", "cc-mono");
+                const nameCell = appendTextCell(row, job.name);
+                nameCell.classList.add("jobs-name-cell");
+                nameCell.title = String(job.name ?? "");
                 const userCell = appendTextCell(row, job.user);
+                userCell.classList.add("cc-mono");
+                userCell.title = String(job.user ?? "");
                 if (job.user === __USER__.username) {
                     const mine = document.createElement("span");
-                    mine.textContent = "(我)";
-                    mine.style.cssText = "font-size:10px;color:#6b7280;margin-left:4px;";
+                    mine.textContent = "我";
+                    mine.className = "cc-role-pill is-admin";
+                    mine.style.marginLeft = "5px";
                     userCell.appendChild(mine);
                 }
-                appendTextCell(row, job.partition);
+                const partCell = document.createElement("td");
+                if (job.partition) {
+                    const partChip = document.createElement("span");
+                    partChip.className = "cc-table-chip";
+                    partChip.textContent = String(job.partition);
+                    partCell.appendChild(partChip);
+                } else {
+                    const dash = document.createElement("span");
+                    dash.className = "cc-muted-dash";
+                    dash.textContent = "—";
+                    partCell.appendChild(dash);
+                }
+                row.appendChild(partCell);
                 const stateCell = document.createElement("td");
                 const stateBadge = document.createElement("span");
                 stateBadge.className = `badge ${st.cls}`;
-                stateBadge.textContent = st.text;
+                const stateDot = document.createElement("span");
+                stateDot.className = "cc-dot";
+                stateBadge.appendChild(stateDot);
+                stateBadge.appendChild(document.createTextNode(st.text));
                 stateCell.className = "col-status";
                 stateCell.appendChild(stateBadge);
                 row.appendChild(stateCell);
-                appendTextCell(row, job.reason || "—");
+                const reasonText = job.reason && job.reason !== "None" ? job.reason : "—";
+                const reasonCell = appendTextCell(row, reasonText);
+                reasonCell.classList.add("jobs-reason-cell", "cc-mono");
+                if (reasonText === "—") reasonCell.classList.add("cc-muted-dash");
+                reasonCell.title = String(reasonText);
                 const priorityCell = appendTextCell(row, job.priority ?? "—");
-                priorityCell.classList.add("col-number");
-                appendTextCell(row, job.nodelist || "—");
+                priorityCell.classList.add("col-number", "cc-mono");
+                const nodesCell = appendTextCell(row, job.nodelist || "—");
+                nodesCell.classList.add("jobs-nodes-cell", "cc-mono");
+                nodesCell.title = String(job.nodelist || "—");
                 const nodeCountCell = appendTextCell(row, job.nodes);
-                nodeCountCell.classList.add("col-number");
+                nodeCountCell.classList.add("col-number", "cc-mono");
                 const cpuCountCell = appendTextCell(row, job.cpus ?? job.alloc_cpus ?? "—");
-                cpuCountCell.classList.add("col-number");
-                appendTextCell(row, job.time || "—");
-                appendTextCell(
+                cpuCountCell.classList.add("col-number", "cc-mono");
+                const timeCell = appendTextCell(row, job.time || "—");
+                timeCell.classList.add("cc-mono");
+                const startCell = appendTextCell(
                     row,
                     job.start_time !== "Unknown" ? job.start_time : "—",
                 );
+                startCell.classList.add("cc-mono");
+                startCell.style.color = "#64748b";
+                startCell.style.fontSize = "12px";
 
                 const actions = document.createElement("td");
                 actions.className = "col-actions";
@@ -375,12 +496,20 @@ page_scripts %}
             ).json();
             tbody.innerHTML = "";
 
-            const jobs = (data.jobs || []).filter(
-                (job) => !currentOwnerFilter || job.user === __USER__.username,
-            );
+            const searchQuery = String(document.getElementById("jobSearchInput")?.value || "").trim().toLowerCase();
+            const jobs = (data.jobs || []).filter((job) => {
+                if (currentOwnerFilter && job.user !== __USER__.username) return false;
+                if (searchQuery) {
+                    const hay = `${job.job_id || ""} ${job.name || ""} ${job.user || ""}`.toLowerCase();
+                    if (!hay.includes(searchQuery)) return false;
+                }
+                return true;
+            });
+            const completedCountEl = document.getElementById("completedJobsTabCount");
+            if (completedCountEl) completedCountEl.textContent = String(jobs.length);
             if (jobs.length === 0) {
                 tbody.innerHTML =
-                    '<tr><td colspan="8" style="text-align:center;color:#6b7280;">暂无已完成作业</td></tr>';
+                    '<tr><td colspan="8" style="text-align:center;color:#6b7280;padding:32px;">暂无已完成作业</td></tr>';
                 return;
             }
 
@@ -394,17 +523,24 @@ page_scripts %}
                     exitCode === "0" ? "badge-success" : "badge-error";
                 const row = document.createElement("tr");
                 const jobIdCell = appendTextCell(row, job.job_id, true);
-                jobIdCell.classList.add("col-number");
-                appendTextCell(row, job.name);
-                appendTextCell(row, job.user);
+                jobIdCell.classList.add("col-number", "cc-mono");
+                const nameCell = appendTextCell(row, job.name);
+                nameCell.classList.add("jobs-name-cell");
+                nameCell.title = String(job.name ?? "");
+                const userCell = appendTextCell(row, job.user);
+                userCell.classList.add("cc-mono");
                 const stateCell = appendBadgeCell(row, st.text, st.cls);
                 stateCell.classList.add("col-status");
                 const cpuCountCell = appendTextCell(row, job.cpus ?? job.alloc_cpus ?? "—");
-                cpuCountCell.classList.add("col-number");
-                appendTextCell(row, job.elapsed || "—");
-                appendTextCell(row, job.end_time || "—");
+                cpuCountCell.classList.add("col-number", "cc-mono");
+                const elapsedCell = appendTextCell(row, job.elapsed || "—");
+                elapsedCell.classList.add("cc-mono");
+                const endCell = appendTextCell(row, job.end_time || "—");
+                endCell.classList.add("cc-mono");
+                endCell.style.color = "#64748b";
+                endCell.style.fontSize = "12px";
                 const exitCodeCell = appendBadgeCell(row, exitCode, exitCls);
-                exitCodeCell.classList.add("col-status");
+                exitCodeCell.classList.add("col-status", "cc-mono");
                 tbody.appendChild(row);
             });
         } catch (e) {
@@ -416,7 +552,10 @@ page_scripts %}
 
     /* ── 取消作业 ──────────────────────────────────────────── */
     async function cancelJob(jobId) {
-        if (!confirm(`确定要取消作业 ${jobId} 吗？`)) return;
+        const confirmed = typeof confirmActionModal === "function"
+            ? await confirmActionModal("取消作业", `确定要取消作业 ${jobId} 吗？取消后无法恢复。`, { confirmText: "确认取消", danger: true })
+            : confirm(`确定要取消作业 ${jobId} 吗？`);
+        if (!confirmed) return;
         try {
             const res = await fetch(`/api/slurm/jobs/${jobId}`, {
                 method: "DELETE",
@@ -441,27 +580,68 @@ page_scripts %}
             const res = await fetch(`/api/slurm/jobs/${encodeURIComponent(jobId)}`);
             const job = await res.json();
             if (!res.ok) throw new Error(job.detail || "获取优先级失败");
-            const modalId = showModal(`调整优先级 — 作业 ${jobId}`, `
-                <form data-priority-form>
-                    <p style="margin-bottom:12px;">当前优先级：<strong data-current-priority></strong></p>
-                    <label style="display:block;margin-bottom:8px;">
-                        新优先级
-                        <input name="priority" aria-label="新优先级" type="number"
-                               min="0" max="4294967294" step="1" required
-                               style="display:block;width:100%;padding:8px;margin-top:6px;border:1px solid #d1d5db;border-radius:6px;">
-                    </label>
-                    <p style="font-size:13px;margin-bottom:16px;">
-                        请输入 0–4294967294 的整数。数值越大，调度优先级越高，实际启动仍受资源和调度策略限制。
-                        设为 0 会挂起作业，阻止调度；手动设置后优先级将固定，不再由优先级插件自动调整。
-                    </p>
-                    <button type="submit" class="btn btn-primary">保存优先级</button>
-                </form>`);
+            const currentPriorityNum = Number.isFinite(Number(job.Priority)) ? Number(job.Priority) : 0;
+            const jobState = String(job.JobState || "UNKNOWN");
+            const stateTone = jobState.includes("RUNNING") ? "badge-success" : jobState.includes("PENDING") ? "badge-warning" : "badge-info";
+
+            const modalId = showModal(
+                `调整作业优先级`,
+                `
+                <form data-priority-form class="cc-dyn-form">
+                    <div class="cc-dyn-body">
+                        <div class="cc-priority-hero">
+                            <div>
+                                <div class="cc-priority-hero-label">当前调度优先级</div>
+                                <div class="cc-priority-hero-val" data-current-priority></div>
+                            </div>
+                            <div style="text-align:right;">
+                                <span class="badge ${stateTone}">${escapeHtml(jobState)}</span>
+                                <div class="cc-cell-sub cc-mono" style="margin-top:4px;">作业 #${escapeHtml(jobId)} · ${escapeHtml(job.Partition || "—")}</div>
+                            </div>
+                        </div>
+                        <div class="cc-dyn-field">
+                            <label for="jobPriorityInput">新优先级（0 – 4294967294）</label>
+                            <input id="jobPriorityInput" name="priority" aria-label="新优先级" type="number"
+                                   min="0" max="4294967294" step="1" required placeholder="输入整数优先级">
+                            <div class="cc-priority-presets">
+                                <button type="button" class="cc-priority-preset-btn" data-priority-delta="1000">+1,000 提高</button>
+                                <button type="button" class="cc-priority-preset-btn" data-priority-delta="10000">+10,000 优先</button>
+                                <button type="button" class="cc-priority-preset-btn" data-priority-set="1000000">1,000,000 置顶</button>
+                                <button type="button" class="cc-priority-preset-btn" data-priority-set="0">0 挂起作业</button>
+                            </div>
+                        </div>
+                        <div class="cc-priority-note">
+                            数值越大调度优先级越高，实际启动仍受可用资源与分区策略约束；设为 <strong>0</strong> 会挂起作业阻止调度；手动调整后优先级将固定，不再由 Slurm 插件自动计算。
+                        </div>
+                    </div>
+                    <div class="cc-dyn-footer">
+                        <button type="button" class="btn btn-secondary" data-priority-cancel>取消</button>
+                        <button type="submit" class="btn btn-primary">保存优先级</button>
+                    </div>
+                </form>`,
+                { size: "md", subtitle: job.JobName ? `作业名称：${job.JobName}` : `作业 ID：${jobId}`, hideFooter: true, flushBody: true },
+            );
             const modal = document.getElementById(modalId);
             const form = modal.querySelector("[data-priority-form]");
             const input = form.elements.priority;
             modal.querySelector("[data-current-priority]").textContent = job.Priority ?? "—";
             input.value = job.Priority ?? "";
+            modal.querySelector("[data-priority-cancel]")?.addEventListener("click", () => closeModal(modalId));
+            modal.querySelectorAll("[data-priority-delta]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    const base = Number.isFinite(Number(input.value)) && input.value !== "" ? Number(input.value) : currentPriorityNum;
+                    input.value = String(Math.min(4294967294, Math.max(0, Math.round(base + Number(btn.dataset.priorityDelta)))));
+                    input.focus();
+                });
+            });
+            modal.querySelectorAll("[data-priority-set]").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    input.value = btn.dataset.prioritySet;
+                    input.focus();
+                });
+            });
             input.focus();
+            input.select?.();
             form.addEventListener("submit", async (event) => {
                 event.preventDefault();
                 if (!form.reportValidity()) return;
@@ -498,71 +678,117 @@ page_scripts %}
     /* ── 作业详情弹窗 ──────────────────────────────────────── */
     async function showJobDetail(jobId) {
         try {
-            const res = await fetch(`/api/slurm/jobs/${jobId}`);
+            const res = await fetch(`/api/slurm/jobs/${encodeURIComponent(jobId)}`);
             if (!res.ok) throw new Error("获取作业详情失败");
             const job = await res.json();
-            const safe = (value, fallback = "N/A") =>
+            const safe = (value, fallback = "—") =>
                 escapeHtml(value || fallback);
             const safeJobId = safe(job.JobId || jobId);
+            const stateRaw = String(job.JobState || "UNKNOWN");
+            const stateCls = stateRaw.includes("RUNNING")
+                ? "badge-success"
+                : stateRaw.includes("PENDING")
+                    ? "badge-warning"
+                    : stateRaw.includes("FAIL") || stateRaw.includes("TIMEOUT") || stateRaw.includes("CANCEL")
+                        ? "badge-error"
+                        : "badge-info";
 
             const detailHTML = `
-                <div style="font-family:monospace;font-size:13px;line-height:1.6;">
-                    <div style="margin-bottom:12px;"><strong>作业ID:</strong>   ${safeJobId}</div>
-                    <div style="margin-bottom:12px;"><strong>作业名称:</strong> ${safe(job.JobName)}</div>
-                    <div style="margin-bottom:12px;"><strong>用户:</strong>     ${safe(job.UserId)}</div>
-                    <div style="margin-bottom:12px;"><strong>分区:</strong>     ${safe(job.Partition)}</div>
-                    <div style="margin-bottom:12px;"><strong>QoS:</strong>      ${safe(job.QOS)}</div>
-                    <div style="margin-bottom:12px;"><strong>状态:</strong>     ${safe(job.JobState)}</div>
-                    <div style="margin-bottom:12px;"><strong>优先级:</strong>   ${safe(job.Priority ?? "N/A")}</div>
-                    <div style="margin-bottom:12px;"><strong>节点:</strong>     ${safe(job.NodeList)}</div>
-                    <div style="margin-bottom:12px;"><strong>节点数:</strong>   ${safe(job.NumNodes)}</div>
-                    <div style="margin-bottom:12px;"><strong>CPU数:</strong>    ${safe(job.NumCPUs)}</div>
-                    <div style="margin-bottom:12px;"><strong>运行时间:</strong> ${safe(job.RunTime)}</div>
-                    <div style="margin-bottom:12px;"><strong>时间限制:</strong> ${safe(job.TimeLimit)}</div>
-                    <div style="margin-bottom:12px;"><strong>提交时间:</strong> ${safe(job.SubmitTime)}</div>
-                    <div style="margin-bottom:12px;"><strong>开始时间:</strong> ${safe(job.StartTime)}</div>
-                    <div style="margin-bottom:12px;"><strong>工作目录:</strong> ${safe(job.WorkDir)}</div>
-                    <div style="margin-bottom:12px;">
-                        <strong>标准输出:</strong> ${safe(job.StdOut)}
+                <div class="cc-detail-banner">
+                    <div style="min-width:0;flex:1;">
+                        <div class="cc-detail-title">${safe(job.JobName, "未命名作业")}</div>
+                        <div class="cc-detail-badges">
+                            <span class="cc-code-tag">#${safeJobId}</span>
+                            <span class="badge ${stateCls}">${escapeHtml(stateRaw)}</span>
+                            <span class="cc-chip-tag">分区：${safe(job.Partition)}</span>
+                            <span class="cc-chip-tag">QoS：${safe(job.QOS)}</span>
+                            <span class="cc-chip-tag cc-mono">优先级 ${safe(job.Priority ?? "—")}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="cc-detail-grid">
+                    <div class="cc-detail-kv"><div class="cc-detail-k">提交用户</div><div class="cc-detail-v">${safe(job.UserId)}</div></div>
+                    <div class="cc-detail-kv"><div class="cc-detail-k">资源规模</div><div class="cc-detail-v">${safe(job.NumNodes, "0")} 节点 · ${safe(job.NumCPUs, "0")} CPU</div></div>
+                    <div class="cc-detail-kv"><div class="cc-detail-k">分配节点</div><div class="cc-detail-v">${safe(job.NodeList)}</div></div>
+                    <div class="cc-detail-kv"><div class="cc-detail-k">已运行 / 时限</div><div class="cc-detail-v">${safe(job.RunTime)} / ${safe(job.TimeLimit)}</div></div>
+                    <div class="cc-detail-kv"><div class="cc-detail-k">提交时间</div><div class="cc-detail-v">${safe(job.SubmitTime)}</div></div>
+                    <div class="cc-detail-kv"><div class="cc-detail-k">开始时间</div><div class="cc-detail-v">${safe(job.StartTime)}</div></div>
+                </div>
+
+                <div class="cc-detail-paths">
+                    <div class="cc-detail-path-row">
+                        <div class="cc-detail-path-meta">
+                            <div class="cc-detail-path-label">工作目录 (WorkDir)</div>
+                            <div class="cc-detail-path-val">${safe(job.WorkDir)}</div>
+                        </div>
+                    </div>
+                    <div class="cc-detail-path-row">
+                        <div class="cc-detail-path-meta">
+                            <div class="cc-detail-path-label">标准输出 (StdOut)</div>
+                            <div class="cc-detail-path-val">${safe(job.StdOut)}</div>
+                        </div>
                         ${
                             job.StdOut && job.StdOut !== "N/A"
-                                ? `<button class="btn btn-secondary"
-                                       style="padding:2px 8px;font-size:12px;margin-left:8px;"
-                                       data-output-type="stdout">查看内容</button>`
+                                ? `<button type="button" class="btn btn-secondary btn-sm" data-output-type="stdout">查看内容</button>`
                                 : ""
                         }
                     </div>
-                    <div style="margin-bottom:12px;">
-                        <strong>标准错误:</strong> ${safe(job.StdErr)}
+                    <div class="cc-detail-path-row">
+                        <div class="cc-detail-path-meta">
+                            <div class="cc-detail-path-label">标准错误 (StdErr)</div>
+                            <div class="cc-detail-path-val">${safe(job.StdErr)}</div>
+                        </div>
                         ${
                             job.StdErr && job.StdErr !== "N/A"
-                                ? `<button class="btn btn-secondary"
-                                       style="padding:2px 8px;font-size:12px;margin-left:8px;"
-                                       data-output-type="stderr">查看内容</button>`
+                                ? `<button type="button" class="btn btn-secondary btn-sm" data-output-type="stderr">查看内容</button>`
                                 : ""
                         }
                     </div>
-                    ${
-                        job.Command
-                            ? `<div style="margin-bottom:12px;">
-                               <strong>命令:</strong><br/>
-                               <pre style="background:#f3f4f6;padding:8px;border-radius:4px;overflow-x:auto;margin-top:4px;">${safe(job.Command)}</pre>
-                           </div>`
-                            : ""
-                    }
-                </div>`;
+                </div>
 
-            const detailModalId = showModal("作业详细信息", detailHTML);
-            document
-                .querySelectorAll(`#${detailModalId} [data-output-type]`)
-                .forEach((button) => {
-                    button.addEventListener("click", () =>
-                        viewJobOutput(
-                            String(job.JobId || jobId),
-                            button.dataset.outputType,
-                        ),
-                    );
-                });
+                ${
+                    job.Command
+                        ? `<div class="cc-detail-cmd">
+                            <div class="cc-detail-cmd-head">
+                                <span>执行命令 / 脚本 (Command)</span>
+                                <button type="button" class="btn btn-secondary btn-sm" data-copy-job-cmd style="height:24px;padding:0 9px;font-size:11.5px;">复制命令</button>
+                            </div>
+                            <pre>${safe(job.Command)}</pre>
+                        </div>`
+                        : ""
+                }`;
+
+            const detailModalId = showModal("作业详细信息", detailHTML, {
+                size: "lg",
+                subtitle: `scontrol 实时详情 · 作业 #${job.JobId || jobId}`,
+            });
+            const detailModalEl = document.getElementById(detailModalId);
+            if (detailModalEl) {
+                detailModalEl
+                    .querySelectorAll("[data-output-type]")
+                    .forEach((button) => {
+                        button.addEventListener("click", () =>
+                            viewJobOutput(
+                                String(job.JobId || jobId),
+                                button.dataset.outputType,
+                            ),
+                        );
+                    });
+                const copyBtn = detailModalEl.querySelector("[data-copy-job-cmd]");
+                if (copyBtn && job.Command) {
+                    copyBtn.addEventListener("click", async () => {
+                        try {
+                            await navigator.clipboard.writeText(String(job.Command));
+                            copyBtn.textContent = "已复制";
+                            showToast("作业命令已复制", "success");
+                            setTimeout(() => { copyBtn.textContent = "复制命令"; }, 1600);
+                        } catch (_) {
+                            showToast("复制失败，请手动选中复制", "error");
+                        }
+                    });
+                }
+            }
         } catch (e) {
             console.error("[jobs] 获取作业详情失败:", e);
             showToast("获取作业详情失败", "error");
@@ -692,21 +918,50 @@ page_scripts %}
         );
     }
 
-    function monitorChart(title, subtitle, history, series, options = {}) {
+    let jobMonitorWindowMinutes = 60;
+    let jobMonitorPaused = false;
+    let jobMonitorStepsOpen = false;
+    let jobMonitorInFlight = false;
+    let jobMonitorChartRegistry = [];
+
+    function setJobMonitorWindow(minutes) {
+        jobMonitorWindowMinutes = Number(minutes) || 60;
+        if (currentJobMonitorData) renderJobMonitor(currentJobMonitorData);
+    }
+
+    function toggleJobMonitorPolling() {
+        jobMonitorPaused = !jobMonitorPaused;
+        if (jobMonitorTimer) {
+            clearInterval(jobMonitorTimer);
+            jobMonitorTimer = null;
+        }
+        if (!jobMonitorPaused && currentJobMonitorId) {
+            refreshJobMonitor(currentJobMonitorId, false);
+            jobMonitorTimer = setInterval(() => refreshJobMonitor(currentJobMonitorId), 5000);
+        }
+        if (currentJobMonitorData) renderJobMonitor(currentJobMonitorData);
+    }
+
+    function monitorChart(chartId, title, subtitle, history, series, options = {}) {
         const availableSeries = series.filter((item) =>
             history.some((sample) => monitorNumber(sample[item.key]) !== null),
         );
         if (!history.length || !availableSeries.length) {
             return `<section class="job-monitor-chart-card${options.wide ? " is-wide" : ""}">
-                <div class="job-monitor-chart-title">${escapeHtml(title)}</div>
-                <div class="job-monitor-chart-empty">等待采样数据生成趋势图</div>
+                <div class="job-monitor-chart-header">
+                    <div>
+                        <div class="job-monitor-chart-title">${escapeHtml(title)}</div>
+                        <div class="job-monitor-chart-subtitle">${escapeHtml(subtitle)}</div>
+                    </div>
+                </div>
+                <div class="job-monitor-chart-empty">等待采样数据生成趋势图…</div>
             </section>`;
         }
 
         const samples = downsampleMonitorHistory(history);
-        const width = options.wide ? 1200 : 600;
-        const height = 220;
-        const plot = { left: 54, top: 22, right: 14, bottom: 30 };
+        const width = options.wide ? 1120 : 560;
+        const height = 212;
+        const plot = { left: 56, top: 18, right: 16, bottom: 28 };
         const plotWidth = width - plot.left - plot.right;
         const plotHeight = height - plot.top - plot.bottom;
         const firstTime = samples[0].t;
@@ -716,18 +971,34 @@ page_scripts %}
             samples.map((sample) => monitorNumber(sample[item.key])).filter((value) => value !== null),
         );
         const observedMax = Math.max(...allValues, 0);
-        const yMax = Math.max(options.minimumMax || 0, observedMax * 1.12, 1);
+        const yMax = Math.max(options.minimumMax || 0, observedMax * 1.15, 1);
         const formatValue = options.formatValue || ((value) => String(Math.round(value)));
-        const x = (timestamp) => plot.left + (timestamp - firstTime) / timeSpan * plotWidth;
+        const x = (timestamp) => samples.length === 1
+            ? plot.left + plotWidth / 2
+            : plot.left + (timestamp - firstTime) / timeSpan * plotWidth;
         const y = (value) => plot.top + plotHeight - value / yMax * plotHeight;
+
+        const defs = availableSeries.map((item, idx) => `
+            <linearGradient id="jmGrad_${escapeHtml(chartId)}_${idx}" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="${item.color}" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="${item.color}" stop-opacity="0.01"/>
+            </linearGradient>
+        `).join("");
+
         const grid = [0, 0.5, 1].map((ratio) => {
             const yPosition = plot.top + plotHeight * (1 - ratio);
-            return `<line x1="${plot.left}" y1="${yPosition}" x2="${width - plot.right}" y2="${yPosition}" stroke="#e2e8f0" stroke-dasharray="3 4"/>
-                <text x="${plot.left - 8}" y="${yPosition + 4}" text-anchor="end" fill="#94a3b8" font-size="10">${escapeHtml(formatValue(yMax * ratio))}</text>`;
+            return `<line x1="${plot.left}" y1="${yPosition}" x2="${width - plot.right}" y2="${yPosition}" stroke="#e2e8f0" stroke-dasharray="${ratio === 0 ? "none" : "3 4"}"/>
+                <text x="${plot.left - 8}" y="${yPosition + 3.5}" text-anchor="end" fill="#94a3b8" font-size="10.5" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">${escapeHtml(formatValue(yMax * ratio))}</text>`;
         }).join("");
-        const xTicks = [firstTime, firstTime + timeSpan / 2, lastTime].map((timestamp, index) =>
-            `<text x="${x(timestamp)}" y="${height - 8}" text-anchor="${index === 0 ? "start" : index === 2 ? "end" : "middle"}" fill="#94a3b8" font-size="10">${escapeHtml(monitorTimeLabel(timestamp))}</text>`,
-        ).join("");
+
+        const tickTimes = samples.length === 1
+            ? [firstTime]
+            : [firstTime, firstTime + timeSpan / 2, lastTime];
+        const xTicks = tickTimes.map((timestamp, index) => {
+            const anchor = tickTimes.length === 1 ? "middle" : (index === 0 ? "start" : index === tickTimes.length - 1 ? "end" : "middle");
+            return `<text x="${x(timestamp)}" y="${height - 7}" text-anchor="${anchor}" fill="#94a3b8" font-size="10.5" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">${escapeHtml(monitorTimeLabel(timestamp))}</text>`;
+        }).join("");
+
         const paths = availableSeries.map((item, seriesIndex) => {
             const points = samples
                 .map((sample) => ({ sample, value: monitorNumber(sample[item.key]) }))
@@ -735,8 +1006,8 @@ page_scripts %}
             const path = points.map((point, index) =>
                 `${index ? "L" : "M"}${x(point.sample.t).toFixed(1)},${y(point.value).toFixed(1)}`,
             ).join(" ");
-            const area = points.length > 1 && seriesIndex === 0
-                ? `<path d="${path} L${x(points[points.length - 1].sample.t).toFixed(1)},${plot.top + plotHeight} L${x(points[0].sample.t).toFixed(1)},${plot.top + plotHeight} Z" fill="${item.color}" opacity=".08"/>`
+            const area = points.length > 1
+                ? `<path d="${path} L${x(points[points.length - 1].sample.t).toFixed(1)},${plot.top + plotHeight} L${x(points[0].sample.t).toFixed(1)},${plot.top + plotHeight} Z" fill="url(#jmGrad_${escapeHtml(chartId)}_${seriesIndex})"/>`
                 : "";
             const latest = points[points.length - 1];
             const latestPoint = latest
@@ -744,37 +1015,125 @@ page_scripts %}
                 : "";
             return `${area}<path d="${path}" fill="none" stroke="${item.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>${escapeHtml(item.label)}</title></path>${latestPoint}`;
         }).join("");
+
         const legend = availableSeries.map((item) => {
-            const latest = [...history].reverse().find((sample) => monitorNumber(sample[item.key]) !== null);
-            const value = latest ? formatValue(Number(latest[item.key])) : "—";
-            return `<span><i style="background:${item.color}"></i>${escapeHtml(item.label)} ${escapeHtml(value)}</span>`;
+            const vals = samples.map((s) => monitorNumber(s[item.key])).filter((v) => v !== null);
+            const latestVal = vals.length ? vals[vals.length - 1] : null;
+            const peakVal = vals.length ? Math.max(...vals) : null;
+            return `<span class="job-monitor-legend-item">
+                <i style="background:${item.color}"></i>
+                <span>${escapeHtml(item.label)} <strong>${escapeHtml(latestVal === null ? "—" : formatValue(latestVal))}</strong></span>
+                ${peakVal !== null && vals.length > 1 ? `<span class="job-monitor-legend-peak">峰值 ${escapeHtml(formatValue(peakVal))}</span>` : ""}
+            </span>`;
         }).join("");
+
+        jobMonitorChartRegistry.push({
+            chartId, width, height, plot, plotWidth, plotHeight,
+            firstTime, timeSpan, yMax, samples, availableSeries, formatValue,
+        });
 
         return `<section class="job-monitor-chart-card${options.wide ? " is-wide" : ""}">
             <div class="job-monitor-chart-header">
-                <div><div class="job-monitor-chart-title">${escapeHtml(title)}</div><div class="job-monitor-chart-subtitle">${escapeHtml(subtitle)}</div></div>
+                <div>
+                    <div class="job-monitor-chart-title">${escapeHtml(title)}</div>
+                    <div class="job-monitor-chart-subtitle">${escapeHtml(subtitle)}</div>
+                </div>
                 <div class="job-monitor-legend">${legend}</div>
             </div>
-            <svg class="job-monitor-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeHtml(title)}趋势图">
-                ${grid}${xTicks}${paths}
-            </svg>
+            <div class="job-monitor-chart-wrap" data-monitor-chart-wrap="${escapeHtml(chartId)}">
+                <svg class="job-monitor-chart" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${escapeHtml(title)}趋势图">
+                    <defs>${defs}</defs>
+                    ${grid}${xTicks}${paths}
+                    <line class="jm-crosshair" x1="0" y1="${plot.top}" x2="0" y2="${plot.top + plotHeight}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
+                    <g class="jm-hover-dots"></g>
+                </svg>
+                <div class="job-monitor-tooltip" hidden></div>
+            </div>
         </section>`;
     }
 
-    function monitorMetric(label, value, meta = "", percent = null) {
+    function bindMonitorChartHover() {
+        jobMonitorChartRegistry.forEach((meta) => {
+            const wrap = document.querySelector(`[data-monitor-chart-wrap="${meta.chartId}"]`);
+            if (!wrap) return;
+            const svg = wrap.querySelector("svg");
+            const crosshair = wrap.querySelector(".jm-crosshair");
+            const dotsGroup = wrap.querySelector(".jm-hover-dots");
+            const tooltip = wrap.querySelector(".job-monitor-tooltip");
+            if (!svg || !crosshair || !dotsGroup || !tooltip) return;
+
+            const xOf = (ts) => meta.samples.length === 1
+                ? meta.plot.left + meta.plotWidth / 2
+                : meta.plot.left + (ts - meta.firstTime) / meta.timeSpan * meta.plotWidth;
+            const yOf = (val) => meta.plot.top + meta.plotHeight - val / meta.yMax * meta.plotHeight;
+
+            svg.addEventListener("mousemove", (event) => {
+                const rect = svg.getBoundingClientRect();
+                if (!rect.width) return;
+                const svgX = ((event.clientX - rect.left) / rect.width) * meta.width;
+                let nearest = meta.samples[0];
+                let minDist = Infinity;
+                meta.samples.forEach((sample) => {
+                    const dist = Math.abs(xOf(sample.t) - svgX);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        nearest = sample;
+                    }
+                });
+                const cx = xOf(nearest.t);
+                crosshair.setAttribute("x1", cx.toFixed(1));
+                crosshair.setAttribute("x2", cx.toFixed(1));
+                crosshair.setAttribute("visibility", "visible");
+
+                dotsGroup.innerHTML = meta.availableSeries.map((item) => {
+                    const v = monitorNumber(nearest[item.key]);
+                    if (v === null) return "";
+                    return `<circle cx="${cx.toFixed(1)}" cy="${yOf(v).toFixed(1)}" r="4" fill="#fff" stroke="${item.color}" stroke-width="2.2"/>`;
+                }).join("");
+
+                tooltip.innerHTML = `
+                    <div class="job-monitor-tooltip-time">${escapeHtml(monitorTimeLabel(nearest.t))}</div>
+                    ${meta.availableSeries.map((item) => {
+                        const v = monitorNumber(nearest[item.key]);
+                        return `<div class="job-monitor-tooltip-row">
+                            <span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${item.color};margin-right:5px;"></i>${escapeHtml(item.label)}</span>
+                            <strong>${escapeHtml(v === null ? "—" : meta.formatValue(v))}</strong>
+                        </div>`;
+                    }).join("")}
+                `;
+                tooltip.hidden = false;
+                const relX = event.clientX - rect.left;
+                const onRight = relX < rect.width * 0.58;
+                tooltip.style.left = onRight ? `${Math.min(relX + 14, rect.width - 170)}px` : "auto";
+                tooltip.style.right = onRight ? "auto" : `${Math.min(rect.width - relX + 14, rect.width - 170)}px`;
+            });
+
+            svg.addEventListener("mouseleave", () => {
+                crosshair.setAttribute("visibility", "hidden");
+                dotsGroup.innerHTML = "";
+                tooltip.hidden = true;
+            });
+        });
+    }
+
+    function monitorMetric(label, value, meta = "", percent = null, accentColor = "#2563eb") {
         const safePercent = percent === null ? null : Math.max(0, Math.min(100, Number(percent) || 0));
+        const barTone = safePercent === null ? "" : (safePercent >= 92 ? "is-danger" : safePercent >= 80 ? "is-warn" : "");
         return `<div class="job-monitor-card">
-            <div class="job-monitor-label">${escapeHtml(label)}</div>
+            <div class="job-monitor-card-top">
+                <div class="job-monitor-label">${escapeHtml(label)}</div>
+                <span class="job-monitor-accent-dot" style="background:${accentColor};"></span>
+            </div>
             <div class="job-monitor-value">${escapeHtml(value)}</div>
             <div class="job-monitor-meta">${escapeHtml(meta || "\u00a0")}</div>
-            ${safePercent === null ? "" : `<div class="job-monitor-bar"><span style="width:${safePercent}%"></span></div>`}
+            ${safePercent === null ? "" : `<div class="job-monitor-bar"><span class="${barTone}" style="width:${safePercent}%;background:${accentColor};"></span></div>`}
         </div>`;
     }
 
     function renderJobMonitor(data) {
         const root = document.getElementById("jobMonitorContent");
         if (!root) return;
-        const selectedMinutes = Number(document.getElementById("jobMonitorWindow")?.value || 60);
+        const selectedMinutes = jobMonitorWindowMinutes;
         const chartCutoff = Date.now() - selectedMinutes * 60 * 1000;
         const visibleHistory = jobMonitorHistory.filter((sample) => sample.t >= chartCutoff);
         const allocation = data.allocation || {};
@@ -782,73 +1141,111 @@ page_scripts %}
         const cpuPercent = monitorPercent(summary.cpu_percent);
         const gpuPercent = monitorPercent(summary.gpu_percent);
         const cpuText = cpuPercent == null ? "—" : `${cpuPercent}%`;
-        const gpuText = gpuPercent == null ? "—" : `${gpuPercent}%`;
+        const gpuText = gpuPercent == null ? (allocation.gpus ? "—" : "未分配") : `${gpuPercent}%`;
         const memoryPercent = allocation.memory_bytes
             ? summary.memory_bytes / allocation.memory_bytes * 100
             : null;
-        const gpuMeta = [
-            `已分配 ${allocation.gpus || 0} 卡`,
-            summary.gpu_memory_bytes ? `显存 ${formatResourceBytes(summary.gpu_memory_bytes)}` : "",
-            gpuPercent == null ? "未启用利用率采集" : "",
-        ].filter(Boolean).join(" · ");
-        const rows = (data.steps || []).map((step) => `<tr>
-            <td>${escapeHtml(step.step_id || "—")}</td>
-            <td>${step.cpu_percent == null ? "—" : escapeHtml(`${step.cpu_percent}%`)}</td>
-            <td>${escapeHtml(formatResourceBytes(step.average_rss_bytes))}</td>
-            <td>${escapeHtml(formatResourceBytes(step.peak_rss_bytes))}</td>
-            <td>${escapeHtml(formatResourceBytes(step.disk_read_bytes))}</td>
-            <td>${escapeHtml(formatResourceBytes(step.disk_write_bytes))}</td>
-            <td>${step.gpu_percent == null ? "—" : escapeHtml(`${step.gpu_percent}%`)}</td>
-            <td>${escapeHtml(formatResourceBytes(step.gpu_memory_bytes))}</td>
-        </tr>`).join("");
+        const gpuMeta = allocation.gpus
+            ? [
+                `已分配 ${allocation.gpus} 卡`,
+                summary.gpu_memory_bytes ? `显存 ${formatResourceBytes(summary.gpu_memory_bytes)}` : "",
+                gpuPercent == null ? "未启用利用率采集" : "",
+            ].filter(Boolean).join(" · ")
+            : "当前作业未申请 GPU";
+
+        const rows = (data.steps || []).map((step) => {
+            const stepCpu = monitorPercent(step.cpu_percent);
+            return `<tr>
+                <td class="cc-mono"><strong>${escapeHtml(step.step_id || "—")}</strong></td>
+                <td class="is-num">
+                    ${stepCpu == null ? "—" : `<span class="job-monitor-mini-bar"><span style="width:${stepCpu}%"></span></span>${escapeHtml(`${step.cpu_percent}%`)}`}
+                </td>
+                <td class="is-num">${escapeHtml(formatResourceBytes(step.average_rss_bytes))}</td>
+                <td class="is-num">${escapeHtml(formatResourceBytes(step.peak_rss_bytes))}</td>
+                <td class="is-num">${escapeHtml(formatResourceBytes(step.disk_read_bytes))}</td>
+                <td class="is-num">${escapeHtml(formatResourceBytes(step.disk_write_bytes))}</td>
+                <td class="is-num">${step.gpu_percent == null ? "—" : escapeHtml(`${step.gpu_percent}%`)}</td>
+                <td class="is-num">${escapeHtml(formatResourceBytes(step.gpu_memory_bytes))}</td>
+            </tr>`;
+        }).join("");
+
         const historyStart = jobMonitorHistory[0]?.t;
         const cacheText = historyStart
-            ? `已缓存 ${jobMonitorHistory.length} 个采样 · ${monitorTimeLabel(historyStart)} 至今 · 最长保留 2 小时`
-            : "采样将临时保存在此浏览器中，最长保留 2 小时";
-        const chartSubtitle = `最近 ${selectedMinutes} 分钟 · 5 秒采样`;
+            ? `已缓存 ${jobMonitorHistory.length} 点（${monitorTimeLabel(historyStart)} 至今，保留 2 小时）`
+            : "采样数据临时保存在本地浏览器（最长保留 2 小时）";
+        const chartSubtitle = `最近 ${selectedMinutes < 60 ? `${selectedMinutes} 分钟` : `${selectedMinutes / 60} 小时`} · 5 秒采样 · 悬停查看精确数值`;
+        const stateInfo = stateMap[data.state] || { text: data.state || "UNKNOWN", cls: "badge-info" };
+
+        jobMonitorChartRegistry = [];
         root.className = "job-monitor-root";
         root.removeAttribute("style");
         root.innerHTML = `
-            <div class="job-monitor-toolbar">
-                <span>状态：${escapeHtml(data.state || "UNKNOWN")} · ${escapeHtml(cacheText)} · 更新于 ${escapeHtml(monitorTimeLabel(Date.parse(data.collected_at) || Date.now()))}</span>
+            <div class="job-monitor-headerbar">
+                <div class="job-monitor-status-group">
+                    <span class="job-monitor-live${jobMonitorPaused ? " is-paused" : ""}">
+                        <span class="job-monitor-live-dot"></span>
+                        ${jobMonitorPaused ? "已暂停采样" : "实时采集中 · 5s"}
+                    </span>
+                    <span class="badge ${stateInfo.cls}">${escapeHtml(stateInfo.text)}</span>
+                    <div class="job-monitor-alloc-chips">
+                        <span class="job-monitor-alloc-chip">${escapeHtml(allocation.nodes || 0)} 节点</span>
+                        <span class="job-monitor-alloc-chip">${escapeHtml(allocation.cpus || 0)} CPU</span>
+                        ${allocation.memory_bytes ? `<span class="job-monitor-alloc-chip">${escapeHtml(formatResourceBytes(allocation.memory_bytes))} 内存</span>` : ""}
+                        ${allocation.gpus ? `<span class="job-monitor-alloc-chip">${escapeHtml(allocation.gpus)} GPU</span>` : ""}
+                    </div>
+                </div>
                 <div class="job-monitor-toolbar-actions">
-                    <label for="jobMonitorWindow">图表范围</label>
-                    <select id="jobMonitorWindow" onchange="renderJobMonitor(currentJobMonitorData)">
-                        ${[15, 30, 60, 120].map((minutes) => `<option value="${minutes}"${minutes === selectedMinutes ? " selected" : ""}>${minutes < 60 ? `${minutes} 分钟` : `${minutes / 60} 小时`}</option>`).join("")}
-                    </select>
-                    <button type="button" class="job-monitor-tool-button" onclick="refreshJobMonitor(currentJobMonitorId, true)">立即刷新</button>
-                    <button type="button" class="job-monitor-tool-button" onclick="clearJobMonitorHistory()">清空历史</button>
+                    <div class="job-monitor-window-tabs" role="group" aria-label="图表时间范围">
+                        ${[15, 30, 60, 120].map((m) => `<button type="button" class="job-monitor-window-tab${m === selectedMinutes ? " is-active" : ""}" onclick="setJobMonitorWindow(${m})">${m < 60 ? `${m}分` : `${m / 60}时`}</button>`).join("")}
+                    </div>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="toggleJobMonitorPolling()">${jobMonitorPaused ? "▶ 继续" : "⏸ 暂停"}</button>
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="refreshJobMonitor(currentJobMonitorId, true)">刷新</button>
+                    <button type="button" class="btn btn-danger-soft btn-sm" onclick="clearJobMonitorHistory()">清空历史</button>
                 </div>
             </div>
-            <div class="job-monitor-grid">
-                ${monitorMetric("CPU 利用率", cpuText, `已分配 ${allocation.cpus || 0} 核`, cpuPercent)}
-                ${monitorMetric("当前内存", formatResourceBytes(summary.memory_bytes), `峰值 ${formatResourceBytes(summary.peak_rss_bytes)}${allocation.memory_bytes ? ` · 已分配 ${formatResourceBytes(allocation.memory_bytes)}` : " · 未报告配额"}`, memoryPercent)}
-                ${monitorMetric("磁盘读 / 写", `${formatResourceBytes(summary.disk_read_bytes)} / ${formatResourceBytes(summary.disk_write_bytes)}`, "sstat 作业步骤汇总")}
-                ${monitorMetric("GPU 利用率", gpuText, gpuMeta, gpuPercent)}
+            <div class="job-monitor-submeta">
+                <span>${escapeHtml(cacheText)}</span>
+                <span>最后更新：${escapeHtml(monitorTimeLabel(Date.parse(data.collected_at) || Date.now()))}</span>
             </div>
-            ${data.available ? "" : `<div style="padding:12px;text-align:center;color:#64748b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">${escapeHtml(data.message || "暂无最新监控数据，已保留历史采样")}</div>`}
+            <div class="job-monitor-grid">
+                ${monitorMetric("CPU 利用率", cpuText, `已分配 ${allocation.cpus || 0} 核`, cpuPercent, "#2563eb")}
+                ${monitorMetric("当前内存", formatResourceBytes(summary.memory_bytes), `峰值 ${formatResourceBytes(summary.peak_rss_bytes)}${allocation.memory_bytes ? ` · 限额 ${formatResourceBytes(allocation.memory_bytes)}` : ""}`, memoryPercent, "#7c3aed")}
+                ${monitorMetric("累计磁盘读 / 写", `${formatResourceBytes(summary.disk_read_bytes)} / ${formatResourceBytes(summary.disk_write_bytes)}`, "sstat 作业步骤汇总", null, "#0891b2")}
+                ${monitorMetric("GPU 利用率", gpuText, gpuMeta, gpuPercent, "#059669")}
+            </div>
+            ${data.available ? "" : `<div style="padding:12px 14px;text-align:center;color:#64748b;background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;font-size:13px;margin-bottom:12px;">${escapeHtml(data.message || "暂无最新监控数据，已保留历史采样")}</div>`}
             <div class="job-monitor-charts">
-                ${monitorChart("处理器利用率", chartSubtitle, visibleHistory, [
+                ${monitorChart("cpu_gpu", "处理器利用率", chartSubtitle, visibleHistory, [
                     { key: "cpu", label: "CPU", color: "#2563eb" },
-                    { key: "gpu", label: "GPU", color: "#10b981" },
+                    { key: "gpu", label: "GPU", color: "#059669" },
                 ], { minimumMax: 100, formatValue: (value) => `${value.toFixed(0)}%` })}
-                ${monitorChart("内存占用", chartSubtitle, visibleHistory, [
-                    { key: "mem", label: "主存", color: "#8b5cf6" },
+                ${monitorChart("memory", "内存与显存占用", chartSubtitle, visibleHistory, [
+                    { key: "mem", label: "主存", color: "#7c3aed" },
                     { key: "gpuMem", label: "GPU 显存", color: "#ec4899" },
                 ], { formatValue: formatChartBytes })}
-                ${monitorChart("累计磁盘 I/O", chartSubtitle, visibleHistory, [
+                ${monitorChart("disk_io", "累计磁盘 I/O", chartSubtitle, visibleHistory, [
                     { key: "diskRead", label: "读取", color: "#0891b2" },
-                    { key: "diskWrite", label: "写入", color: "#f59e0b" },
+                    { key: "diskWrite", label: "写入", color: "#d97706" },
                 ], { wide: true, formatValue: formatChartBytes })}
             </div>
-            ${data.available ? `<details class="job-monitor-details">
-                <summary>查看作业步骤明细（${data.steps?.length || 0}）</summary><div><table class="job-monitor-table">
-                <thead><tr><th>作业步骤</th><th>CPU</th><th>平均内存</th><th>峰值内存</th><th>磁盘读</th><th>磁盘写</th><th>GPU</th><th>GPU 显存</th></tr></thead>
-                <tbody>${rows}</tbody></table></div></details>` : ""}
+            ${data.available ? `<details class="job-monitor-details" id="jobMonitorStepsDetails"${jobMonitorStepsOpen ? " open" : ""}>
+                <summary>查看作业步骤明细（${data.steps?.length || 0} 个步骤）</summary><div><table class="job-monitor-table">
+                <thead><tr><th>作业步骤</th><th class="is-num">CPU 利用率</th><th class="is-num">平均内存</th><th class="is-num">峰值内存</th><th class="is-num">磁盘读</th><th class="is-num">磁盘写</th><th class="is-num">GPU</th><th class="is-num">GPU 显存</th></tr></thead>
+                <tbody>${rows || '<tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:18px;">暂无步骤数据</td></tr>'}</tbody></table></div></details>` : ""}
         `;
+
+        const stepsDetails = document.getElementById("jobMonitorStepsDetails");
+        if (stepsDetails) {
+            stepsDetails.addEventListener("toggle", () => {
+                jobMonitorStepsOpen = stepsDetails.open;
+            });
+        }
+        bindMonitorChartHover();
     }
 
     async function refreshJobMonitor(jobId, notifyFailure = false) {
+        if (!jobId || jobMonitorInFlight) return;
+        jobMonitorInFlight = true;
         try {
             const response = await fetch(`/api/slurm/jobs/${encodeURIComponent(jobId)}/monitor`);
             const data = await response.json();
@@ -860,12 +1257,16 @@ page_scripts %}
         } catch (error) {
             console.error("[jobs] 作业资源监控加载失败:", error);
             if (notifyFailure) showToast(error.message || "获取监控数据失败", "error");
+        } finally {
+            jobMonitorInFlight = false;
         }
     }
 
     function closeJobMonitor() {
         if (jobMonitorTimer) clearInterval(jobMonitorTimer);
         jobMonitorTimer = null;
+        jobMonitorPaused = false;
+        jobMonitorInFlight = false;
         if (currentJobMonitorModalId) closeModal(currentJobMonitorModalId);
         currentJobMonitorModalId = null;
         currentJobMonitorId = null;
@@ -876,6 +1277,7 @@ page_scripts %}
     function showJobMonitor(jobId) {
         closeJobMonitor();
         currentJobMonitorId = String(jobId);
+        jobMonitorStepsOpen = false;
         jobMonitorHistory = loadJobMonitorHistory(jobId);
         currentJobMonitorData = {
             state: "正在加载",
@@ -887,7 +1289,7 @@ page_scripts %}
             steps: [],
         };
         currentJobMonitorModalId = showModal(
-            `作业 ${escapeHtml(jobId)} · 实时资源监控`,
+            `作业 #${escapeHtml(jobId)} · 实时资源监控`,
             '<div id="jobMonitorContent" class="job-monitor-root"></div>',
             { maxWidth: "max-w-6xl" },
         );
@@ -947,8 +1349,8 @@ page_scripts %}
     let currentOutputModalId = null; // 当前输出弹窗ID
 
     async function viewJobOutput(jobId, fileType, isRefresh = false) {
+        let loadingModalId = null;
         try {
-            let loadingModalId = null;
             if (!isRefresh) {
                 loadingModalId = showModal(
                     `正在加载${fileType === "stdout" ? "标准输出" : "标准错误"}…`,
@@ -957,16 +1359,26 @@ page_scripts %}
             }
 
             const res = await fetch(
-                `/api/slurm/jobs/${jobId}/output?file_type=${fileType}`,
+                `/api/slurm/jobs/${encodeURIComponent(jobId)}/output?file_type=${encodeURIComponent(fileType)}`,
             );
+            const rawText = await res.text();
+            let payload = null;
+            try {
+                payload = rawText ? JSON.parse(rawText) : null;
+            } catch (_) {
+                payload = null;
+            }
             if (!res.ok) {
-                const err = await res.json();
-                if (loadingModalId) closeModal(loadingModalId);
-                throw new Error(err.detail || "获取文件内容失败");
+                throw new Error(
+                    (payload && payload.detail) || `获取文件内容失败 (HTTP ${res.status})`,
+                );
             }
 
-            const data = await res.json();
-            if (loadingModalId) closeModal(loadingModalId);
+            const data = payload || {};
+            if (loadingModalId) {
+                closeModal(loadingModalId);
+                loadingModalId = null;
+            }
 
             const fileTypeText =
                 fileType === "stdout" ? "标准输出" : "标准错误";
@@ -989,55 +1401,54 @@ page_scripts %}
             const currentInterval =
                 document.getElementById("refreshInterval")?.value || 5;
             const isAutoRefreshActive = jobOutputRefreshTimer !== null;
+            const safeJobAttr = escapeHtml(jobId);
+            const safeTypeAttr = escapeHtml(fileType);
 
             const contentHTML = `
                 <div style="font-family:monospace;font-size:13px;">
                     <!-- 刷新控制栏 -->
-                    <div style="background:#f3f4f6;border-radius:6px;padding:12px;margin-bottom:16px;
-                                display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
-                        <button id="autoRefreshBtn"
-                                class="btn ${isAutoRefreshActive ? "btn-primary" : "btn-secondary"}"
-                                style="padding:6px 16px;font-size:13px;"
-                                onclick="toggleAutoRefresh('${jobId}','${fileType}')">
+                    <div style="background:#f8fafc;border:1px solid #e5e7eb;border-radius:8px;padding:10px 12px;margin-bottom:14px;
+                                display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                        <button type="button" id="autoRefreshBtn"
+                                class="btn btn-sm ${isAutoRefreshActive ? "btn-primary" : "btn-secondary"}"
+                                data-job-id="${safeJobAttr}" data-file-type="${safeTypeAttr}">
                             ${isAutoRefreshActive ? "⏸️ 停止刷新" : "▶️ 自动刷新"}
                         </button>
-                        <div style="display:flex;align-items:center;gap:8px;">
-                            <label for="refreshInterval" style="font-size:13px;color:#374151;">刷新间隔:</label>
+                        <div style="display:flex;align-items:center;gap:6px;">
+                            <label for="refreshInterval" style="font-size:12.5px;color:#475569;margin:0;">间隔:</label>
                             <input type="number" id="refreshInterval"
-                                   value="${currentInterval}" min="1" max="60"
-                                   style="width:60px;padding:4px 8px;border:1px solid #d1d5db;
-                                          border-radius:4px;font-size:13px;"
-                                   onchange="updateRefreshInterval('${jobId}','${fileType}')"/>
-                            <span style="font-size:13px;color:#6b7280;">秒</span>
+                                   value="${escapeHtml(currentInterval)}" min="1" max="60"
+                                   style="width:64px;height:28px;padding:0 8px;font-size:12.5px;"
+                                   data-job-id="${safeJobAttr}" data-file-type="${safeTypeAttr}"/>
+                            <span style="font-size:12.5px;color:#64748b;">秒</span>
                         </div>
-                        <button class="btn btn-secondary"
-                                style="padding:6px 16px;font-size:13px;"
-                                onclick="manualRefresh('${jobId}','${fileType}')">
+                        <button type="button" id="manualRefreshBtn" class="btn btn-secondary btn-sm"
+                                data-job-id="${safeJobAttr}" data-file-type="${safeTypeAttr}">
                             🔄 立即刷新
                         </button>
-                        <div id="lastUpdateTime" style="margin-left:auto;font-size:12px;color:#6b7280;">
+                        <div id="lastUpdateTime" style="margin-left:auto;font-size:12px;color:#64748b;">
                             最后更新: ${new Date().toLocaleTimeString("zh-CN")}
                         </div>
                     </div>
                     <!-- 文件元信息 -->
-                    <div style="margin-bottom:12px;font-size:12px;color:#6b7280;">
-                        <div><strong>文件路径:</strong> ${escapeHtml(data.file_path)}</div>
+                    <div style="margin-bottom:12px;font-size:12px;color:#64748b;line-height:1.7;">
+                        <div><strong>文件路径:</strong> ${escapeHtml(data.file_path || "—")}</div>
                         <div><strong>文件大小:</strong> ${formatFileSize(data.file_size)}</div>
-                        <div><strong>显示行数:</strong> ${data.lines_read} / ${data.max_lines}</div>
+                        <div><strong>显示行数:</strong> ${escapeHtml(data.lines_read ?? 0)} / ${escapeHtml(data.max_lines ?? 0)}</div>
                     </div>
                     ${truncatedWarning}
                     <!-- 内容区域 -->
                     <div id="outputContent"
-                         style="background:#1f2937;color:#f3f4f6;padding:16px;border-radius:6px;
+                         style="background:#0f172a;color:#f1f5f9;padding:14px 16px;border-radius:8px;
                                 overflow-x:auto;max-height:500px;overflow-y:auto;
                                 white-space:pre-wrap;word-wrap:break-word;
-                                font-size:12px;line-height:1.5;">${escapeHtml(data.content)}</div>
+                                font-size:12px;line-height:1.55;">${escapeHtml(data.content ?? "")}</div>
                 </div>`;
 
             if (isRefresh) {
                 const outputEl = document.getElementById("outputContent");
                 const lastUpdateEl = document.getElementById("lastUpdateTime");
-                if (outputEl) outputEl.textContent = data.content;
+                if (outputEl) outputEl.textContent = data.content ?? "";
                 if (lastUpdateEl)
                     lastUpdateEl.textContent =
                         "最后更新: " + new Date().toLocaleTimeString("zh-CN");
@@ -1049,11 +1460,20 @@ page_scripts %}
                 currentRefreshJobId = jobId;
                 currentRefreshFileType = fileType;
 
-                // 接管弹窗关闭按钮，关闭时同时停止自动刷新
-                setTimeout(() => {
-                    const modalEl =
-                        document.getElementById(currentOutputModalId);
-                    if (!modalEl) return;
+                const modalEl = document.getElementById(currentOutputModalId);
+                if (modalEl) {
+                    const autoBtn = modalEl.querySelector("#autoRefreshBtn");
+                    const manualBtn = modalEl.querySelector("#manualRefreshBtn");
+                    const intervalInput = modalEl.querySelector("#refreshInterval");
+                    if (autoBtn) {
+                        autoBtn.addEventListener("click", () => toggleAutoRefresh(jobId, fileType));
+                    }
+                    if (manualBtn) {
+                        manualBtn.addEventListener("click", () => manualRefresh(jobId, fileType));
+                    }
+                    if (intervalInput) {
+                        intervalInput.addEventListener("change", () => updateRefreshInterval(jobId, fileType));
+                    }
                     modalEl
                         .querySelectorAll('button[onclick*="closeModal"]')
                         .forEach((btn) => {
@@ -1065,7 +1485,7 @@ page_scripts %}
                     modalEl.onclick = (e) => {
                         if (e.target === modalEl) closeOutputModal();
                     };
-                }, 100);
+                }
             }
         } catch (e) {
             console.error("[jobs] 查看输出文件失败:", e);
@@ -1077,6 +1497,10 @@ page_scripts %}
                     "自动刷新失败: " + (e.message || "未知错误"),
                     "error",
                 );
+            }
+        } finally {
+            if (loadingModalId) {
+                closeModal(loadingModalId);
             }
         }
     }
@@ -1192,24 +1616,18 @@ page_scripts %}
         const button = document.createElement("button");
         button.type = "button";
         button.className = mode === "danger"
-            ? "btn"
+            ? "btn btn-danger-soft btn-sm"
             : mode === "monitor"
-                ? "btn btn-monitor"
-                : "btn btn-secondary";
+                ? "btn btn-monitor btn-sm"
+                : "btn btn-secondary btn-sm";
         button.textContent = label;
-        button.style.cssText =
-            "padding:4px 12px;font-size:12px;margin-right:4px;";
-        if (mode === "danger") {
-            button.style.backgroundColor = "#dc3023";
-            button.style.color = "white";
-        } else if (mode === "disabled") {
+        if (mode === "disabled") {
             button.disabled = true;
-            button.style.opacity = "0.35";
+            button.style.opacity = "0.4";
             button.style.cursor = "not-allowed";
         } else {
             button.addEventListener("click", handler);
         }
-        if (mode === "danger") button.addEventListener("click", handler);
         return button;
     }
 

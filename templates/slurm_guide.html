@@ -5,66 +5,104 @@
 {% block head_extra %}
 <style>
     .guide-intro {
-        margin: 0 0 20px;
-        padding: 16px 20px;
-        border-left: 4px solid #dc3023;
-        background: #fff7f5;
+        margin: 0 0 18px;
+        padding: 13px 16px;
+        border: 1px solid var(--cc-brand-border);
+        border-left: 3px solid var(--cc-brand);
+        border-radius: var(--cc-radius-md);
+        background: var(--cc-brand-tint);
         color: #7f1d1d;
-        line-height: 1.7;
+        font-size: 13px;
+        line-height: 1.65;
     }
     .guide-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 20px;
+        gap: 18px;
     }
     .guide-card { min-width: 0; }
     .guide-card h3 { margin-bottom: 12px; }
     .guide-card h4 {
-        margin: 18px 0 6px;
-        color: #374151;
-        font-size: 14px;
+        margin: 16px 0 6px;
+        color: var(--cc-text-primary);
+        font-size: 13.5px;
+        font-weight: 600;
     }
     .guide-card h4:first-of-type { margin-top: 0; }
     .guide-card p, .guide-card li {
-        color: #4b5563;
-        font-size: 14px;
-        line-height: 1.75;
+        color: var(--cc-text-secondary);
+        font-size: 13px;
+        line-height: 1.7;
     }
     .guide-card ul { margin: 0 0 0 20px; list-style: disc; }
     .guide-card code, .guide-card pre {
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-family: var(--cc-font-mono);
+    }
+    .guide-code-wrap {
+        position: relative;
+        margin-top: 8px;
+    }
+    .guide-copy-btn {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 2;
+        height: 26px;
+        padding: 0 10px;
+        border: 1px solid rgba(148, 163, 184, 0.35);
+        border-radius: 5px;
+        background: rgba(30, 41, 59, 0.88);
+        color: #e2e8f0;
+        font-size: 11.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background-color 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .guide-copy-btn:hover {
+        background: #334155;
+        border-color: #94a3b8;
+        color: #ffffff;
+    }
+    .guide-copy-btn.is-copied {
+        background: #065f46;
+        border-color: #10b981;
+        color: #ecfdf5;
     }
     .guide-card pre {
         overflow-x: auto;
         margin: 8px 0 0;
-        padding: 12px 14px;
-        border: 1px solid #e5e7eb;
-        border-radius: 6px;
-        background: #111827;
-        color: #e5e7eb;
+        padding: 13px 14px;
+        border: 1px solid #1e293b;
+        border-radius: var(--cc-radius-md);
+        background: #0f172a;
+        color: #e2e8f0;
         font-size: 12px;
         line-height: 1.65;
         white-space: pre;
     }
+    .guide-code-wrap pre { margin-top: 0; padding-right: 76px; }
     .guide-command {
         display: grid;
         grid-template-columns: 92px minmax(0, 1fr);
         gap: 10px;
-        padding: 9px 0;
-        border-bottom: 1px solid #f3f4f6;
+        padding: 8px 0;
+        border-bottom: 1px solid #f1f3f5;
         align-items: baseline;
     }
     .guide-command:last-child { border-bottom: 0; padding-bottom: 0; }
-    .guide-command code { color: #991b1b; font-weight: 700; }
-    .guide-command span { color: #4b5563; font-size: 13px; line-height: 1.6; }
+    .guide-command.is-hidden { display: none; }
+    .guide-command code { color: var(--cc-brand); font-weight: 700; font-size: 12.5px; }
+    .guide-command span { color: var(--cc-text-secondary); font-size: 12.5px; line-height: 1.6; }
     .guide-note {
-        margin-top: 20px;
-        padding: 16px 20px;
-        border-left: 4px solid #f59e0b;
-        background: #fffbeb;
+        margin-top: 18px;
+        padding: 12px 16px;
+        border: 1px solid #fde68a;
+        border-left: 3px solid #d97706;
+        border-radius: var(--cc-radius-md);
+        background: var(--cc-warning-bg);
         color: #92400e;
-        font-size: 14px;
-        line-height: 1.8;
+        font-size: 13px;
+        line-height: 1.7;
     }
     @media (max-width: 760px) {
         .guide-grid { grid-template-columns: 1fr; gap: 16px; }
@@ -74,10 +112,19 @@
 {% endblock %}
 
 {% block content %}
-<div class="page-header" style="margin-bottom: 18px">
+<div class="cc-page-header">
     <div>
-        <h2 style="font-size: 28px; font-weight: 700">Slurm 操作手册</h2>
-        <p style="margin-top: 6px; color: #6b7280">从登录节点准备环境、提交作业，到查看状态和结果的常用参考。</p>
+        <h2 class="cc-page-title">Slurm 操作手册</h2>
+        <p class="cc-page-subtitle">从登录节点准备环境、提交作业，到查看状态和结果的常用参考与脚本模板。</p>
+    </div>
+    <div class="cc-page-actions">
+        <div class="cc-search-box">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" stroke-width="2" />
+                <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+            </svg>
+            <input type="search" id="guideCommandSearch" placeholder="速查 Linux / Slurm 命令…" oninput="filterGuideCommands(this.value)" style="width: 240px;" />
+        </div>
     </div>
 </div>
 
@@ -230,4 +277,65 @@ srun python train.py --epochs 10</code></pre>
 </div>
 
 <div class="guide-note"><strong>提示：</strong>分区名称、可用资源、软件模块和账户权限由集群管理员配置，实际提交参数请以本集群页面中的分区信息和管理员说明为准。</div>
+{% endblock %}
+
+{% block page_scripts %}
+<script>
+    function filterGuideCommands(raw) {
+        const keyword = String(raw || "").trim().toLowerCase();
+        document.querySelectorAll(".guide-command").forEach((row) => {
+            const match = !keyword || row.textContent.toLowerCase().includes(keyword);
+            row.classList.toggle("is-hidden", !match);
+        });
+    }
+
+    function fallbackCopyText(text) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.cssText = "position:fixed;opacity:0;pointer-events:none;";
+        document.body.appendChild(textarea);
+        textarea.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (_) {}
+        textarea.remove();
+        return ok;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        document.querySelectorAll(".guide-card pre").forEach((pre) => {
+            const wrap = document.createElement("div");
+            wrap.className = "guide-code-wrap";
+            pre.parentNode.insertBefore(wrap, pre);
+            wrap.appendChild(pre);
+
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "guide-copy-btn";
+            btn.textContent = "复制";
+            btn.addEventListener("click", async () => {
+                const text = pre.textContent || "";
+                let copied = false;
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        copied = true;
+                    } catch (_) {}
+                }
+                if (!copied) copied = fallbackCopyText(text);
+                if (copied) {
+                    btn.textContent = "已复制";
+                    btn.classList.add("is-copied");
+                    showToast("脚本/命令已复制到剪贴板", "success");
+                    setTimeout(() => {
+                        btn.textContent = "复制";
+                        btn.classList.remove("is-copied");
+                    }, 1800);
+                } else {
+                    showToast("复制失败，请手动选中复制", "error");
+                }
+            });
+            wrap.appendChild(btn);
+        });
+    });
+</script>
 {% endblock %}

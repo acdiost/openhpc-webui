@@ -9,59 +9,72 @@ Slurm 用户关联页
 {% block breadcrumb_title %}Slurm 用户关联{% endblock %}
 
 {% block content %}
-<!-- 页面标题行 -->
-<div class="flex justify-between items-center flex-wrap gap-3" style="margin-bottom: 24px">
+<div class="cc-page-header">
     <div>
-        <h2 style="font-size: 28px; font-weight: 700">Slurm 用户关联</h2>
-        <p style="color: #6b7280; margin-top: 6px">
-            使用 sacctmgr 维护账户关联（Association）
-        </p>
+        <h2 class="cc-page-title">Slurm 用户关联</h2>
+        <p class="cc-page-subtitle">使用 sacctmgr 维护账户关联（Association）、分区限制、QoS 与核时/卡时拨付。</p>
     </div>
-    <div class="flex items-center flex-wrap gap-3">
-    <a class="btn btn-secondary" href="/slurm-users">修改用户默认账户</a>
-    <button class="btn btn-primary" onclick="showCreateAssocModal()">
-        + 添加关联
-    </button>
-    </div>
-</div>
-
-<!-- 过滤与统计 -->
-<div class="card" style="margin-bottom: 16px">
-    <div class="flex items-center gap-3 flex-wrap">
-        <label for="assocAccountFilter" style="font-weight: 600; color: #374151">账户筛选</label>
-        <select id="assocAccountFilter" style="min-width: 220px">
-            <option value="">使用配置的筛选账户</option>
-        </select>
-        <button class="btn btn-secondary" onclick="loadAssociations()">刷新</button>
-        <span style="color: #6b7280; font-size: 14px; margin-left: auto">
-            总计: <strong id="assocCount">—</strong> 条关联
-        </span>
+    <div class="cc-page-actions">
+        <a class="btn btn-secondary" href="/slurm-users">修改用户默认账户</a>
+        <button class="btn btn-secondary" type="button" onclick="loadAssociations()">
+            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            刷新
+        </button>
+        <button class="btn btn-primary" type="button" onclick="showCreateAssocModal()">
+            <svg style="width: 15px; height: 15px;" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            添加关联
+        </button>
     </div>
 </div>
 
 <!-- 关联列表 -->
 <div class="card">
+    <div class="cc-table-toolbar">
+        <div class="cc-table-toolbar-left">
+            <div class="cc-search-box">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7" stroke-width="2" />
+                    <path stroke-linecap="round" stroke-width="2" d="M20 20l-3.5-3.5" />
+                </svg>
+                <input
+                    type="search"
+                    id="assocSearchInput"
+                    placeholder="搜索用户、账户、分区、QoS…"
+                    oninput="renderAssociationsTable()"
+                    style="width: 240px;"
+                />
+            </div>
+            <label for="assocAccountFilter" style="font-size: 13px; font-weight: 500; color: var(--cc-text-secondary);">账户筛选</label>
+            <select id="assocAccountFilter" style="min-width: 200px;">
+                <option value="">使用配置的筛选账户</option>
+            </select>
+        </div>
+        <span class="cc-table-toolbar-meta">
+            总计: <strong id="assocCount">—</strong> 条关联
+        </span>
+    </div>
+
     <div class="data-table-scroll" role="region" aria-label="Slurm 用户关联列表" tabindex="0">
-        <table class="table data-table data-table--wide has-actions" id="associationsTable" data-paginate="true">
+        <table class="table data-table has-actions" id="associationsTable" data-paginate="true" style="min-width: 960px;">
             <thead>
                 <tr>
-                    <th>用户</th>
-                    <th>账户</th>
-                    <th>集群</th>
-                    <th>分区</th>
-                    <th>分区限制</th>
-                    <th>QOS</th>
-                    <th>默认 QOS</th>
-                    <th class="col-number">核时限额 (h)</th>
-                    <th class="col-number">卡时限额 (h)</th>
-                    <th>Comment</th>
-                    <th class="col-status">默认关联</th>
-                    <th class="col-actions">操作</th>
+                    <th style="width: 18%;">用户 / 账户</th>
+                    <th style="width: 18%;">分区与生效状态</th>
+                    <th style="width: 16%;">QoS 策略</th>
+                    <th class="col-number" style="width: 11%;">核时限额 (h)</th>
+                    <th class="col-number" style="width: 11%;">卡时限额 (h)</th>
+                    <th style="width: 14%;">Comment</th>
+                    <th class="col-actions" style="width: 178px;">操作</th>
                 </tr>
             </thead>
             <tbody id="associationsTableBody">
                 <tr>
-                    <td colspan="12" class="text-center py-8 text-gray-500">
+                    <td colspan="7" class="text-center py-8 text-gray-500">
                         加载中…
                     </td>
                 </tr>
@@ -70,12 +83,9 @@ Slurm 用户关联页
     </div>
 </div>
 
-<!-- 操作说明卡片 -->
-<div class="card" style="margin-top: 20px; background-color: #eff6ff; border-left: 4px solid #3b82f6">
-    <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 8px; color: #1e40af">
-        <span aria-hidden="true" style="margin-right: 8px">ⓘ</span>关联管理说明
-    </h3>
-    <ul style="list-style: disc; margin-left: 24px; color: #1e40af; font-size: 14px; line-height: 1.8">
+<details class="card cc-help-details">
+    <summary>关联管理说明（点击展开）</summary>
+    <ul>
         <li>“默认关联”展示 Slurm 返回的默认标记；修改用户默认账户，请点击上方“修改用户默认账户”，在用户行中选择“修改默认账户”</li>
         <li>“账户筛选”只改变列表显示；“使用配置的筛选账户”使用服务端配置，不会修改任何用户的默认账户。“默认 QOS”是另一项作业调度设置</li>
         <li>选择账户后点击“添加关联”，为用户分配可使用的 Slurm 账户和集群</li>
@@ -85,66 +95,48 @@ Slurm 用户关联页
         <li>删除全局关联可能取消该关联下正在运行或排队的作业，请先检查作业队列</li>
         <li>核时/卡时限额会参与调度校验，修改后对后续作业生效</li>
     </ul>
-</div>
+</details>
 {% endblock %}
 
 {% block modals %}
 <!-- 创建关联弹窗 -->
 <div id="createAssocModal" class="modal" style="display: none">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 560px">
         <div class="modal-header">
             <h3>添加账户关联</h3>
-            <button class="modal-close" onclick="closeCreateAssocModal()">
-                &times;
-            </button>
+            <button type="button" class="modal-close" onclick="closeCreateAssocModal()">&times;</button>
         </div>
         <form id="createAssocForm" onsubmit="handleCreateAssoc(event)">
-            <div class="form-group">
-                <label for="create_assoc_user">用户名</label>
-                <input
-                    type="text"
-                    id="create_assoc_user"
-                    name="username"
-                    required
-                    autocomplete="off"
-                />
-            </div>
-            <div class="form-group">
-                <label for="create_assoc_account">账户</label>
-                <select id="create_assoc_account" name="account" required></select>
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="create_assoc_user">用户名 *</label>
+                    <input type="text" id="create_assoc_user" name="username" required autocomplete="off" placeholder="输入用户名" />
+                </div>
+                <div class="form-group">
+                    <label for="create_assoc_account">账户 *</label>
+                    <select id="create_assoc_account" name="account" required></select>
+                </div>
             </div>
             <div class="form-group">
                 <label for="create_assoc_partition">分区</label>
                 <select id="create_assoc_partition" name="partition">
                     <option value="">全局（不限制分区）</option>
                 </select>
-                <div style="font-size:12px;color:#9ca3af;margin-top:5px">
-                    限制多个分区时，请为每个允许的分区分别添加一条关联；最后删除全局关联。
-                </div>
+                <p class="cc-form-note">限制多个分区时，请为每个允许的分区分别添加一条关联；最后删除全局关联。</p>
             </div>
             <div class="form-group">
                 <label for="create_assoc_qos">允许使用的 QoS（可多选）</label>
                 <select id="create_assoc_qos" name="qos" multiple size="4"></select>
-                <div style="font-size:12px;color:#9ca3af;margin-top:5px">
-                    用户通过 --qos 选择；按住 Ctrl/Command 可多选。留空表示继承账户允许的 QoS。
-                </div>
+                <p class="cc-form-note">用户通过 --qos 选择；按住 Ctrl/Command 可多选。留空表示继承账户允许的 QoS。</p>
             </div>
             <div class="form-group">
                 <label for="create_assoc_default_qos">默认 QoS（未指定 --qos 时）</label>
                 <select id="create_assoc_default_qos" name="default_qos"></select>
-                <div style="font-size:12px;color:#9ca3af;margin-top:5px">
-                    默认 QoS 必须属于上面的允许范围；未选择时继承账户默认 QoS。
-                </div>
+                <p class="cc-form-note">默认 QoS 必须属于上面的允许范围；未选择时继承账户默认 QoS。</p>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeCreateAssocModal()"
-                >
-                    取消
-                </button>
-                <button type="submit" class="btn btn-primary">创建</button>
+                <button type="button" class="btn btn-secondary" onclick="closeCreateAssocModal()">取消</button>
+                <button type="submit" class="btn btn-primary">创建关联</button>
             </div>
         </form>
     </div>
@@ -152,57 +144,37 @@ Slurm 用户关联页
 
 <!-- 编辑关联弹窗 -->
 <div id="editAssocModal" class="modal" style="display: none">
-    <div class="modal-content">
+    <div class="modal-content" style="max-width: 560px">
         <div class="modal-header">
             <h3>编辑关联</h3>
-            <button class="modal-close" onclick="closeEditAssocModal()">
-                &times;
-            </button>
+            <button type="button" class="modal-close" onclick="closeEditAssocModal()">&times;</button>
         </div>
         <form id="editAssocForm" onsubmit="handleEditAssoc(event)">
             <input type="hidden" id="edit_assoc_account" name="account" />
             <input type="hidden" id="edit_assoc_user" name="username" />
             <input type="hidden" id="edit_assoc_partition" name="partition" />
-            <div class="form-group">
-                <label>用户 / 账户</label>
-                <input
-                    type="text"
-                    id="edit_assoc_identity"
-                    disabled
-                    style="background-color: #f3f4f6; cursor: not-allowed"
-                />
-            </div>
-            <div class="form-group">
-                <label for="edit_assoc_partition_display">分区（关联标识，不可修改）</label>
-                <input
-                    type="text"
-                    id="edit_assoc_partition_display"
-                    disabled
-                    style="background-color: #f3f4f6; cursor: not-allowed"
-                />
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="edit_assoc_identity">用户 / 账户</label>
+                    <input type="text" id="edit_assoc_identity" disabled />
+                </div>
+                <div class="form-group">
+                    <label for="edit_assoc_partition_display">分区（关联标识，不可修改）</label>
+                    <input type="text" id="edit_assoc_partition_display" disabled />
+                </div>
             </div>
             <div class="form-group">
                 <label for="edit_assoc_qos">允许使用的 QoS（可多选）</label>
                 <select id="edit_assoc_qos" name="qos" multiple size="4"></select>
-                <div style="font-size:12px;color:#9ca3af;margin-top:5px">
-                    用户通过 --qos 选择；按住 Ctrl/Command 可多选。
-                </div>
+                <p class="cc-form-note">用户通过 --qos 选择；按住 Ctrl/Command 可多选。</p>
             </div>
             <div class="form-group">
                 <label for="edit_assoc_default_qos">默认 QoS（未指定 --qos 时）</label>
                 <select id="edit_assoc_default_qos" name="default_qos"></select>
-                <div style="font-size:12px;color:#9ca3af;margin-top:5px">
-                    默认 QoS 必须属于上面的允许范围；未选择时继承账户默认 QoS。
-                </div>
+                <p class="cc-form-note">默认 QoS 必须属于上面的允许范围；未选择时继承账户默认 QoS。</p>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeEditAssocModal()"
-                >
-                    取消
-                </button>
+                <button type="button" class="btn btn-secondary" onclick="closeEditAssocModal()">取消</button>
                 <button type="submit" class="btn btn-primary">保存</button>
             </div>
         </form>
@@ -211,62 +183,53 @@ Slurm 用户关联页
 
 <!-- 核时/卡时拨付弹窗 -->
 <div id="tresMinutesModal" class="modal" style="display: none">
-    <div class="modal-content" style="max-width: 520px">
+    <div class="modal-content" style="max-width: 540px">
         <div class="modal-header">
             <h3 id="tresMinutesModalTitle">核时/卡时拨付</h3>
-            <button class="modal-close" onclick="closeTRESMinutesModal()">
-                &times;
-            </button>
+            <button type="button" class="modal-close" onclick="closeTRESMinutesModal()">&times;</button>
         </div>
         <form id="tresMinutesForm" onsubmit="handleTRESMinutesSubmit(event)">
             <input type="hidden" id="tres_account" name="account" />
             <input type="hidden" id="tres_username" name="username" />
             <input type="hidden" id="tres_partition" name="partition" />
-            <div class="form-group">
-                <label for="tres_cpu_hours">调整 CPU 核时（负数表示扣除）</label>
-                <input
-                    type="number"
-                    id="tres_cpu_hours"
-                    name="cpu_hours"
-                    min="-1000000"
-                    max="1000000"
-                    step="0.1"
-                    placeholder="如 120"
-                />
+            <div class="cc-form-grid-2" style="margin-top: 16px;">
+                <div class="form-group">
+                    <label for="tres_cpu_hours">调整 CPU 核时（负数表示扣除）</label>
+                    <input
+                        type="number"
+                        id="tres_cpu_hours"
+                        name="cpu_hours"
+                        min="-1000000"
+                        max="1000000"
+                        step="0.1"
+                        placeholder="如 120"
+                    />
+                </div>
+                <div class="form-group">
+                    <label for="tres_gpu_hours">调整 GPU 卡时（负数表示扣除）</label>
+                    <input
+                        type="number"
+                        id="tres_gpu_hours"
+                        name="gpu_hours"
+                        min="-1000000"
+                        max="1000000"
+                        step="0.1"
+                        placeholder="如 24"
+                    />
+                </div>
             </div>
-            <div class="form-group">
-                <label for="tres_gpu_hours">调整 GPU 卡时（负数表示扣除）</label>
-                <input
-                    type="number"
-                    id="tres_gpu_hours"
-                    name="gpu_hours"
-                    min="-1000000"
-                    max="1000000"
-                    step="0.1"
-                    placeholder="如 24"
-                />
-            </div>
-            <div style="font-size: 12px; color: #6b7280; margin-top: -6px; margin-bottom: 12px;">
-                正数拨付，负数表示扣除；扣除后不会低于历史已用量。
-            </div>
-            <div id="tresCurrentSummary" style="margin-bottom: 16px; padding: 10px 12px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 6px; color: #475569; font-size: 13px;"></div>
+            <div id="tresCurrentSummary" class="cc-form-info-box"></div>
             <div class="form-group">
                 <label for="tres_comment">Comment（拨付说明）</label>
                 <textarea id="tres_comment" name="comment" class="credit-comment-textarea"
                           rows="5" maxlength="478" required wrap="soft"
                           placeholder="填写拨付原因、项目或工单号，便于追溯"></textarea>
                 <div class="credit-comment-hint">
-                    最多 478 个字符，长内容会自动换行显示；请勿输入换行。
+                    正数拨付、负数扣除（不会低于历史已用量）；最多 478 个字符，请勿输入换行。
                 </div>
             </div>
             <div class="modal-footer">
-                <button
-                    type="button"
-                    class="btn btn-secondary"
-                    onclick="closeTRESMinutesModal()"
-                >
-                    取消
-                </button>
+                <button type="button" class="btn btn-secondary" onclick="closeTRESMinutesModal()">取消</button>
                 <button type="submit" class="btn btn-primary">确认拨付</button>
             </div>
         </form>
@@ -276,8 +239,6 @@ Slurm 用户关联页
 
 {% block page_scripts %}
 <script>
-    /* ── 数据加载 ─────────────────────────────────────────── */
-
     let loadedAssociations = [];
 
     function escapeHtml(value) {
@@ -375,61 +336,89 @@ Slurm 用户关联页
         });
     }
 
-    async function loadAssociations() {
+    function renderAssociationsTable() {
         const tbody = document.getElementById("associationsTableBody");
-        const accountFilter =
-            document.getElementById("assocAccountFilter").value || null;
-        const assocs = await fetchAssociations(accountFilter);
+        const query = String(document.getElementById("assocSearchInput")?.value || "").trim().toLowerCase();
+        const items = loadedAssociations
+            .map((assoc, assocIndex) => ({ assoc, assocIndex }))
+            .filter(({ assoc }) => {
+                if (!query) return true;
+                const hay = [
+                    assoc.user || "账户级",
+                    assoc.account,
+                    assoc.cluster,
+                    assoc.partition || "全局",
+                    assoc.default_qos,
+                    ...(assoc.qos || []),
+                    assoc.comment,
+                ].join(" ").toLowerCase();
+                return hay.includes(query);
+            });
 
-        if (!assocs || assocs.length === 0) {
-            tbody.innerHTML =
-                '<tr><td colspan="12" class="text-center py-8 text-gray-500">暂无关联数据</td></tr>';
-            document.getElementById("assocCount").textContent = "0";
+        document.getElementById("assocCount").textContent = query
+            ? `${items.length} / ${loadedAssociations.length}`
+            : String(loadedAssociations.length);
+
+        if (items.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-gray-500">${query ? "没有匹配的关联记录" : "暂无关联数据"}</td></tr>`;
             return;
         }
 
-        loadedAssociations = assocs;
-
-        tbody.innerHTML = assocs
-            .map((assoc, assocIndex) => {
+        tbody.innerHTML = items
+            .map(({ assoc, assocIndex }) => {
                 const qos = assoc.qos && assoc.qos.length > 0 ? assoc.qos.join(", ") : "—";
                 const isAccountLevel = !assoc.user;
                 const userLabel = isAccountLevel ? "（账户级）" : assoc.user;
+                const defaultBadge = assoc.is_default ? '<span class="cc-chip-tag is-info" style="margin-left:6px;">默认</span>' : "";
                 const actionButtons = isAccountLevel
-                    ? "<span style=\"color:#9ca3af\">—</span>"
+                    ? '<span style="color:#9ca3af">—</span>'
                     : `
-                        <button class="btn btn-secondary"
-                                style="padding: 4px 12px; font-size: 12px; margin-right: 4px;"
+                        <button class="btn btn-secondary btn-sm"
                                 onclick="showTRESMinutesModal(loadedAssociations[${assocIndex}].account, loadedAssociations[${assocIndex}].user, loadedAssociations[${assocIndex}].partition || '')">拨付</button>
-                        <button class="btn btn-secondary"
-                                style="padding: 4px 12px; font-size: 12px; margin-right: 4px;"
+                        <button class="btn btn-secondary btn-sm"
                                 onclick="showEditAssocModal(loadedAssociations[${assocIndex}].account, loadedAssociations[${assocIndex}].user, loadedAssociations[${assocIndex}].partition || '')">编辑</button>
-                        <button class="btn"
-                                style="padding: 4px 12px; font-size: 12px; background-color: #dc3023; color: white;"
+                        <button class="btn btn-danger-soft btn-sm"
                                 onclick="deleteAssocConfirm(loadedAssociations[${assocIndex}].account, loadedAssociations[${assocIndex}].user, loadedAssociations[${assocIndex}].partition || '')">删除</button>
                       `;
+                const cpuText = assoc.cpu_minutes == null
+                    ? '<span style="color:var(--cc-text-muted);">无限</span>'
+                    : `<span class="cc-mono">${(assoc.cpu_minutes / 60).toFixed(2)}</span>`;
+                const gpuText = assoc.gpu_minutes == null
+                    ? '<span style="color:var(--cc-text-muted);">无限</span>'
+                    : `<span class="cc-mono">${(assoc.gpu_minutes / 60).toFixed(2)}</span>`;
                 return `
                 <tr>
-                    <td><strong>${escapeHtml(userLabel || "—")}</strong></td>
-                    <td>${escapeHtml(assoc.account || "—")}</td>
-                    <td>${escapeHtml(assoc.cluster || "—")}</td>
-                    <td>${escapeHtml(assoc.partition || "全局")}</td>
-                    <td>${renderPartitionAccessStatus(assoc)}</td>
-                    <td style="font-size: 13px; color: #6b7280;">${escapeHtml(qos)}</td>
-                    <td>${escapeHtml(assoc.default_qos || "—")}</td>
-                    <td class="col-number">${assoc.cpu_minutes == null ? "无限" : (assoc.cpu_minutes / 60).toFixed(2)}</td>
-                    <td class="col-number">${assoc.gpu_minutes == null ? "无限" : (assoc.gpu_minutes / 60).toFixed(2)}</td>
-                    <td title="${escapeHtml(assoc.comment || "")}">${escapeHtml(assoc.comment || "—")}</td>
-                    <td class="col-status">${assoc.is_default ? "是" : "否"}</td>
+                    <td>
+                        <div class="cc-cell-primary">${escapeHtml(userLabel || "—")}${defaultBadge}</div>
+                        <div class="cc-cell-sub">${escapeHtml(assoc.account || "—")} · ${escapeHtml(assoc.cluster || "—")}</div>
+                    </td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <span class="cc-code-tag">${escapeHtml(assoc.partition || "全局")}</span>
+                            ${renderPartitionAccessStatus(assoc)}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="cc-cell-primary" style="font-size:12.5px;">${assoc.default_qos ? `<span class="cc-chip-tag">${escapeHtml(assoc.default_qos)}</span>` : '<span style="color:var(--cc-text-muted);font-weight:400;">继承默认</span>'}</div>
+                        <div class="cc-cell-sub cc-cell-ellipsis" title="${escapeHtml(qos)}">允许：${escapeHtml(qos)}</div>
+                    </td>
+                    <td class="col-number">${cpuText}</td>
+                    <td class="col-number">${gpuText}</td>
+                    <td>
+                        <span class="cc-cell-ellipsis" style="max-width:180px;color:var(--cc-text-secondary);" title="${escapeHtml(assoc.comment || "")}">${escapeHtml(assoc.comment || "—")}</span>
+                    </td>
                     <td class="col-actions"><div class="data-table-actions">${actionButtons}</div></td>
                 </tr>`;
             })
             .join("");
-
-        document.getElementById("assocCount").textContent = assocs.length;
     }
 
-    /* ── 创建关联 ───────────────────────────────────────────── */
+    async function loadAssociations() {
+        const accountFilter = document.getElementById("assocAccountFilter").value || null;
+        const assocs = await fetchAssociations(accountFilter);
+        loadedAssociations = assocs || [];
+        renderAssociationsTable();
+    }
 
     function showCreateAssocModal() {
         document.getElementById("createAssocForm").reset();
@@ -460,8 +449,6 @@ Slurm 用户关联页
         }
     }
 
-    /* ── 编辑关联 ───────────────────────────────────────────── */
-
     let editingAssociation = null;
 
     async function showEditAssocModal(account, username, partition) {
@@ -482,14 +469,9 @@ Slurm 用户关联页
         document.getElementById("edit_assoc_user").value = username;
         document.getElementById("edit_assoc_identity").value = `${username} / ${account}`;
         document.getElementById("edit_assoc_partition").value = target.partition || "";
-        document.getElementById("edit_assoc_partition_display").value =
-            target.partition || "全局";
+        document.getElementById("edit_assoc_partition_display").value = target.partition || "全局";
         setSelectedQos("edit_assoc_qos", target.qos || []);
-        syncDefaultQosOptions(
-            "edit_assoc_qos",
-            "edit_assoc_default_qos",
-            target.default_qos || "",
-        );
+        syncDefaultQosOptions("edit_assoc_qos", "edit_assoc_default_qos", target.default_qos || "");
         document.getElementById("editAssocModal").style.display = "flex";
     }
 
@@ -523,19 +505,17 @@ Slurm 用户关联页
         }
     }
 
-    /* ── 删除关联 ───────────────────────────────────────────── */
-
     async function deleteAssocConfirm(account, username, partition) {
         const warning = partition
             ? `确定要删除分区关联 "${username}/${account}/${partition}" 吗？此操作无法撤销！`
             : `确定要删除全局关联 "${username}/${account}" 吗？\n\n删除全局关联可能取消该关联下正在运行或排队的作业，请先检查作业队列。`;
-        if (!confirm(warning))
-            return;
+        const ok = typeof confirmActionModal === "function"
+            ? await confirmActionModal("删除账户关联", warning, { confirmText: "确认删除", danger: true })
+            : confirm(warning);
+        if (!ok) return;
         const success = await deleteAssociation(account, username, partition || null);
         if (success) loadAssociations();
     }
-
-    /* ── 核时/卡时拨付 ───────────────────────────────────── */
 
     async function showTRESMinutesModal(account, username, partition) {
         const assocs = await fetchAssociations(account);
@@ -600,8 +580,6 @@ Slurm 用户关联页
             loadAssociations();
         }
     }
-
-    /* ── 页面初始化 ───────────────────────────────────────── */
 
     document.addEventListener("DOMContentLoaded", async () => {
         await loadAccountOptions();
